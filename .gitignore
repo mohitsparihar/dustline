@@ -1,0 +1,16 @@
+node_modules
+dist
+android/build
+*.keystore
+.DS_Store
+# Terrain tiles: fetch again with `node tools/fetch-dem.mjs`
+tools/raw/dem
+tools/raw/dem.cfg
+# Recordings that were tried but are not used
+tools/raw/sounds/748027.mp3
+tools/raw/sounds/522225.mp3
+tools/raw/sounds/71736.mp3
+tools/raw/sounds/76805.mp3
+tools/raw/sounds/877159.mp3
+tools/raw/sounds/487827.mp3
+tools/raw/sounds/496171.mp3

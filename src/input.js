@@ -1,0 +1,46 @@
+// Steering wheel, phone tilt, pedals and keyboard, all shaped by the player's settings.
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export class Input {
+  constructor(save) {
+    this.save = save; this.keys = {}; this.want = { gas: 0, brake: 0, hand: 0 }; this.ped = { gas: 0, brake: 0, hand: 0 }; this.steerKey = 0; this.ids = new Map(); this.raw = null; this.flt = 0; this.ang = 0; this.steer = 0;
+    addEventListener('keydown', (e) => { this.keys[e.code] = 1; }); addEventListener('keyup', (e) => { this.keys[e.code] = 0; }); addEventListener('blur', () => this.release());
+    addEventListener('devicemotion', (e) => { const g = e.accelerationIncludingGravity; if (!g || g.x === null) return; const o = (screen.orientation && screen.orientation.angle) || 0, sx = o === 90 ? -g.y : o === 270 ? g.y : g.x, m = Math.hypot(g.x, g.y, g.z) || 9.8; this.web = (Math.asin(clamp(-sx / m, -1, 1)) * 180) / Math.PI; });
+    const pad = document.getElementById('steer'); this.art = document.getElementById('wheelart'); this.pad = pad;
+    const at = (e) => { const r = document.getElementById('wheel').getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; return Math.hypot(x, y) < 16 ? null : Math.atan2(x, -y); };
+    pad.addEventListener('pointerdown', (e) => { e.preventDefault(); if (this.st) return; this.st = { id: e.pointerId, a: at(e) }; this.ang = this.steer * this.lock(); try { pad.setPointerCapture(e.pointerId); } catch {} pad.classList.add('on'); });
+    pad.addEventListener('pointermove', (e) => { if (!this.st || e.pointerId !== this.st.id) return; const a = at(e); if (a === null) return; if (this.st.a !== null) { let d = a - this.st.a; d = Math.atan2(Math.sin(d), Math.cos(d)); this.ang = clamp(this.ang + (d * 180) / Math.PI, -this.lock(), this.lock()); } this.st.a = a; });
+    const up = (e) => { if (this.st && e.pointerId === this.st.id) { this.st = null; pad.classList.remove('on'); } }; pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+    // Pedals share one zone so a thumb can slide between them.
+    const zone = document.getElementById('pedals'), btns = [...zone.querySelectorAll('[data-p]')];
+    this.btns = btns;
+    // Each finger holds a pedal and how far it is pressed: low on the pedal is light, near the top is flat out.
+    const press = (b, y) => { if (b.dataset.p === 'hand' || !this.save.analog) return 1; const r = b.getBoundingClientRect(), u = clamp((r.bottom - r.height * 0.08 - y) / (r.height * 0.76), 0, 1); return 0.06 + 0.94 * u ** 1.25; };
+    const apply = () => { for (const b of btns) { let v = 0; for (const f of this.ids.values()) if (f.b === b) v = Math.max(v, f.v); this.want[b.dataset.p] = v; b.classList.toggle('on', v > 0); } };
+    const hit = (e) => btns.find((b) => { const r = b.getBoundingClientRect(); return e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8; });
+    zone.addEventListener('pointerdown', (e) => { e.preventDefault(); const b = hit(e); if (!b) return; try { zone.setPointerCapture(e.pointerId); } catch {} this.ids.set(e.pointerId, { b, v: press(b, e.clientY) }); apply(); });
+    zone.addEventListener('pointermove', (e) => { if (!this.ids.has(e.pointerId)) return; const b = hit(e) || this.ids.get(e.pointerId).b; this.ids.set(e.pointerId, { b, v: press(b, e.clientY) }); apply(); });
+    for (const n of ['pointerup', 'pointercancel']) zone.addEventListener(n, (e) => { this.ids.delete(e.pointerId); apply(); });
+    this.release = () => { this.keys = {}; this.ids.clear(); apply(); this.st = null; pad.classList.remove('on'); };
+  }
+  lock() { return 185 - this.save.wheelSens * 13; } // degrees of wheel for full steering: 172 (calm) to 55 (quick)
+  range() { return 50 - this.save.tiltSens * 4; } // degrees of tilt for full steering: 46 (calm) to 10 (quick)
+  sense() { const n = window.DustlineTilt; if (n) { const v = n.angle(); return v > -900 ? v : null; } return this.web ?? null; }
+  get hasTilt() { return this.sense() !== null; }
+  centre() { const v = this.sense(); if (v !== null) { this.save.tiltCentre = v; this.flt = 0; } }
+  tiltSteer(dt) {
+    const v = this.sense(); if (v === null) return 0; const a = clamp(v - (this.save.tiltCentre || 0), -80, 80);
+    this.flt += (a - this.flt) * (this.save.tiltSmooth ? 1 - Math.exp(-dt / (this.save.tiltSmooth * 0.022)) : 1);
+    const d = this.save.tiltDead, m = Math.max(0, Math.abs(this.flt) - d) / Math.max(4, this.range() - d); return Math.sign(this.flt) * Math.min(1, m) ** 1.2;
+  }
+  read(dt) {
+    const k = this.keys, s = this.save, want = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0); this.steerKey += clamp(want - this.steerKey, -dt * 5, dt * 5);
+    const tilt = s.tilt ? this.tiltSteer(dt) : 0; let v;
+    if (this.st) v = Math.sign(this.ang) * Math.abs(this.ang / this.lock()) ** 1.2;
+    else { this.ang -= clamp(this.ang, -dt * 520, dt * 520); v = s.tilt && this.hasTilt ? tilt : Math.sign(this.ang) * Math.abs(this.ang / this.lock()) ** 1.2; }
+    this.steer = clamp(v + this.steerKey, -1, 1);
+    const rate = s.pedal >= 10 ? 1e3 : 1.2 + s.pedal * 1.1, W = { gas: k.ArrowUp || k.KeyW ? 1 : this.want.gas, brake: k.ArrowDown || k.KeyS ? 1 : this.want.brake, hand: k.Space ? 1 : this.want.hand };
+    for (const p of ['gas', 'brake']) this.ped[p] += clamp(W[p] - this.ped[p], -dt * 14, dt * rate); this.ped.hand = W.hand;
+    return { steer: this.steer, ...this.ped };
+  }
+  draw(steer) { for (const b of this.btns) b.style.setProperty('--f', `${Math.round(this.ped[b.dataset.p] * 100)}%`); this.art.style.transform = `rotate(${(this.st ? this.ang : steer * 105).toFixed(1)}deg)`; }
+}

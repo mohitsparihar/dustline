@@ -1,0 +1,93 @@
+import { fbm, noise } from './noise.js';
+import { SURFACES, GRIP } from './physics.js';
+import ROUTES from './routes.json' with { type: 'json' };
+export const DS = 2;
+const LEAD = 30, OUT = 70;
+export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const blur = (arr, r) => arr.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - r); j <= Math.min(arr.length - 1, i + r); j++) { s += arr[j]; n++; } return s / n; });
+const bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+
+// A stage built from a real road line and real terrain heights. +Z is north, -X is east.
+export class Track {
+  constructor(stage) {
+    this.stage = stage; const r = (this.route = ROUTES[stage.route]);
+    this.w = stage.width / 2; this.blend0 = stage.blend0 ?? 1.5; this.blend = stage.blend ?? 11.5;
+    const n = (this.n = r.x.length); this.length = n * DS;
+    this.x = Float64Array.from(r.x, (v) => v / 100); this.z = Float64Array.from(r.z, (v) => v / 100);
+    this.y = Float64Array.from(r.y, (v, i) => v / 100 + (stage.bumps || 0) * fbm(i * 0.11, 3.3) * smooth(20, 40, i) + (stage.waves ? stage.waves * Math.sin(i * 0.061) * Math.sin(i * 0.017 + 1) * smooth(20, 60, i) : 0));
+    let a = [], p = 0;
+    for (let i = 0; i < n; i++) { const u = Math.max(0, i - 1), v = Math.min(n - 1, i + 1); let h = Math.atan2(this.x[v] - this.x[u], this.z[v] - this.z[u]); while (h - p > Math.PI) h -= 2 * Math.PI; while (h - p < -Math.PI) h += 2 * Math.PI; a.push(h); p = h; }
+    this.a = Float64Array.from(blur(a, 1));
+    this.k = blur(a.map((h, i) => (a[Math.min(n - 1, i + 1)] - a[Math.max(0, i - 1)]) / (2 * DS)), 2);
+    this.patch = new Uint8Array(n); if (stage.patch) for (let i = 40; i < n; i++) this.patch[i] = noise(i * stage.patch.freq, 4.7) > stage.patch.over ? 1 : 0;
+    this.start = LEAD - 6; this.finish = this.length - OUT; this.hint = 0;
+    this.findNotes(); this.ready = false;
+  }
+  // Corner calls read from the road's own curvature.
+  findNotes() {
+    this.notes = []; const K = blur(this.k, 3); let i = 0;
+    while (i < this.n) {
+      if (Math.abs(K[i]) < 1 / 170) { i++; continue; }
+      const sg = Math.sign(K[i]), s = i; let ang = 0, mx = 0, gap = 0, e = i;
+      while (i < this.n && gap < 5) { if (Math.sign(K[i]) === sg && Math.abs(K[i]) >= 1 / 170) { ang += Math.abs(K[i]) * DS; mx = Math.max(mx, Math.abs(K[i])); gap = 0; e = i; } else { gap++; if (Math.sign(K[i]) !== sg && Math.abs(K[i]) > 1 / 170) break; } i++; }
+      const deg = (ang * 180) / Math.PI, r = 1 / mx; if (deg < 16) continue;
+      this.notes.push({ s: s * DS, end: (e + 1) * DS, dir: -sg, deg, grade: deg > 125 && r < 24 ? 0 : r < 17 ? 1 : r < 27 ? 2 : r < 45 ? 3 : r < 75 ? 4 : r < 115 ? 5 : 6 });
+    }
+  }
+  // Heavy terrain work happens only when a stage is opened.
+  prepare() {
+    if (this.ready) return this; const d = this.route.dem, raw = new Int16Array(bytes(d.d).buffer), D = (this.D = new Float32Array(raw.length));
+    let v = 0; for (let i = 0; i < raw.length; i++) { v = i % d.nx ? (v + raw[i]) | 0 : raw[i]; D[i] = v / 4; }
+    const C = (this.cell = 6), pad = 150; this.minX = Math.min(...this.x) - pad; this.minZ = Math.min(...this.z) - pad;
+    this.nx = Math.ceil((Math.max(...this.x) + pad - this.minX) / C) + 1; this.nz = Math.ceil((Math.max(...this.z) + pad - this.minZ) / C) + 1;
+    const N = this.nx * this.nz; this.far = new Float32Array(N); this.dist = new Float32Array(N).fill(1e9); const sw = new Float32Array(N), sh = new Float32Array(N), R = 25, st = this.stage;
+    for (let q = 0; q < this.n; q += 2) {
+      const cx = (this.x[q] - this.minX) / C, cz = (this.z[q] - this.minZ) / C, df = this.y[q] - this.dem(this.x[q], this.z[q]), i0 = Math.max(0, Math.ceil(cx - R)), i1 = Math.min(this.nx - 1, Math.floor(cx + R));
+      for (let j = Math.max(0, Math.ceil(cz - R)); j <= Math.min(this.nz - 1, Math.floor(cz + R)); j++) for (let i = i0; i <= i1; i++) { const d2 = ((i - cx) ** 2 + (j - cz) ** 2) * C * C, id = j * this.nx + i, w = 1 / ((d2 + 60) * (d2 + 60)); sw[id] += w; sh[id] += w * df; if (d2 < this.dist[id]) this.dist[id] = d2; }
+    }
+    for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) { const id = j * this.nx + i, x = this.minX + i * C, z = this.minZ + j * C, ds = (this.dist[id] = Math.sqrt(this.dist[id])); this.far[id] = this.dem(x, z) + (sw[id] ? (sh[id] / sw[id]) * (1 - smooth(50, 145, ds)) : 0) + st.land(x, z, ds - this.w, fbm); }
+    this.ready = true;
+    // Parapets where the ground falls away.
+    this.wall = [new Uint8Array(this.n), new Uint8Array(this.n)];
+    if (st.walls) for (const s of [0, 1]) { const raw2 = new Uint8Array(this.n); for (let i = 0; i < this.n; i++) { const o = (s ? -1 : 1) * (this.w + this.blend0 + this.blend * 0.75), x = this.x[i] + Math.cos(this.a[i]) * o, z = this.z[i] - Math.sin(this.a[i]) * o; raw2[i] = this.y[i] - this.farHeight(x, z) > st.walls ? 1 : 0; }
+      for (let i = 0; i < this.n; i++) { let c = 0; for (let j = Math.max(0, i - 4); j <= Math.min(this.n - 1, i + 4); j++) c += raw2[j]; this.wall[s][i] = c > 4 ? 1 : 0; } }
+    return this;
+  }
+  dem(x, z) { const d = this.route.dem; return grid(this.D, d.nx, d.nz, (x - d.x) / d.c, (z - d.z) / d.c); }
+  farHeight(x, z) { return grid(this.far, this.nx, this.nz, (x - this.minX) / this.cell, (z - this.minZ) / this.cell); }
+
+  nearest(x, z, hint = -1, span = 14) {
+    let lo = 0, hi = this.n - 1, step = 1; if (hint >= 0) { lo = Math.max(0, hint - span); hi = Math.min(this.n - 1, hint + span); } else step = 6;
+    let bi = lo, bd = 1e18; const scan = (a, b, s) => { for (let i = a; i <= b; i += s) { const d = (x - this.x[i]) ** 2 + (z - this.z[i]) ** 2; if (d < bd) { bd = d; bi = i; } } };
+    scan(lo, hi, step); if (step > 1) scan(Math.max(0, bi - 6), Math.min(this.n - 1, bi + 6), 1);
+    const sa = Math.sin(this.a[bi]), ca = Math.cos(this.a[bi]), dx = x - this.x[bi], dz = z - this.z[bi], along = Math.min(DS, Math.max(-DS, dx * sa + dz * ca)), left = dx * ca - dz * sa, o = Math.min(this.n - 1, Math.max(0, bi + (along >= 0 ? 1 : -1)));
+    return { i: bi, s: bi * DS + along, left, d: Math.sqrt(bd), h: this.y[bi] + ((this.y[o] - this.y[bi]) * Math.abs(along)) / DS };
+  }
+  landT(off) { return smooth(this.w + this.blend0, this.w + this.blend0 + this.blend, off); }
+  ground(x, z) {
+    let q = this.nearest(x, z, this.hint); if (q.d > this.w + 25) q = this.nearest(x, z, this.hint, 45); this.hint = q.i;
+    const off = Math.abs(q.left) > q.d + 2 ? q.d : Math.abs(q.left), t = this.landT(off), st = this.stage;
+    return { h: t > 0 ? q.h * (1 - t) + this.farHeight(x, z) * t : q.h, surface: off < this.w + 0.3 ? (this.patch[q.i] ? st.patch.surface : st.surface) : st.off, q };
+  }
+  // Keeps a car inside the parapet. Returns impact speed.
+  fence(car, hint) {
+    const q = this.nearest(car.x, car.z, hint), s = q.left > 0 ? 0 : 1, lim = this.w + 1.0 - 0.75, over = Math.abs(q.left) - lim;
+    if (over <= 0 || over > 3 || !this.wall[s][q.i]) return 0;
+    const g = q.left > 0 ? -1 : 1, nx = Math.cos(this.a[q.i]) * g, nz = -Math.sin(this.a[q.i]) * g; car.x += nx * over; car.z += nz * over;
+    const vn = car.vx * nx + car.vz * nz; if (vn >= 0) return 0; car.vx -= nx * vn * 1.2; car.vz -= nz * vn * 1.2; const f = 1 - Math.min(0.12, -vn * 0.012); car.vx *= f; car.vz *= f;
+    let e = this.a[q.i] - car.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < 1.3) car.yawRate += e * Math.min(1, -vn * 0.25); return -vn;
+  }
+  pose(s) { const i = Math.min(this.n - 1, Math.max(0, Math.round(s / DS))); return { x: this.x[i], y: this.y[i], z: this.z[i], a: this.a[i] }; }
+  nextNote(s) { return this.notes.find((n) => n.end - 6 > s) || null; }
+}
+function grid(F, nx, nz, u, v) { u = Math.min(nx - 1.001, Math.max(0, u)); v = Math.min(nz - 1.001, Math.max(0, v)); const i = u | 0, j = v | 0, f = u - i, g = v - j, q = j * nx + i; return (F[q] * (1 - f) + F[q + 1] * f) * (1 - g) + (F[q + nx] * (1 - f) + F[q + nx + 1] * f) * g; }
+
+// Simple driver used by tests and target times.
+export function autopilot(track, car, skill = 0.85) {
+  const q = track.nearest(car.x, car.z, track.hint), v = Math.max(3, car.speed), look = track.pose(q.s + 3.5 + v * 0.42), want = Math.atan2(look.x - car.x, look.z - car.z);
+  let err = want - car.yaw; err = Math.atan2(Math.sin(err), Math.cos(err)); const st = track.stage, g = Math.min(...car.spec.grip);
+  let lim = 60;
+  for (let d = 0; d < 240; d += 4) { const i = Math.min(track.n - 1, Math.round((q.s + d) / DS)), mu = SURFACES[track.patch[i] ? st.patch.surface : st.surface].mu * GRIP * 0.92 * skill * g, k = Math.abs(track.k[i]); lim = Math.min(lim, Math.sqrt((mu * 9.81) / Math.max(k, 1e-4) + 2 * mu * 0.6 * 9.81 * d)); }
+  const dv = lim - car.speed;
+  return { steer: Math.max(-1, Math.min(1, -(err * 2.6 - car.yawRate * 0.12))), gas: dv > 0 ? Math.min(1, dv * 0.5) * (Math.abs(car.driftAngle) > 0.16 ? 0.25 : 1) : 0, brake: dv < -1 ? Math.min(1, -dv * 0.25) : 0, hand: 0 };
+}

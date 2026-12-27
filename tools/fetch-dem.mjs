@@ -1,0 +1,7 @@
+// Downloads open elevation tiles (Terrain Tiles / Terrarium) around each route, all in parallel.
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'; import { execFileSync } from 'node:child_process';
+const C = { munnar: [10.045, 77.11], khardung: [34.276, 77.615], noida: [28.35, 77.535], zuluk: [27.26, 88.785], zulukn: [27.28, 88.812], sam: [26.815, 70.665], gata: [33.034, 77.595], zojila: [34.264, 75.424], sela: [27.503, 92.104], sohra: [25.36, 91.76], sohra2: [25.3, 91.74], amboli: [15.936, 73.974], ecr: [12.66, 80.21], ecr2: [12.74, 80.235] }, Z = 13, n = 2 ** Z;
+mkdirSync('tools/raw/dem', { recursive: true }); const a = [], seen = new Set();
+for (const [la, lo] of Object.values(C)) { const f = (la, lo) => [((lo + 180) / 360) * n, ((1 - Math.asinh(Math.tan((la * Math.PI) / 180)) / Math.PI) / 2) * n]; const d = 0.045, [x0, y1] = f(la - d, lo - d), [x1, y0] = f(la + d, lo + d);
+  for (let x = Math.floor(x0); x <= x1; x++) for (let y = Math.floor(y0); y <= y1; y++) { const p = `tools/raw/dem/${x}_${y}.png`; if (seen.has(p) || existsSync(p)) continue; seen.add(p); a.push(`url="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${x}/${y}.png"`, `output="${p}"`); } }
+writeFileSync('tools/raw/dem.cfg', a.join('\n')); console.log(a.length / 2, 'tiles'); if (a.length) execFileSync('curl', ['-sf', '-Z', '--parallel-max', '12', '-m', '50', '-K', 'tools/raw/dem.cfg'], { stdio: 'inherit' });

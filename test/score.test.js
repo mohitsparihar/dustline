@@ -1,0 +1,13 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { DriftScore, MAX_STREAK, DRIFT_STAMPS, stampsFor } from '../src/score.js';
+import { STAGES } from '../src/stages.js';
+const go = (d, sec, o) => { let e = null; for (let i = 0; i < sec * 60; i++) { d.s = (d.s || 1) + (o.speed ?? 20) / 60; e = d.update(1 / 60, { slip: 0, speed: 20, loose: 1, onRoad: true, s: d.s, ...o }) || e; } return e; };
+const one = (o, sec = 2) => { const d = new DriftScore(); go(d, sec, o); go(d, 1, {}); return d.total; };
+test('straight driving earns nothing', () => assert.equal(one({ slip: 0.05 }), 0));
+test('more angle, speed and time earn more', () => { const b = one({ slip: 0.4 }); assert.ok(b > 100); assert.ok(one({ slip: 0.6 }) > b); assert.ok(one({ slip: 0.4, speed: 30 }) > b); assert.ok(one({ slip: 0.4 }, 4) > 2 * b); console.log('2 s, 23 deg, 72 km/h:', b); });
+test('small tarmac slides still count', () => { assert.ok(one({ slip: 0.16, loose: 0 }) > 50); assert.equal(one({ slip: 0.16, loose: 1 }), 0); });
+test('streak grows with clean slides and is capped', () => { const d = new DriftScore(); for (let i = 0; i < 9; i++) { go(d, 1.5, { slip: 0.4 }); const e = go(d, 1, {}); assert.equal(e.type, 'bank'); } assert.equal(d.streak, MAX_STREAK); });
+test('crash, spin and leaving the road lose the slide and the streak', () => { for (const bad of [{ onRoad: false }, { slip: 2 }]) { const d = new DriftScore(); go(d, 1.5, { slip: 0.4 }); go(d, 1, {}); const t = d.total; go(d, 1.5, { slip: 0.4 }); const e = go(d, 0.1, bad); assert.equal(e.type, 'lost'); assert.equal(d.streak, 1); assert.equal(d.total, t); } });
+test('linking left into right pays extra', () => { const a = new DriftScore(), b = new DriftScore(); go(a, 3, { slip: 0.4 }); go(a, 1, {}); go(b, 1.5, { slip: 0.4 }); go(b, 1.5, { slip: -0.4 }); go(b, 1, {}); assert.ok(b.total > a.total); });
+test('donuts over the same road earn nothing', () => { const d = new DriftScore(); go(d, 1, {}); const s = d.s; for (let i = 0; i < 300; i++) d.update(1 / 60, { slip: 0.6, speed: 15, loose: 1, onRoad: true, s: s - 5 }); go(d, 0.01, { slip: 0 }); assert.equal(d.total, 0); });
+test('every stage has three rising drift stamps', () => { for (const st of STAGES) { const t = DRIFT_STAMPS[st.id]; assert.equal(t.length, 3); assert.ok(t[0] < t[1] && t[1] < t[2]); assert.equal(stampsFor(st.id, t[0] - 1), 0); assert.equal(stampsFor(st.id, t[1]), 2); assert.equal(stampsFor(st.id, t[2]), 3); } });
