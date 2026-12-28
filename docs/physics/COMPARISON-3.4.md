@@ -1,6 +1,6 @@
-# Handling before and after: 3.3 against 3.4-dev3
+# Handling before and after: 3.3 against 3.4-dev4
 
-Covers steps 4 and 5 of the plan (tyres, steering and help) plus the basic brake fix from step 7. Measured with `tools/lab` on flat ground, stock tuning. A lab driver is a consistent comparison, not a measure of fun.
+The first tables cover steps 4 and 5 (tyres, steering and help), measured in dev3. Steps 6 and 7 follow below, measured in dev4. Measured with `tools/lab` on flat ground, stock tuning. A lab driver is a consistent comparison, not a measure of fun.
 
 ## Results
 
@@ -35,12 +35,32 @@ All 495 runs finished: five cars, eleven stages, three tuning levels, three pres
 
 The Driving help slider scales every kind of help. At None, only the tyres turn the car, in all three presets.
 
+## Engines, drive, brakes and suspension (steps 6 and 7)
+
+| Rally, stock tuning | Titli | Nawab | Pahadi | Raftaar | Garuda |
+|---|---|---|---|---|---|
+| 0-100 km/h, 3.3 to 3.4 (s) | 10.3 to 9.8 | 11.9 to 10.5 | 10.0 to 8.5 | 6.5 to 6.4 | 4.6 to 4.3 |
+| Landing compression (cm) | 57 to 15 | 51 to 18 | 48 to 22 | 56 to 13 | 52 to 19 |
+| Time to settle after a jump (s) | 3.1 to 0.5 | 3.1 to 0.6 | 2.4 to 0.3 | 2.6 to 0.5 | 2.6 to 0.5 |
+| Roll on a 20% hill in 5 s, handbrake on (cm) | 23 to 0 | 23 to 0 | 21 to 0 | 24 to 0 | 21 to 0 |
+
+- **Engines:** a torque curve per car, scaled so peak power is exactly the quoted bhp. Pahadi pulls from low revs, Garuda is weak below 40% of its revs and strong above 60%. Each car has its own engine braking and launch revs.
+- **Differentials:** front, rear and centre, with preload and separate locking on and off the gas.
+- **Gearbox:** no upshifts during a slide. The handbrake releases the rear drive and the centre differential.
+- **Suspension:** real travel per car with firm, damped stops, and more damping in rebound than in bump.
+- **Hill hold:** the handbrake keeps a parked car still.
+- **Raftaar at full rally tuning** is slower to 100 than in 3.3 (5.4 against 4.5 s), because front tyres can no longer use all 265 bhp.
+
+Stage times against 3.3 after these steps: Arcade 1.11, Rally 1.23, Pro 1.28. All 495 runs finished.
+
 ## Tests
-3.3 behaviour tests now run on the frozen 3.3 physics with their assertions unchanged. The new model has its own requirements in `test/rally.test.js`.
+3.3 behaviour tests now run on the frozen 3.3 physics with their assertions unchanged. The new model has its own requirements in `test/rally.test.js` and `test/drivetrain.test.js`.
 
 ## Known limits
 - **Low-speed slides tighten into a spin-like circle.** With 100 bhp, the Nawab loses speed in a long gravel slide on the skidpad.
 - **Tarmac slides are short** in every car (0.6 to 1.6 s of 4 s), as grip is high and stock power modest.
-- **Still from 3.3:** engine curves, gears, differentials, suspension travel, hill hold, collisions and camera. These are steps 6 to 9.
+- **Still from 3.3:** collisions and camera. These are steps 8 and 9.
+- **Small bumps** are still reduced by a fixed amount per car instead of by the suspension.
+- **Drawn suspension** moves less than the physics does on the hardest landings, so wheels stay inside their arches.
 - **Drift stamps** use the same targets in every preset and need checking against real scores.
 - **Feel on a phone is untested.** Tilt and touch have only been checked through the same input code, not by hand.

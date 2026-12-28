@@ -32,30 +32,47 @@ export const HANDLING = {
   pro: { name: 'Pro', grip: 0.96, steer: 0.2, catch: 0, spin: 0, traction: 0, brakes: 0, carry: 0 },
 };
 
+// curve: engine torque by share of the redline, as [revs, torque]. launch: revs held by the clutch when setting off, as a share of the redline. travel: suspension [up, down] in metres before the stops.
+// diff: how strongly each differential locks. preload in Nm, then the share of drive torque it can move on the gas and off it.
 // stiff: spring rate per kg (low = soft and floaty), damp: damping ratio, hands: steering quickness,
 // turbo: share of torque that arrives late, lag: seconds to arrive, loose: ability on sand, mud and snow, pitch: engine note
 export const CARS = [
-  { id: 'titli', mass: 690, wheelbase: 2.18, track: 1.24, cg: 0.55, front: 0.62, radius: 0.27, bhp: [70, 85, 105], redline: 6600, gears: [11, 19, 29, 42], drive: [1, 0], brake: 1700, bias: 0.64, hand: 1500,
-    lock: 0.66, inertia: 0.88, tyre: [1.02, 0.93], soak: 0.6, drag: 0.33, stiff: 100, damp: 0.42, hands: 6.2, turbo: 0, lag: 0.1, loose: 0.1, pitch: 1.18 },
-  { id: 'nawab', mass: 1180, wheelbase: 2.46, track: 1.38, cg: 0.6, front: 0.53, radius: 0.33, bhp: [100, 130, 165], redline: 5200, gears: [12, 21, 32, 46], drive: [0, 1], brake: 2300, bias: 0.6, hand: 2500,
-    lock: 0.7, inertia: 1.12, tyre: [0.92, 0.99], soak: 0.7, drag: 0.5, stiff: 66, damp: 0.34, hands: 3.3, turbo: 0, lag: 0.1, loose: 0.3, pitch: 0.72 },
-  { id: 'pahadi', mass: 1420, wheelbase: 2.4, track: 1.5, cg: 0.66, front: 0.52, radius: 0.38, bhp: [140, 175, 215], redline: 4300, gears: [10, 17, 26, 36, 47], drive: [0.5, 0.5], brake: 3400, bias: 0.58, hand: 2900,
-    lock: 0.62, inertia: 1.05, tyre: [0.97, 0.93], soak: 0.22, drag: 0.72, stiff: 84, damp: 0.5, hands: 3.8, turbo: 0.25, lag: 0.3, loose: 1, pitch: 0.6 },
-  { id: 'raftaar', mass: 1090, wheelbase: 2.56, track: 1.52, cg: 0.47, front: 0.61, radius: 0.31, bhp: [180, 220, 265], redline: 6500, gears: [15, 25, 36, 49, 64], drive: [1, 0], brake: 3500, bias: 0.64, hand: 2300,
-    lock: 0.6, inertia: 0.95, tyre: [1.07, 0.95], soak: 1, drag: 0.36, stiff: 185, damp: 0.72, hands: 7, turbo: 0.35, lag: 0.35, loose: 0, pitch: 1 },
-  { id: 'garuda', mass: 1160, wheelbase: 2.5, track: 1.52, cg: 0.44, front: 0.52, radius: 0.32, bhp: [300, 360, 420], redline: 7000, gears: [16, 26, 38, 52, 68], drive: [0.34, 0.66], brake: 3600, bias: 0.6, hand: 2900,
-    lock: 0.7, inertia: 0.96, tyre: [1.05, 1.04], soak: 0.6, drag: 0.42, stiff: 150, damp: 0.62, hands: 6.6, turbo: 0.5, lag: 0.55, loose: 0.6, pitch: 0.86 },
+  { id: 'titli', mass: 690, wheelbase: 2.18, track: 1.24, cg: 0.55, front: 0.62, radius: 0.27, bhp: [70, 85, 105], redline: 6600, gears: [11, 19, 29, 42], drive: [1, 0], bias: 0.64, hand: 1500,
+    lock: 0.66, inertia: 0.88, tyre: [1.02, 0.93], soak: 0.6, drag: 0.33, stiff: 100, damp: 0.42, hands: 6.2, turbo: 0, lag: 0.1, loose: 0.1, pitch: 1.18,
+    curve: [[0.15, 0.62], [0.4, 0.88], [0.62, 1], [0.85, 0.94], [1, 0.8]], engineBrake: 0.2, launch: 0.42, travel: [0.12, 0.1], diff: { front: { preload: 15, power: 0.08, coast: 0.05 } } },
+  { id: 'nawab', mass: 1180, wheelbase: 2.46, track: 1.38, cg: 0.6, front: 0.53, radius: 0.33, bhp: [100, 130, 165], redline: 5200, gears: [12, 21, 32, 46], drive: [0, 1], bias: 0.6, hand: 2500,
+    lock: 0.7, inertia: 1.12, tyre: [0.92, 0.99], soak: 0.7, drag: 0.5, stiff: 66, damp: 0.34, hands: 3.3, turbo: 0, lag: 0.1, loose: 0.3, pitch: 0.72,
+    curve: [[0.15, 0.75], [0.35, 0.96], [0.5, 1], [0.75, 0.93], [1, 0.72]], engineBrake: 0.22, launch: 0.4, travel: [0.16, 0.14], diff: { rear: { preload: 40, power: 0.45, coast: 0.2 } } },
+  { id: 'pahadi', mass: 1420, wheelbase: 2.4, track: 1.5, cg: 0.66, front: 0.52, radius: 0.38, bhp: [140, 175, 215], redline: 4300, gears: [10, 17, 26, 36, 47], drive: [0.5, 0.5], bias: 0.58, hand: 2900,
+    lock: 0.62, inertia: 1.05, tyre: [0.97, 0.93], soak: 0.22, drag: 0.72, stiff: 84, damp: 0.5, hands: 3.8, turbo: 0.25, lag: 0.3, loose: 1, pitch: 0.6,
+    curve: [[0.15, 0.7], [0.32, 0.98], [0.45, 1], [0.7, 0.84], [1, 0.5]], engineBrake: 0.36, launch: 0.42, travel: [0.2, 0.17], diff: { front: { preload: 20, power: 0.15, coast: 0.1 }, rear: { preload: 50, power: 0.5, coast: 0.3 }, centre: { preload: 80, power: 0.5, coast: 0.4 } } },
+  { id: 'raftaar', mass: 1090, wheelbase: 2.56, track: 1.52, cg: 0.47, front: 0.61, radius: 0.31, bhp: [180, 220, 265], redline: 6500, gears: [15, 25, 36, 49, 64], drive: [1, 0], bias: 0.64, hand: 2300,
+    lock: 0.6, inertia: 0.95, tyre: [1.07, 0.95], soak: 1, drag: 0.36, stiff: 185, damp: 0.72, hands: 7, turbo: 0.35, lag: 0.35, loose: 0, pitch: 1,
+    curve: [[0.15, 0.45], [0.35, 0.82], [0.5, 1], [0.8, 0.98], [1, 0.84]], engineBrake: 0.24, launch: 0.5, travel: [0.1, 0.09], diff: { front: { preload: 40, power: 0.32, coast: 0.12 } } },
+  { id: 'garuda', mass: 1160, wheelbase: 2.5, track: 1.52, cg: 0.44, front: 0.52, radius: 0.32, bhp: [300, 360, 420], redline: 7000, gears: [16, 26, 38, 52, 68], drive: [0.34, 0.66], bias: 0.6, hand: 2900,
+    lock: 0.7, inertia: 0.96, tyre: [1.05, 1.04], soak: 0.6, drag: 0.42, stiff: 150, damp: 0.62, hands: 6.6, turbo: 0.35, lag: 0.45, loose: 0.6, pitch: 0.86,
+    curve: [[0.15, 0.3], [0.38, 0.55], [0.6, 0.92], [0.75, 1], [0.92, 0.96], [1, 0.82]], engineBrake: 0.28, launch: 0.68, travel: [0.16, 0.14], diff: { front: { preload: 40, power: 0.3, coast: 0.15 }, rear: { preload: 60, power: 0.5, coast: 0.35 }, centre: { preload: 60, power: 0.4, coast: 0.3 } } },
 ];
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // Force builds smoothly to the limit, stays near it over a wide range, then settles to the sliding grip.
 const tyreCurve = (x, tail) => { if (x <= 1) return (2 * x) / (1 + x * x); const t = Math.min(1, (x - 1) / 5); return 1 - (1 - tail) * t * t * (3 - 2 * t); };
 
+// Torque at a share of the redline, 0 to 1. Nothing beyond the limiter.
+export function engine(spec, e) {
+  const C = spec.curve; if (e > 1.03) return 0; if (e <= C[0][0]) return C[0][1]; for (let i = 1; i < C.length; i++) if (e <= C[i][0]) { const [a, p] = C[i - 1], [b, q] = C[i]; return p + ((q - p) * (e - a)) / (b - a); } return C.at(-1)[1];
+}
+// Peak torque that gives exactly the quoted power somewhere on the curve.
+const peakTorque = (spec, bhp) => { let m = 0; for (let e = 0.2; e <= 1; e += 0.005) m = Math.max(m, engine(spec, e) * e); return (bhp * 745.7) / ((m * spec.redline * Math.PI) / 30); };
+const OPEN = { preload: 0, power: 0, coast: 0 };
+// Torque a differential passes from the faster side to the slower one, up to what its locking allows.
+const lock = (d, dw, T) => clamp(dw * 90, -1, 1) * Math.min(Math.abs(dw) * 90, d.preload + Math.abs(T) * (T >= 0 ? d.power : d.coast));
+
 export class Vehicle {
   // ground(x, z) -> { h, surface }
   constructor(spec, ground, tune = 0, how = HANDLING.rally) {
     this.spec = spec; this.how = how; this.tune = tune; this.bhp = spec.bhp[tune];
-    this.torque = (this.bhp * 745.7) / (0.85 * (spec.redline * Math.PI) / 30); // peak torque that yields this power near the redline
+    this.torque = peakTorque(spec, this.bhp); this.diff = { front: spec.diff.front || OPEN, rear: spec.diff.rear || OPEN, centre: spec.diff.centre || OPEN };
     this.ground = ground;
     const a = spec.wheelbase * (1 - spec.front), b = spec.wheelbase * spec.front, t = spec.track / 2;
     this.a = a;
@@ -123,7 +140,7 @@ export class Vehicle {
     // Gearbox follows road speed, so wheelspin does not cause hunting.
     const av = Math.abs(vf);
     if (this.shift > 0) this.shift -= dt;
-    else if (this.gear < S.gears.length - 1 && gas > 0.05 && av > S.gears[this.gear] * (0.67 + 0.26 * gas)) { this.gear++; this.shift = 0.13; }
+    else if (this.gear < S.gears.length - 1 && gas > 0.05 && Math.abs(this.slipAngle) < 0.26 && av > S.gears[this.gear] * (0.67 + 0.26 * gas)) { this.gear++; this.shift = 0.13; }
     else if (this.gear > 0 && av < S.gears[this.gear - 1] * (0.45 + 0.25 * gas)) { this.gear--; this.shift = 0.09; }
     const red = (S.redline * Math.PI) / 30;
     const ratio = (red * R) / S.gears[reverse ? 0 : this.gear];
@@ -131,22 +148,22 @@ export class Vehicle {
     const wf = (ws[0].w + ws[1].w) / 2, wr = (ws[2].w + ws[3].w) / 2;
     const driven = Math.abs(wf * S.drive[0] + wr * S.drive[1]);
     const er = (driven * ratio) / red;
-    const idle = 0.13 + gas * 0.27;
+    const idle = 0.13 + gas * (S.launch - 0.13); // full gas from rest slips the clutch at the car's launch revs
     this.rpm += (Math.max(er, idle) * S.redline - this.rpm) * Math.min(1, dt * 22);
     let T = 0;
     if (this.shift <= 0) {
       const e = Math.max(er, idle);
-      const curve = e > 1.03 ? 0 : 1 - 0.55 * (e - 0.66) ** 2 / 0.44;
+      const curve = engine(S, e);
       this.boost += (gas * Math.min(1, e * 1.7) - this.boost) * Math.min(1, dt / S.lag);
       T = gas * this.torque * (1 - S.turbo + S.turbo * this.boost) * curve * ratio * 0.9;
       T *= 1 - help(H.traction) * clamp((this.spinUp - 1.5) / 2, 0, 0.85); // eases the power when the driven wheels spin up
-      if (gas < 0.2 && er > 0.18) T -= (1 - gas * 5) * Math.sign(vf) * this.torque * 0.22 * er * ratio;
+      if (gas < 0.2 && er > 0.18) T -= (1 - gas * 5) * (1 - 0.8 * brake) * Math.sign(vf) * this.torque * S.engineBrake * er * ratio;
     }
     if (reverse) T = -Math.abs(T);
-    const viscC = S.drive[0] && S.drive[1] ? clamp((wf - wr) * 55, -900, 900) * (input.hand > 0.2 ? 0 : 1) : 0;
+    const viscC = S.drive[0] && S.drive[1] && input.hand < 0.2 ? lock(this.diff.centre, wf - wr, T) : 0; // the handbrake frees the centre differential
 
     // Suspension per corner
-    let N = 0, mp = 0, mr = 0, contacts = 0;
+    let N = 0, mp = 0, mr = 0, contacts = 0, deep = 0;
     for (const w of ws) {
       w.x = this.x + cy * w.rl + sy * w.rf;
       w.z = this.z - sy * w.rl + cy * w.rf;
@@ -156,11 +173,13 @@ export class Vehicle {
       const bp = SURFACES[g.surface].bump; w.h = g.h; const gh = bp ? g.h + bp * S.soak * (noise(w.x * 0.8, w.z * 0.8) * 2 - 1) : g.h;
       const body = this.y - S.cg + w.rf * this.pitch + w.rl * this.roll;
       const comp = gh + this.sag - body;
-      const v = w.prev === null ? 0 : clamp((comp - w.prev) / dt, -3.5, 3.5);
+      const v = w.prev === null ? 0 : clamp((comp - w.prev) / dt, -9, 9);
       w.prev = comp; w.comp = comp;
-      let f = comp > 0 ? this.k * comp + this.c * v : 0;
-      if (comp > this.sag + 0.09) f += this.k * 5 * (comp - this.sag - 0.09);
-      w.load = clamp(f, 0, S.mass * G * 1.6);
+      // Dampers resist rebound more than bump, so the car does not spring back. Past its travel a wheel meets a firm, well damped stop.
+      let f = comp > 0 ? this.k * comp + this.c * v * (v > 0 ? 0.85 : 1.35) : 0; const past = comp - this.sag - S.travel[0];
+      if (past > -0.02) f += this.k * 14 * Math.max(0, past + 0.02) + this.c * 3 * Math.max(0, v);
+      if (past > deep) deep = past;
+      w.load = clamp(f, 0, S.mass * G * 4.5);
       w.grounded = w.load > 0;
       if (w.grounded) contacts++;
       N += w.load; mp += w.load * w.rf; mr += w.load * w.rl;
@@ -169,6 +188,9 @@ export class Vehicle {
     else { if (this.air > 0.18) this.landed = Math.max(this.landed, Math.min(1, -this.vy / 5)); this.air = 0; }
     const sf = clamp((ws[0].h + ws[1].h - ws[2].h - ws[3].h) / (2 * S.wheelbase), -0.7, 0.7);
     const sl = clamp((ws[0].h + ws[2].h - ws[1].h - ws[3].h) / (2 * S.track), -0.7, 0.7);
+
+    // Metal to metal: beyond the stop the body simply cannot go lower, and the hit is absorbed, not bounced.
+    if (deep > 0.03) { this.y += deep - 0.03; for (const w of ws) if (w.prev !== null) { w.prev -= deep - 0.03; w.comp = w.prev; } this.vy = Math.max(this.vy, sf * vf + sl * vl); this.pitchRate *= 0.6; this.rollRate *= 0.6; }
 
     // Tyres
     let FF = 0, FL = 0, MZ = 0, up = 0;
@@ -192,8 +214,8 @@ export class Vehicle {
       w.fore = nx; w.slip = x; w.slide = Math.hypot(w.w * R - lf, ll); if (share && nx > up) up = nx;
       // Wheel spin, solved semi-implicitly because tyre stiffness is high at low speed.
       const K = per / sur.fore / den;
-      const visc = share ? clamp((w.w - mate) * 45, -700, 700) : 0;
-      const Td = (T * share) / 2 - visc - (w.front ? viscC : -viscC) / 2;
+      const TA = T * share * (w.front ? 1 : 1 - input.hand), visc = share ? lock(w.front ? this.diff.front : this.diff.rear, w.w - mate, TA) / 2 : 0;
+      const Td = TA / 2 - visc - (w.front ? viscC : -viscC) / 2;
       const J = I + dt * R * R * K;
       w.w += (dt * (Td - fx * R)) / J;
       // Full pedal is a little beyond what dry tarmac can hold. Brake help lets go of a wheel that is about to lock.
@@ -223,6 +245,8 @@ export class Vehicle {
     this.pitchRate += ((mp + FF * S.cg * 0.85) / this.Ip) * dt;
     this.rollRate += ((mr + FL * S.cg * 0.8) / this.Ir) * dt;
     if (!contacts) { this.pitchRate *= 1 - 1.2 * dt; this.rollRate *= 1 - 1.2 * dt; }
+    // Parked with the handbrake on: locked tyres hold the car still unless the hill is steeper than their grip.
+    if (input.hand > 0.5 && this.speed < 0.25 && contacts > 1 && Math.hypot(sf, sl) < SURFACES[ws[2].surface].mu * H.grip * 0.7) { this.vx = this.vz = this.yawRate = 0; }
     this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt;
     this.yaw += this.yawRate * dt;
     const TILT = 1; // about 45 degrees; stop there instead of storing up spin against the limit
