@@ -222,8 +222,9 @@ export class Vehicle {
     if (!contacts) { this.pitchRate *= 1 - 1.2 * dt; this.rollRate *= 1 - 1.2 * dt; }
     this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt;
     this.yaw += this.yawRate * dt;
-    this.pitch = clamp(this.pitch + this.pitchRate * dt, -0.6, 0.6);
-    this.roll = clamp(this.roll + this.rollRate * dt, -0.6, 0.6);
+    const TILT = 1; // about 45 degrees; stop there instead of storing up spin against the limit
+    this.pitch = clamp(this.pitch + this.pitchRate * dt, -TILT, TILT); if (Math.abs(this.pitch) === TILT) this.pitchRate = 0;
+    this.roll = clamp(this.roll + this.rollRate * dt, -TILT, TILT); if (Math.abs(this.roll) === TILT) this.rollRate = 0;
   }
 
   // Push out of a solid circle. Returns impact speed.

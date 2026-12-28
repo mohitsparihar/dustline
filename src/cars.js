@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { inkMat, Geo } from './ink.js';
 import { CARS } from './physics.js';
+import { carPose } from './pose.js';
 
 export const GARAGE = [
   { name: 'Titli 800', short: 'Titli', kind: 'Tiny city hatch, front-wheel drive', line: 'Light, planted and dead straight. Keep your speed up.', stats: [4, 5, 2], num: '11',
@@ -132,7 +133,7 @@ export function buildCar(i, paint, ghost = false) {
   }
   for (const s of [1, -1]) g.box(0.13, 0.09, 0.09, s * (sh.cabin[3][1][0] + 0.12), sh.cabin[3][1][1] + 0.08, sh.cabin[3][0] + 0.2, a);
   const geo = g.build();
-  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const root = new THREE.Group(), chassis = new THREE.Group(), body = new THREE.Group(); root.add(chassis); chassis.add(body); chassis.rotation.order = 'YXZ';
   const mat = ghost ? new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false }) : inkMat({ side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat); mesh.position.z = mid; body.add(mesh);
   const wheels = [];
@@ -148,13 +149,14 @@ export function buildCar(i, paint, ghost = false) {
   const wgeo = wg.build();
   for (const [sx, z] of [[1, zf], [-1, zf], [1, zr], [-1, zr]]) {
     const piv = new THREE.Group(); piv.position.set(sx * (half + 0.02), R, z); piv.rotation.order = 'YXZ';
-    const w = new THREE.Mesh(wgeo, mat); w.castShadow = !ghost; piv.add(w); root.add(piv); wheels.push(piv);
+    const w = new THREE.Mesh(wgeo, mat); w.castShadow = !ghost; piv.add(w); chassis.add(piv); wheels.push(piv);
   }
-  return { root, body, wheels, spec };
+  return { root, chassis, body, wheels, spec };
 }
-// Place the model from simulation state.
-export function poseCar(m, c) {
-  m.root.position.set(c.x, c.y - c.spec.cg, c.z); m.root.rotation.set(0, c.yaw, 0);
-  m.body.rotation.set(-c.pitch * 1.7, 0, c.roll * 1.6); // drawn a little larger than life so the weight reads on a phone
-  c.wheels.forEach((w, i) => { const p = m.wheels[i]; p.position.y = w.grounded ? Math.max(-0.1, w.h - (c.y - c.spec.cg)) + c.spec.radius : c.spec.radius - 0.08; p.rotation.set(w.spin, w.front ? c.steer : 0, 0); });
+// Place the model from simulation state. dt smooths the suspension; leave it out to snap into place.
+export function poseCar(m, c, dt = 0) {
+  const p = carPose(c), k = dt ? 1 - Math.exp(-dt * 22) : 1, L = (m.lean ||= [0, 0]);
+  m.root.position.set(c.x, p.y, c.z); m.root.rotation.set(0, c.yaw, 0); m.chassis.rotation.set(-p.pitch, 0, p.roll);
+  L[0] += (p.leanP - L[0]) * k; L[1] += (p.leanR - L[1]) * k; m.body.rotation.set(-L[0], 0, L[1]);
+  c.wheels.forEach((w, i) => { const q = m.wheels[i]; q.position.y += (c.spec.radius + p.travel[i] - q.position.y) * k; q.rotation.set(w.spin, w.front ? c.steer : 0, 0); });
 }

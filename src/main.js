@@ -131,12 +131,12 @@ function start(i) {
 }
 function restart() {
   const r = race, p = r.track.pose(r.track.start); r.track.hint = Math.round(r.track.start / DS); r.car.reset(p.x, p.z, p.a);
-  Object.assign(r, { state: 'count', cd: 3.2, last: 9, t: 0, rec: [], recT: 0, splits: [], next: 0, off: 0, dir: p.a, msgT: 0, s: r.track.start, lastNote: null, shake: 0, drift: new DriftScore(), driftT: 0, shown: -1, hit: 0 }); r.drift.far = r.s; $('#drift').className = $('#points').className = ''; r.fx.clear(); r.cp.set(0, -999, 0);
+  Object.assign(r, { state: 'count', cd: 3.2, last: 9, t: 0, rec: [], recT: 0, splits: [], next: 0, off: 0, dir: p.a, msgT: 0, s: r.track.start, lastNote: null, shake: 0, drift: new DriftScore(), driftT: 0, shown: -1, hit: 0 }); r.drift.far = r.s; $('#drift').className = $('#points').className = ''; r.fx.clear(); r.snap = true; r.cp.set(0, -999, 0);
   $('#delta').className = ''; $('#msg').textContent = ''; input.release();
 }
 function recover() {
   const r = race; if (!r || r.state !== 'run' || r.cool > 0) return; const q = r.track.nearest(r.car.x, r.car.z, Math.round(r.s / DS), 45), p = r.track.pose(Math.max(r.track.start, q.s - 2));
-  r.car.launch(p.x, p.z, p.a, 9); r.track.hint = Math.round(Math.max(r.track.start, q.s - 2) / DS); r.dir = p.a; r.off = r.stuck = r.wrong = 0; r.cool = 1.5; award(r.drift.crash('Reset')); r.cp.y = -999; r.fx.last = [null, null, null, null]; say('Go', 0.6);
+  r.car.launch(p.x, p.z, p.a, 9); r.snap = true; r.track.hint = Math.round(Math.max(r.track.start, q.s - 2) / DS); r.dir = p.a; r.off = r.stuck = r.wrong = 0; r.cool = 1.5; award(r.drift.crash('Reset')); r.cp.y = -999; r.fx.last = [null, null, null, null]; say('Go', 0.6);
 }
 $('#reset').addEventListener('click', recover);
 function say(t, d) { $('#msg').textContent = t; race.msgT = d; }
@@ -193,7 +193,7 @@ function simulate(dt) {
 }
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function present(dt, now) {
-  const r = race, c = r.car; poseCar(r.model, c); r.fx.update(c, dt, SURFACES);
+  const r = race, c = r.car; poseCar(r.model, c, r.snap ? 0 : dt); r.snap = false; r.fx.update(c, dt, SURFACES);
   // Camera hangs off the direction of travel, so the car rotates inside the frame when it slides.
   const mv = c.speed > 4 && c.vf > 0 ? c.yaw + c.driftAngle * 0.72 : c.yaw; r.dir += angle(mv - r.dir) * (1 - Math.exp(-dt * 3.6));
   const hi = save.view, v = Math.min(1, c.speed / 36), D = hi ? 12 + v * 4.5 : 8.6 + v * 3, H = hi ? 6.6 + v * 1.6 : 3.5 + v * 0.9, sx = Math.sin(r.dir), cz = Math.cos(r.dir), g = c.y;
@@ -206,7 +206,7 @@ function present(dt, now) {
   r.tip = (r.tip || 0) + ((calmView ? 0 : Math.max(-0.035, Math.min(0.035, c.yawRate * c.speed * 0.0022))) - (r.tip || 0)) * (1 - Math.exp(-dt * 4)); cam.rotateZ(r.tip);
   ink.uHead.value.set(c.x, c.y, c.z); ink.uHeadDir.value.set(Math.sin(c.yaw), Math.cos(c.yaw)); ink.uLamp.value = 1;
   r.world.update(now, cam, new THREE.Vector3(c.x + sx * 9, g, c.z + cz * 9));
-  const b = save.best[r.stage.id]; if (r.ghost && b && b.g) { const f = Math.min(b.g.length / 4 - 1.001, r.t * 10), i = Math.max(0, f | 0), u = f - i, G = b.g, o = i * 4; if (o + 7 < G.length) { r.ghost.root.position.set(G[o] + (G[o + 4] - G[o]) * u, G[o + 1] + (G[o + 5] - G[o + 1]) * u, G[o + 2] + (G[o + 6] - G[o + 2]) * u); r.ghost.root.rotation.y = G[o + 3] + (G[o + 7] - G[o + 3]) * u; } }
+  const b = save.best[r.stage.id]; if (r.ghost && b && b.g) { const f = Math.min(b.g.length / 4 - 1.001, r.t * 10), i = Math.max(0, f | 0), u = f - i, G = b.g, o = i * 4; if (o + 7 < G.length) { r.ghost.root.position.set(G[o] + (G[o + 4] - G[o]) * u, G[o + 1] + (G[o + 5] - G[o + 1]) * u, G[o + 2] + (G[o + 6] - G[o + 2]) * u); r.ghost.root.rotation.y = G[o + 3] + (G[o + 7] - G[o + 3]) * u; const run = Math.hypot(G[o + 4] - G[o], G[o + 6] - G[o + 2]); if (run > 0.3) r.ghost.chassis.rotation.x += (-Math.atan2(G[o + 5] - G[o + 1], run) - r.ghost.chassis.rotation.x) * 0.15; } }
   audio.drive(sheet ? null : c, c.wheels[2].surface);
   drawDrift(dt); $('#time').textContent = fmt(r.t); $('#speed b').textContent = Math.round(c.speed * 3.6);
   const n = r.track.nextNote(r.s), away = n ? n.s - r.s : 999, el = $('#note'), vis = n && away < 130 && r.state !== 'done'; el.classList.toggle('show', !!vis);
