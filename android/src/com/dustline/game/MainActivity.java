@@ -5,10 +5,13 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.media.AudioAttributes;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.Surface;
@@ -27,9 +30,18 @@ public class MainActivity extends Activity implements SensorEventListener {
   private final class Tilt {
     @JavascriptInterface public float angle() { return tilt; }
     /** One short pulse, amplitude 1 to 255. */
-    @JavascriptInterface public void buzz(int ms, int amp) {
-      if (vibrator == null || !vibrator.hasVibrator()) return;
-      vibrator.vibrate(VibrationEffect.createOneShot(Math.max(10, Math.min(200, ms)), Math.max(1, Math.min(255, amp))));
+    @JavascriptInterface public boolean buzz(int ms, int amp) {
+      if (vibrator == null || !vibrator.hasVibrator()) return false;
+      int a = Math.max(1, Math.min(255, amp)), t = Math.max(10, Math.min(600, ms));
+      // Phones that cannot vary strength get shorter pulses for lighter effects instead.
+      VibrationEffect e = vibrator.hasAmplitudeControl() ? VibrationEffect.createOneShot(t, a)
+          : VibrationEffect.createOneShot(Math.max(12, t * a / 255), VibrationEffect.DEFAULT_AMPLITUDE);
+      try {
+        // Say this is game output. Unlabelled short pulses count as touch feedback, which Android drops when that is off.
+        if (Build.VERSION.SDK_INT >= 33) vibrator.vibrate(e, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA));
+        else vibrator.vibrate(e, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build());
+        return true;
+      } catch (RuntimeException x) { android.util.Log.w("Dustline", "vibration refused", x); return false; }
     }
   }
 
@@ -65,7 +77,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
     sensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY);
     if (sensor == null) sensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-    vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+    vibrator = Build.VERSION.SDK_INT >= 31 ? ((VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator() : (Vibrator) getSystemService(VIBRATOR_SERVICE);
     web.addJavascriptInterface(new Tilt(), "DustlineTilt");
     setContentView(web);
     if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back);

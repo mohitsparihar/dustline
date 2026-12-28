@@ -1,0 +1,133 @@
+# Dustline: project summary
+
+Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
+
+- **Current version:** 3.3
+- **Runs on:** Android 8 or newer, landscape, fully offline
+- **Size:** about 2 MB
+- **Code:** https://github.com/mohitsparihar/dustline
+
+## What is in the game
+
+### Stages
+Road shapes and heights come from open map data. Each stage is one stretch of the real road, about 3 km long except where noted.
+
+| Stage | Route | Surface |
+|---|---|---|
+| Munnar Tea Hills | NH 85, Kerala | Good tarmac |
+| Khardung La | Leh road, Ladakh | Snow and ice |
+| Greater Noida Circuit | Buddh circuit, full 5.1 km lap | Race track |
+| Zuluk Loops | Old Silk Route, Sikkim | Broken tarmac, mud |
+| Sam Dunes | Near Jaisalmer, Rajasthan | Sand |
+| Gata Loops | Manali to Leh | Dusty tarmac, gravel |
+| Zoji La | Srinagar to Leh | Broken road, mud |
+| Sela Pass | Guwahati to Tawang | Wet road, snow |
+| Cherrapunji Road | Shillong to Cherrapunji | Wet tarmac |
+| Amboli Ghat | Pune to Goa | Good tarmac |
+| East Coast Road | Chennai to Pondicherry, 3.6 km | Smooth tarmac |
+
+Zuluk and Gata are enlarged 1.6 times so the hairpins fit a car at speed. The tightest mountain bends are opened up on most hill stages.
+
+### Cars
+Made-up names and original shapes, each a common type of car in India. Power can be set to Stock, Tuned or Rally in the garage.
+
+| Car | Type | Power (bhp) | Weight | Character |
+|---|---|---|---|---|
+| Titli 800 | City hatch, front-wheel drive | 70 / 85 / 105 | 690 kg | Light, planted, very straight |
+| Nawab 1500 | Old saloon, rear-wheel drive | 100 / 130 / 165 | 1,180 kg | Leans, then drifts |
+| Pahadi 4x4 | Off-roader, four-wheel drive | 140 / 175 / 215 | 1,420 kg | Best on rough ground |
+| Raftaar GT | Turbo hatch, front-wheel drive | 180 / 220 / 265 | 1,090 kg | Flat and sharp on tarmac |
+| Garuda R4 | Rally car, four-wheel drive | 300 / 360 / 420 | 1,160 kg | Late turbo punch, lively tail |
+
+### Driving
+- Every tyre has its own grip, and weight shifts as you brake, turn and lift off.
+- Full steering always asks for the tightest turn the surface allows.
+- Slides grow with speed, steering angle and how loose the ground is.
+- A spun car swings itself back to face the way it is moving. A Reset button puts you back on the road already rolling.
+
+### Controls
+- Tilt steering, or an on-screen wheel that overrides tilt while held.
+- Gas and brake respond to how far up the pedal your thumb is. The handbrake is on or off.
+- Sliders for tilt sensitivity, dead zone, steadiness, wheel sensitivity, steering help, pedal response and vibration strength.
+
+### Scoring
+- Three time stamps per stage: Home, Quick and Flying.
+- Three drift stamps per stage: Loose, Sideways and Wild.
+- Drift points reward angle, speed and time. Linked slides and streaks (up to x6) multiply them. A crash, a spin, leaving the road or a reset ends the streak.
+- A ghost of your best run on every stage.
+
+### Look, sound and feel
+- Printed-poster look: hard ink shadows, halftone dots and paper grain.
+- A folding road map as the menu, which scrolls sideways.
+- A real recorded engine for each car, real tyre screeches and gravel. Wind, turbo, exhaust pops and the menu music are made in code.
+- Vibration that follows the road surface, crashes and hard landings.
+
+## How it changed
+
+| Version | What changed |
+|---|---|
+| 1.0 | First playable game: three cars, three stages, full menus |
+| 2.0 | Rebuilt around India: five real roads, five new cars, steering wheel and tilt |
+| 2.1 | Calmer steering |
+| 2.2 | Pressable gas and brake pedals |
+| 2.3 | New steering model, wider bends. Fixed cars running wide, caused by 2.1 |
+| 2.4 | More grip, stronger brakes, wider bends again |
+| 2.5 | More engine power |
+| 2.6 | Power set in bhp with tuning stages, a clear strength for each car, bumpy ground |
+| 2.7 | Quick recovery from spins and crashes, Reset button, slides that follow speed |
+| 2.8 | Drift points and streaks |
+| 2.9 | Drift stamps |
+| 2.10 | Easier drift targets |
+| 3.0 | Six more roads, recorded sounds, tyre screech, vibration |
+| 3.1 | A separate recorded engine for each car, no distortion |
+| 3.2 | Wheels stay attached to the car off-road and on steep slopes |
+| 3.3 | Vibration marked as game output and made stronger, with a test button |
+
+## How it is built
+
+The game is written in JavaScript with Three.js, bundled into one offline page, and shown by a small Android app that also provides the tilt sensor and vibration.
+
+| Where | What it does |
+|---|---|
+| `src/physics.js` | Car handling, surfaces and car numbers |
+| `src/track.js`, `src/stages.js` | Roads, corner calls and stage settings |
+| `src/world.js`, `src/ink.js` | Scenery and the poster look |
+| `src/cars.js`, `src/pose.js` | Car models, and how body and wheels move together |
+| `src/score.js` | Drift points and stamps |
+| `src/audio.js`, `src/haptics.js` | Sound and vibration |
+| `src/input.js`, `src/main.js` | Controls, menus and the race itself |
+| `tools/` | Turns map data and recordings into game files |
+| `android/` | The Android app and the APK build script |
+| `test/` | Automatic checks |
+
+### Commands
+
+| Command | Result |
+|---|---|
+| `npm install` | Set up after downloading the project |
+| `npm run dev` | Play in a browser at http://localhost:5178 |
+| `npm test` | Run all checks |
+| `npm run apk` | Build `dist/Dustline.apk` |
+
+The checks include an automatic driver that must finish every stage in every car.
+
+## Credits
+- **Roads:** OpenStreetMap contributors, Open Database Licence. This credit must stay in the game and the README.
+- **Heights:** open Terrain Tiles (SRTM and others).
+- **Recordings:** public domain (CC0) from freesound.org, by lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles.
+- **Fonts:** Big Shoulders Display and Overpass, Open Font License.
+- **3D library:** Three.js, MIT License.
+
+## Good to know
+- **Signing key:** `android/test.keystore` is not on GitHub. Back it up. Without it, new versions cannot install over the old one.
+- **Code licence:** none chosen yet, so others have no clear permission to reuse the code.
+- **Rollovers:** cars tip to about 45 degrees but cannot roll onto the roof.
+- **East Coast Road** is nearly straight in real life, so it suits speed more than drifting.
+- **Play Store:** the APK uses a test key. A store release would need a proper key and a store listing.
+
+## Ideas not started
+- Ghost rivals at three skill levels
+- A championship across the stages
+- Traffic on the East Coast Road
+- Full rollovers with recovery
+- Tuning the handling from measured gameplay video

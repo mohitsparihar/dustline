@@ -6,6 +6,8 @@ An original rally drift game for Android, set on eleven real Indian roads.
 - `npm test`: handling and stage checks
 - `npm run apk`: builds `dist/Dustline.apk` (needs the Android SDK and Java)
 
+Full project summary: [docs/PROJECT.md](docs/PROJECT.md)
+
 Road lines: OpenStreetMap contributors, Open Database Licence. Heights: open Terrain Tiles (SRTM and others).
 To change a stretch of road, edit `tools/build-routes.mjs`, run `node tools/fetch-dem.mjs` once to download the terrain tiles, then run it.
 
