@@ -30,6 +30,8 @@ public class MainActivity extends Activity implements SensorEventListener {
   private final class Tilt {
     @JavascriptInterface public float angle() { return tilt; }
     /** One short pulse, amplitude 1 to 255. */
+    /** Self-test results, for the developer log. */
+    @JavascriptInterface public void note(String s) { android.util.Log.i("DustlineTest", s); }
     /** Ends any rumble at once. */
     @JavascriptInterface public void still() { if (vibrator != null) vibrator.cancel(); }
     @JavascriptInterface public boolean buzz(int ms, int amp) {
@@ -83,7 +85,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     web.addJavascriptInterface(new Tilt(), "DustlineTilt");
     setContentView(web);
     if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back);
-    web.loadUrl("file:///android_asset/index.html");
+    // Development only: adb shell am start -n com.dustline.game/.MainActivity --ei selftest 20
+    int test = getIntent().getIntExtra("selftest", 0);
+    web.loadUrl("file:///android_asset/index.html" + (test > 0 ? "#selftest=" + Math.min(test, 120) : ""));
   }
 
   @SuppressWarnings("deprecation")

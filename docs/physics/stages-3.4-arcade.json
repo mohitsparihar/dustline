@@ -2,67 +2,67 @@
  "munnar": {
   "titli": [
    {
-    "sec": 142.8,
+    "sec": 142.6,
     "off": 0,
     "hit": 0,
-    "top": 107,
+    "top": 108,
     "slide": 6
    },
    {
-    "sec": 139.6,
+    "sec": 139.3,
     "off": 0,
     "hit": 0,
     "top": 111,
     "slide": 8
    },
    {
-    "sec": 136.5,
+    "sec": 136.2,
     "off": 0,
     "hit": 0,
     "top": 114,
-    "slide": 9
+    "slide": 8
    }
   ],
   "nawab": [
    {
-    "sec": 145.7,
+    "sec": 145.8,
     "off": 0,
     "hit": 0,
     "top": 105,
     "slide": 5
    },
    {
-    "sec": 140.7,
+    "sec": 140.9,
     "off": 0,
     "hit": 0,
     "top": 110,
     "slide": 6
    },
    {
-    "sec": 136.8,
+    "sec": 137.1,
     "off": 0,
     "hit": 0,
     "top": 113,
-    "slide": 5
+    "slide": 6
    }
   ],
   "pahadi": [
    {
-    "sec": 140.3,
+    "sec": 139.5,
     "off": 0,
     "hit": 0,
     "top": 109,
-    "slide": 8
-   },
-   {
-    "sec": 137.2,
-    "off": 0,
-    "hit": 0,
-    "top": 112,
     "slide": 7
    },
    {
-    "sec": 134.6,
+    "sec": 136.4,
+    "off": 0,
+    "hit": 0,
+    "top": 113,
+    "slide": 7
+   },
+   {
+    "sec": 133.8,
     "off": 0,
     "hit": 0,
     "top": 117,
@@ -71,69 +71,69 @@
   ],
   "raftaar": [
    {
-    "sec": 134.1,
+    "sec": 132.5,
     "off": 0,
     "hit": 0,
-    "top": 118,
+    "top": 119,
     "slide": 9
    },
    {
-    "sec": 131.7,
+    "sec": 130.2,
     "off": 0,
     "hit": 0,
-    "top": 122,
+    "top": 123,
     "slide": 9
    },
    {
-    "sec": 129.8,
+    "sec": 128.3,
     "off": 0,
     "hit": 0,
-    "top": 126,
+    "top": 127,
     "slide": 10
    }
   ],
   "garuda": [
    {
+    "sec": 127.8,
+    "off": 0,
+    "hit": 0,
+    "top": 128,
+    "slide": 13
+   },
+   {
     "sec": 125.9,
     "off": 0,
     "hit": 0,
-    "top": 129,
-    "slide": 11
+    "top": 131,
+    "slide": 14
    },
    {
-    "sec": 124.1,
+    "sec": 124.6,
     "off": 0,
     "hit": 0,
-    "top": 133,
-    "slide": 12
-   },
-   {
-    "sec": 122.6,
-    "off": 0,
-    "hit": 0,
-    "top": 136,
-    "slide": 12
+    "top": 135,
+    "slide": 14
    }
   ]
  },
  "khardung": {
   "titli": [
    {
-    "sec": 196.9,
+    "sec": 196.3,
     "off": 0,
     "hit": 0,
     "top": 80,
     "slide": 11
    },
    {
-    "sec": 195.2,
+    "sec": 194.5,
     "off": 0,
     "hit": 0,
     "top": 83,
     "slide": 11
    },
    {
-    "sec": 194.3,
+    "sec": 193.6,
     "off": 0,
     "hit": 0,
     "top": 85,
@@ -142,44 +142,44 @@
   ],
   "nawab": [
    {
-    "sec": 200.3,
+    "sec": 200.5,
     "off": 0,
     "hit": 0,
     "top": 78,
-    "slide": 17
+    "slide": 16
    },
    {
-    "sec": 197.5,
+    "sec": 197.6,
     "off": 0,
     "hit": 0,
     "top": 82,
-    "slide": 19
+    "slide": 17
    },
    {
-    "sec": 196.7,
+    "sec": 196.8,
     "off": 0,
     "hit": 0,
     "top": 84,
-    "slide": 20
+    "slide": 18
    }
   ],
   "pahadi": [
    {
-    "sec": 189,
+    "sec": 187.6,
     "off": 0,
     "hit": 0,
-    "top": 84,
+    "top": 85,
     "slide": 11
    },
    {
-    "sec": 186.2,
+    "sec": 184.7,
     "off": 0,
     "hit": 0,
-    "top": 88,
+    "top": 89,
     "slide": 11
    },
    {
-    "sec": 184.2,
+    "sec": 182.7,
     "off": 0,
     "hit": 0,
     "top": 92,
@@ -188,47 +188,47 @@
   ],
   "raftaar": [
    {
-    "sec": 191.7,
-    "off": 0,
-    "hit": 0,
-    "top": 86,
-    "slide": 10
-   },
-   {
-    "sec": 191.3,
+    "sec": 189.1,
     "off": 0,
     "hit": 0,
     "top": 87,
-    "slide": 10
+    "slide": 9
    },
    {
-    "sec": 191.2,
+    "sec": 188.7,
     "off": 0,
     "hit": 0,
     "top": 88,
+    "slide": 10
+   },
+   {
+    "sec": 188.6,
+    "off": 0,
+    "hit": 0,
+    "top": 89,
     "slide": 10
    }
   ],
   "garuda": [
    {
-    "sec": 174.2,
+    "sec": 177.4,
     "off": 0,
     "hit": 0,
-    "top": 100,
+    "top": 99,
+    "slide": 10
+   },
+   {
+    "sec": 176.6,
+    "off": 0,
+    "hit": 0,
+    "top": 101,
     "slide": 11
    },
    {
-    "sec": 173.4,
+    "sec": 176.4,
     "off": 0,
     "hit": 0,
     "top": 102,
-    "slide": 11
-   },
-   {
-    "sec": 173.2,
-    "off": 0,
-    "hit": 0,
-    "top": 103,
     "slide": 11
    }
   ]
@@ -236,37 +236,37 @@
  "noida": {
   "titli": [
    {
-    "sec": 187.1,
+    "sec": 187,
     "off": 0,
     "hit": 0,
     "top": 155,
-    "slide": 8
+    "slide": 6
    },
    {
-    "sec": 180.3,
+    "sec": 180.1,
     "off": 0,
     "hit": 0,
     "top": 155,
     "slide": 7
    },
    {
-    "sec": 174.2,
+    "sec": 173.8,
     "off": 0,
     "hit": 0,
     "top": 155,
-    "slide": 8
+    "slide": 7
    }
   ],
   "nawab": [
    {
-    "sec": 190.6,
+    "sec": 190.7,
     "off": 0,
     "hit": 0,
     "top": 159,
-    "slide": 7
+    "slide": 6
    },
    {
-    "sec": 180.6,
+    "sec": 180.7,
     "off": 0,
     "hit": 0,
     "top": 169,
@@ -277,72 +277,72 @@
     "off": 0,
     "hit": 0,
     "top": 170,
-    "slide": 7
+    "slide": 6
    }
   ],
   "pahadi": [
    {
-    "sec": 183.3,
+    "sec": 182.7,
     "off": 0,
     "hit": 0,
     "top": 160,
-    "slide": 9
+    "slide": 7
    },
    {
-    "sec": 175.5,
+    "sec": 174.8,
     "off": 0,
     "hit": 0,
     "top": 170,
-    "slide": 8
+    "slide": 7
    },
    {
-    "sec": 169.2,
+    "sec": 168.6,
     "off": 0,
     "hit": 0,
     "top": 174,
-    "slide": 9
+    "slide": 7
    }
   ],
   "raftaar": [
    {
-    "sec": 167,
+    "sec": 165.6,
     "off": 0,
     "hit": 0,
     "top": 201,
-    "slide": 6
+    "slide": 5
    },
    {
-    "sec": 161,
+    "sec": 159.6,
     "off": 0,
     "hit": 0,
     "top": 211,
-    "slide": 6
+    "slide": 5
    },
    {
-    "sec": 156.5,
+    "sec": 155.1,
     "off": 0,
     "hit": 0,
     "top": 212,
-    "slide": 6
+    "slide": 5
    }
   ],
   "garuda": [
    {
-    "sec": 153.2,
+    "sec": 154.5,
     "off": 0,
     "hit": 0,
     "top": 212,
     "slide": 7
    },
    {
-    "sec": 148.9,
+    "sec": 150.3,
     "off": 0,
     "hit": 0,
     "top": 213,
     "slide": 7
    },
    {
-    "sec": 145.8,
+    "sec": 147.2,
     "off": 0,
     "hit": 0,
     "top": 213,
@@ -353,44 +353,44 @@
  "zuluk": {
   "titli": [
    {
-    "sec": 175.3,
+    "sec": 174.9,
     "off": 0,
     "hit": 0,
-    "top": 112,
-    "slide": 15
+    "top": 113,
+    "slide": 14
    },
    {
-    "sec": 171.8,
+    "sec": 171.4,
     "off": 0,
     "hit": 0,
     "top": 114,
     "slide": 15
    },
    {
-    "sec": 168.9,
+    "sec": 168.4,
     "off": 0,
     "hit": 0,
     "top": 116,
-    "slide": 14
+    "slide": 15
    }
   ],
   "nawab": [
    {
-    "sec": 175.3,
+    "sec": 175.4,
     "off": 0,
     "hit": 0,
     "top": 113,
     "slide": 11
    },
    {
-    "sec": 170.8,
+    "sec": 170.9,
     "off": 0,
     "hit": 0,
     "top": 115,
     "slide": 11
    },
    {
-    "sec": 167.3,
+    "sec": 167.4,
     "off": 0,
     "hit": 0,
     "top": 116,
@@ -399,92 +399,92 @@
   ],
   "pahadi": [
    {
-    "sec": 165.7,
+    "sec": 164.7,
     "off": 0,
     "hit": 0,
-    "top": 116,
+    "top": 117,
     "slide": 13
    },
    {
-    "sec": 162.2,
+    "sec": 161.2,
     "off": 0,
     "hit": 0,
     "top": 118,
     "slide": 13
    },
    {
-    "sec": 159.6,
-    "off": 0,
+    "sec": 158.6,
+    "off": 0.4,
     "hit": 0,
-    "top": 119,
-    "slide": 13
+    "top": 120,
+    "slide": 14
    }
   ],
   "raftaar": [
    {
-    "sec": 167.4,
-    "off": 1.8,
-    "hit": 0,
-    "top": 117,
-    "slide": 19
-   },
-   {
-    "sec": 165.7,
-    "off": 2.5,
+    "sec": 165.4,
+    "off": 2.2,
     "hit": 0,
     "top": 119,
+    "slide": 17
+   },
+   {
+    "sec": 163.6,
+    "off": 2.7,
+    "hit": 0,
+    "top": 120,
     "slide": 21
    },
    {
-    "sec": 164.2,
-    "off": 2.5,
+    "sec": 162,
+    "off": 1.7,
     "hit": 0,
-    "top": 120,
-    "slide": 22
+    "top": 122,
+    "slide": 18
    }
   ],
   "garuda": [
    {
-    "sec": 152.3,
-    "off": 2.5,
+    "sec": 154.6,
+    "off": 2.2,
     "hit": 0,
-    "top": 127,
-    "slide": 17
+    "top": 126,
+    "slide": 20
    },
    {
-    "sec": 150.3,
+    "sec": 152.6,
+    "off": 2.4,
+    "hit": 0,
+    "top": 128,
+    "slide": 20
+   },
+   {
+    "sec": 151.3,
     "off": 2.6,
     "hit": 0,
     "top": 129,
-    "slide": 17
-   },
-   {
-    "sec": 148.9,
-    "off": 3.1,
-    "hit": 0,
-    "top": 130,
-    "slide": 20
+    "slide": 19
    }
   ]
  },
  "sam": {
   "titli": [
    {
-    "sec": 115,
+    "sec": 114.8,
     "off": 0,
     "hit": 0,
     "top": 132,
     "slide": 10
    },
    {
-    "sec": 109.7,
+    "sec": 109.4,
     "off": 0,
     "hit": 0,
     "top": 145,
     "slide": 10
    },
    {
-    "sec": 105.2,
+    "sec": 105,
     "off": 0,
     "hit": 0,
     "top": 152,
@@ -493,7 +493,7 @@
   ],
   "nawab": [
    {
-    "sec": 115.8,
+    "sec": 115.6,
     "off": 0,
     "hit": 0,
     "top": 127,
@@ -504,10 +504,10 @@
     "off": 0,
     "hit": 0,
     "top": 144,
-    "slide": 8
+    "slide": 7
    },
    {
-    "sec": 103.3,
+    "sec": 103.4,
     "off": 0,
     "hit": 0,
     "top": 159,
@@ -516,44 +516,44 @@
   ],
   "pahadi": [
    {
-    "sec": 103.3,
+    "sec": 103.2,
     "off": 0,
     "hit": 0,
     "top": 147,
-    "slide": 11
+    "slide": 10
    },
    {
-    "sec": 99.1,
+    "sec": 98.7,
     "off": 0,
     "hit": 0,
     "top": 158,
-    "slide": 11
+    "slide": 10
    },
    {
-    "sec": 96.1,
+    "sec": 95.2,
     "off": 0,
     "hit": 0,
     "top": 168,
-    "slide": 11
+    "slide": 10
    }
   ],
   "raftaar": [
    {
-    "sec": 102.1,
+    "sec": 101.2,
     "off": 0,
     "hit": 0,
     "top": 168,
     "slide": 8
    },
    {
-    "sec": 98.9,
+    "sec": 98.1,
     "off": 0,
     "hit": 0,
-    "top": 181,
-    "slide": 9
+    "top": 182,
+    "slide": 8
    },
    {
-    "sec": 96.6,
+    "sec": 95.7,
     "off": 0,
     "hit": 0,
     "top": 195,
@@ -562,21 +562,21 @@
   ],
   "garuda": [
    {
-    "sec": 88.1,
+    "sec": 89,
     "off": 0,
     "hit": 0,
     "top": 208,
     "slide": 8
    },
    {
-    "sec": 85.5,
+    "sec": 86.5,
     "off": 0,
     "hit": 0,
     "top": 212,
     "slide": 8
    },
    {
-    "sec": 83.8,
+    "sec": 85.2,
     "off": 0,
     "hit": 0,
     "top": 213,
@@ -587,21 +587,21 @@
  "gata": {
   "titli": [
    {
-    "sec": 132.2,
+    "sec": 131.9,
     "off": 0,
     "hit": 0,
     "top": 120,
     "slide": 10
    },
    {
-    "sec": 126.9,
+    "sec": 126.7,
     "off": 0,
     "hit": 0,
     "top": 126,
     "slide": 11
    },
    {
-    "sec": 122.5,
+    "sec": 122.4,
     "off": 0,
     "hit": 0,
     "top": 137,
@@ -617,14 +617,14 @@
     "slide": 9
    },
    {
-    "sec": 127.2,
+    "sec": 127.3,
     "off": 0,
     "hit": 0,
     "top": 126,
-    "slide": 10
+    "slide": 9
    },
    {
-    "sec": 122,
+    "sec": 122.1,
     "off": 0,
     "hit": 0,
     "top": 135,
@@ -633,115 +633,115 @@
   ],
   "pahadi": [
    {
-    "sec": 127.2,
+    "sec": 126.6,
     "off": 0,
     "hit": 0,
-    "top": 124,
+    "top": 125,
     "slide": 11
    },
    {
-    "sec": 122.2,
+    "sec": 121.6,
     "off": 0,
     "hit": 0,
     "top": 132,
     "slide": 11
    },
    {
-    "sec": 118.3,
+    "sec": 117.7,
     "off": 0,
     "hit": 0,
     "top": 140,
-    "slide": 11
+    "slide": 15
    }
   ],
   "raftaar": [
    {
-    "sec": 119.6,
+    "sec": 118.7,
     "off": 0,
     "hit": 0,
     "top": 142,
-    "slide": 11
-   },
-   {
-    "sec": 116.4,
-    "off": 0,
-    "hit": 0,
-    "top": 146,
     "slide": 10
    },
    {
-    "sec": 114.5,
+    "sec": 115.2,
     "off": 0,
     "hit": 0,
-    "top": 149,
+    "top": 147,
     "slide": 10
+   },
+   {
+    "sec": 113.2,
+    "off": 0,
+    "hit": 0,
+    "top": 151,
+    "slide": 9
    }
   ],
   "garuda": [
    {
-    "sec": 110.1,
+    "sec": 111.7,
     "off": 0,
     "hit": 0,
-    "top": 154,
+    "top": 153,
+    "slide": 8
+   },
+   {
+    "sec": 109.5,
+    "off": 0,
+    "hit": 0,
+    "top": 158,
+    "slide": 8
+   },
+   {
+    "sec": 107.8,
+    "off": 0,
+    "hit": 0,
+    "top": 163,
     "slide": 9
-   },
-   {
-    "sec": 108,
-    "off": 0,
-    "hit": 0,
-    "top": 160,
-    "slide": 11
-   },
-   {
-    "sec": 106.3,
-    "off": 0,
-    "hit": 0,
-    "top": 165,
-    "slide": 13
    }
   ]
  },
  "zojila": {
   "titli": [
    {
-    "sec": 162.1,
+    "sec": 161.8,
     "off": 0,
     "hit": 0,
     "top": 94,
-    "slide": 14
+    "slide": 13
    },
    {
-    "sec": 158.4,
+    "sec": 158.1,
     "off": 0,
     "hit": 0,
     "top": 98,
-    "slide": 14
+    "slide": 13
    },
    {
-    "sec": 155.2,
+    "sec": 154.9,
     "off": 0,
     "hit": 0,
-    "top": 100,
-    "slide": 14
+    "top": 101,
+    "slide": 13
    }
   ],
   "nawab": [
    {
-    "sec": 163.2,
+    "sec": 163.4,
     "off": 0,
     "hit": 0,
     "top": 92,
     "slide": 10
    },
    {
-    "sec": 157.6,
+    "sec": 157.8,
     "off": 0,
     "hit": 0,
     "top": 97,
-    "slide": 11
+    "slide": 12
    },
    {
-    "sec": 154,
+    "sec": 154.2,
     "off": 0,
     "hit": 0,
     "top": 102,
@@ -750,326 +750,326 @@
   ],
   "pahadi": [
    {
-    "sec": 151.7,
+    "sec": 151,
     "off": 0,
     "hit": 0,
-    "top": 99,
+    "top": 100,
     "slide": 15
    },
    {
-    "sec": 147.9,
+    "sec": 147.1,
     "off": 0,
     "hit": 0,
     "top": 104,
-    "slide": 15
+    "slide": 16
    },
    {
-    "sec": 144.9,
+    "sec": 144.1,
     "off": 0,
     "hit": 0,
-    "top": 107,
-    "slide": 15
+    "top": 108,
+    "slide": 16
    }
   ],
   "raftaar": [
    {
-    "sec": 153.5,
+    "sec": 151.8,
     "off": 0,
     "hit": 0,
-    "top": 105,
+    "top": 106,
     "slide": 13
    },
    {
-    "sec": 151.4,
+    "sec": 149.7,
     "off": 0,
     "hit": 0,
-    "top": 109,
+    "top": 110,
     "slide": 15
    },
    {
-    "sec": 150.1,
-    "off": 0,
+    "sec": 148.6,
+    "off": 0.5,
     "hit": 0,
-    "top": 112,
-    "slide": 17
+    "top": 113,
+    "slide": 18
    }
   ],
   "garuda": [
    {
-    "sec": 138.1,
+    "sec": 140.3,
     "off": 0,
     "hit": 0,
-    "top": 117,
+    "top": 115,
     "slide": 12
    },
    {
-    "sec": 136,
+    "sec": 138.4,
     "off": 0,
     "hit": 0,
-    "top": 120,
-    "slide": 12
-   },
-   {
-    "sec": 134.7,
-    "off": 0,
-    "hit": 0,
-    "top": 122,
+    "top": 118,
     "slide": 13
+   },
+   {
+    "sec": 137.2,
+    "off": 0,
+    "hit": 0,
+    "top": 121,
+    "slide": 14
    }
   ]
  },
  "sela": {
   "titli": [
    {
-    "sec": 140.5,
+    "sec": 140.1,
     "off": 0,
     "hit": 0,
     "top": 110,
-    "slide": 14
+    "slide": 12
    },
    {
-    "sec": 137.5,
+    "sec": 137.1,
     "off": 0,
     "hit": 0,
     "top": 116,
-    "slide": 14
+    "slide": 12
    },
    {
-    "sec": 134.7,
+    "sec": 134.4,
     "off": 0,
     "hit": 0,
     "top": 122,
-    "slide": 14
+    "slide": 12
    }
   ],
   "nawab": [
    {
-    "sec": 141.8,
+    "sec": 141.9,
     "off": 0,
     "hit": 0,
     "top": 111,
     "slide": 10
    },
    {
-    "sec": 137.4,
+    "sec": 137.5,
     "off": 0,
     "hit": 0,
     "top": 117,
     "slide": 11
    },
    {
-    "sec": 134.4,
+    "sec": 134.5,
     "off": 0,
     "hit": 0,
     "top": 123,
-    "slide": 12
+    "slide": 11
    }
   ],
   "pahadi": [
    {
-    "sec": 134.7,
+    "sec": 133.9,
     "off": 0,
     "hit": 0,
     "top": 118,
-    "slide": 15
+    "slide": 13
    },
    {
-    "sec": 131.4,
+    "sec": 130.5,
     "off": 0,
     "hit": 0,
-    "top": 123,
-    "slide": 14
+    "top": 124,
+    "slide": 13
    },
    {
-    "sec": 128.8,
+    "sec": 127.9,
     "off": 0,
     "hit": 0,
-    "top": 128,
-    "slide": 14
+    "top": 129,
+    "slide": 13
    }
   ],
   "raftaar": [
    {
-    "sec": 132.6,
+    "sec": 131.2,
     "off": 0,
     "hit": 0,
-    "top": 126,
-    "slide": 13
+    "top": 127,
+    "slide": 11
    },
    {
-    "sec": 130.7,
+    "sec": 129.2,
     "off": 0,
     "hit": 0,
-    "top": 130,
-    "slide": 13
+    "top": 131,
+    "slide": 12
    },
    {
-    "sec": 129.5,
+    "sec": 127.9,
     "off": 0,
     "hit": 0,
-    "top": 132,
-    "slide": 13
+    "top": 133,
+    "slide": 12
    }
   ],
   "garuda": [
    {
+    "sec": 123.4,
+    "off": 0,
+    "hit": 0,
+    "top": 139,
+    "slide": 11
+   },
+   {
     "sec": 121.5,
     "off": 0,
     "hit": 0,
-    "top": 141,
-    "slide": 12
+    "top": 143,
+    "slide": 11
    },
    {
-    "sec": 119.8,
+    "sec": 120.4,
     "off": 0,
     "hit": 0,
     "top": 145,
-    "slide": 12
-   },
-   {
-    "sec": 118.5,
-    "off": 0,
-    "hit": 0,
-    "top": 147,
-    "slide": 13
+    "slide": 11
    }
   ]
  },
  "sohra": {
   "titli": [
    {
-    "sec": 137,
+    "sec": 136.7,
     "off": 0,
     "hit": 0,
-    "top": 116,
-    "slide": 16
+    "top": 117,
+    "slide": 15
    },
    {
-    "sec": 134.3,
+    "sec": 134,
     "off": 0,
     "hit": 0,
     "top": 120,
     "slide": 17
    },
    {
-    "sec": 132,
+    "sec": 131.7,
     "off": 0,
     "hit": 0,
-    "top": 123,
+    "top": 124,
     "slide": 18
    }
   ],
   "nawab": [
    {
-    "sec": 138.4,
+    "sec": 138.6,
     "off": 0,
     "hit": 0,
     "top": 114,
     "slide": 8
    },
    {
-    "sec": 134.8,
+    "sec": 134.9,
     "off": 0,
     "hit": 0,
     "top": 119,
-    "slide": 7
+    "slide": 8
    },
    {
-    "sec": 132.1,
+    "sec": 132.2,
     "off": 0,
     "hit": 0,
     "top": 123,
-    "slide": 9
+    "slide": 8
    }
   ],
   "pahadi": [
    {
-    "sec": 134.3,
+    "sec": 133.6,
     "off": 0,
     "hit": 0,
     "top": 119,
-    "slide": 17
+    "slide": 15
    },
    {
-    "sec": 131.8,
+    "sec": 131,
     "off": 0,
     "hit": 0,
-    "top": 122,
-    "slide": 18
+    "top": 123,
+    "slide": 16
    },
    {
-    "sec": 129.7,
+    "sec": 128.9,
     "off": 0,
     "hit": 0,
-    "top": 125,
-    "slide": 18
+    "top": 126,
+    "slide": 16
    }
   ],
   "raftaar": [
    {
-    "sec": 129.9,
+    "sec": 128.4,
     "off": 0,
     "hit": 0,
-    "top": 124,
-    "slide": 15
+    "top": 126,
+    "slide": 17
    },
    {
-    "sec": 128.1,
+    "sec": 126.7,
     "off": 0,
     "hit": 0,
-    "top": 129,
+    "top": 130,
     "slide": 16
    },
    {
-    "sec": 126.6,
+    "sec": 125.2,
     "off": 0,
     "hit": 0,
-    "top": 134,
-    "slide": 16
+    "top": 135,
+    "slide": 17
    }
   ],
   "garuda": [
    {
-    "sec": 121.8,
+    "sec": 123.7,
     "off": 0,
     "hit": 0,
-    "top": 137,
+    "top": 135,
     "slide": 17
    },
    {
-    "sec": 120.2,
+    "sec": 122.1,
     "off": 0,
     "hit": 0,
-    "top": 141,
+    "top": 140,
     "slide": 17
    },
    {
-    "sec": 119.1,
+    "sec": 120.9,
     "off": 0,
     "hit": 0,
-    "top": 145,
-    "slide": 17
+    "top": 144,
+    "slide": 18
    }
   ]
  },
  "amboli": {
   "titli": [
    {
-    "sec": 140.6,
+    "sec": 140.3,
     "off": 0,
     "hit": 0,
     "top": 101,
-    "slide": 8
+    "slide": 7
    },
    {
-    "sec": 135.7,
+    "sec": 136.1,
     "off": 0,
     "hit": 0,
     "top": 106,
     "slide": 8
    },
    {
-    "sec": 132.3,
+    "sec": 132.4,
     "off": 0,
     "hit": 0,
     "top": 111,
@@ -1078,7 +1078,7 @@
   ],
   "nawab": [
    {
-    "sec": 143.3,
+    "sec": 143.4,
     "off": 0,
     "hit": 0,
     "top": 99,
@@ -1088,11 +1088,11 @@
     "sec": 137.3,
     "off": 0,
     "hit": 0,
-    "top": 105,
+    "top": 106,
     "slide": 5
    },
    {
-    "sec": 132.8,
+    "sec": 132.9,
     "off": 0,
     "hit": 0,
     "top": 111,
@@ -1101,85 +1101,85 @@
   ],
   "pahadi": [
    {
-    "sec": 137.4,
+    "sec": 136.7,
     "off": 0,
     "hit": 0,
     "top": 106,
     "slide": 7
    },
    {
-    "sec": 133.3,
+    "sec": 132.8,
     "off": 0,
     "hit": 0,
-    "top": 110,
-    "slide": 8
+    "top": 111,
+    "slide": 7
    },
    {
-    "sec": 130.4,
+    "sec": 129.7,
     "off": 0,
     "hit": 0,
     "top": 115,
-    "slide": 7
+    "slide": 6
    }
   ],
   "raftaar": [
    {
-    "sec": 130.4,
+    "sec": 128.9,
     "off": 0,
     "hit": 0,
-    "top": 116,
+    "top": 117,
     "slide": 6
    },
    {
-    "sec": 127.4,
+    "sec": 126,
     "off": 0,
     "hit": 0,
-    "top": 120,
-    "slide": 6
+    "top": 121,
+    "slide": 7
    },
    {
-    "sec": 125.2,
+    "sec": 123.8,
     "off": 0,
     "hit": 0,
-    "top": 124,
-    "slide": 6
+    "top": 125,
+    "slide": 7
    }
   ],
   "garuda": [
    {
-    "sec": 121.6,
+    "sec": 123.4,
     "off": 0,
     "hit": 0,
-    "top": 127,
-    "slide": 11
+    "top": 126,
+    "slide": 10
    },
    {
-    "sec": 119.4,
+    "sec": 121.2,
     "off": 0,
     "hit": 0,
-    "top": 131,
-    "slide": 11
+    "top": 130,
+    "slide": 10
    },
    {
-    "sec": 117.8,
+    "sec": 119.5,
     "off": 0,
     "hit": 0,
-    "top": 135,
-    "slide": 11
+    "top": 133,
+    "slide": 10
    }
   ]
  },
  "ecr": {
   "titli": [
    {
-    "sec": 92.9,
+    "sec": 92.8,
     "off": 0,
     "hit": 0,
     "top": 155,
     "slide": 3
    },
    {
-    "sec": 91,
+    "sec": 90.9,
     "off": 0,
     "hit": 0,
     "top": 155,
@@ -1225,60 +1225,60 @@
     "slide": 3
    },
    {
-    "sec": 84.6,
+    "sec": 84.5,
     "off": 0,
     "hit": 0,
     "top": 174,
     "slide": 3
    },
    {
-    "sec": 82.5,
+    "sec": 82.4,
     "off": 0,
     "hit": 0,
     "top": 174,
-    "slide": 4
+    "slide": 3
    }
   ],
   "raftaar": [
    {
-    "sec": 74.6,
+    "sec": 74.3,
     "off": 0,
     "hit": 0,
     "top": 211,
     "slide": 3
    },
    {
-    "sec": 72.4,
+    "sec": 72.1,
     "off": 0,
     "hit": 0,
     "top": 212,
-    "slide": 4
+    "slide": 3
    },
    {
-    "sec": 71.1,
+    "sec": 70.8,
     "off": 0,
     "hit": 0,
     "top": 213,
-    "slide": 5
+    "slide": 4
    }
   ],
   "garuda": [
    {
-    "sec": 70.3,
+    "sec": 70.6,
     "off": 0,
     "hit": 0,
     "top": 213,
     "slide": 4
    },
    {
-    "sec": 68.9,
+    "sec": 69.3,
     "off": 0,
     "hit": 0,
     "top": 213,
     "slide": 5
    },
    {
-    "sec": 68.1,
+    "sec": 68.4,
     "off": 0,
     "hit": 0,
     "top": 213,

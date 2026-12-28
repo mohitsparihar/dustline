@@ -19,6 +19,8 @@ export class Haptics {
       if (off && w.surface === off) { out += 0.25; continue; }
       // How far the tyre is from rolling cleanly, in metres per second. Loose roads always slip a little, so they need more.
       const soft = /^(tarmac|track|wet)$/.test(w.surface) ? 0 : 1, locked = Math.abs(w.w * R) < 0.25 * car.speed && car.speed > 6 ? 1 : 0;
+      // A driven wheel spinning up on loose or icy ground is ordinary driving there, so it stays silent.
+      if (soft && w.w * R > car.speed * 1.15 && Math.abs(car.vl) < 3) continue;
       lost += 0.25 * Math.max(clamp((w.slide - (soft ? 9 : 6)) / (soft ? 12 : 8), 0, 1), locked * (soft ? 0.35 : 0.6));
     }
     this.slip = lost > 0.12 ? this.slip + dt : Math.max(0, this.slip - dt * 3);

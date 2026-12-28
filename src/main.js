@@ -186,7 +186,7 @@ function noteSVG(n) { const a = (ARC[n.grade] * Math.PI) / 180, R = 15, pts = []
   return `<svg viewBox="${cx - 28} ${cy - 28} 56 56"><g transform="${n.dir < 0 ? `translate(${2 * cx} 0) scale(-1 1)` : ''}" fill="none" stroke-linejoin="round" stroke-linecap="round"><polyline points="${m}" stroke="#23204a" stroke-width="13"/><polygon points="${head}" fill="#23204a" stroke="#23204a" stroke-width="7"/><polyline points="${m}" stroke="${n.grade < 3 ? '#ffc52e' : '#fff'}" stroke-width="7"/><polygon points="${head}" fill="${n.grade < 3 ? '#ffc52e' : '#fff'}"/></g></svg>`; }
 
 function simulate(dt) {
-  const r = race, c = r.car, T = r.track; let inp = r.auto ? autopilot(T, c, 0.98, r.P) : input.read(dt);
+  const r = race, c = r.car, T = r.track; let inp = r.auto ? autopilot(T, c, r.test ? 0.8 : 0.98, r.P) : input.read(dt);
   if (r.state === 'count') { r.cd -= dt; const n = Math.ceil(r.cd - 0.2); if (n !== r.last) { r.last = n; $('#count').textContent = n > 0 ? n : 'Go'; audio.count(n <= 0); if (n === 1 && save.tilt && !r.centred) { input.centre(); store(); r.centred = true; } } inp = { steer: inp.steer, gas: 0, brake: 0, hand: 1 }; c.rpm += (input.read(0).gas * 5200 - c.rpm) * 0.05; if (n <= 0) { r.state = 'run'; r.msgT = 0.8; } }
   else if (r.state === 'done') inp = { steer: 0, gas: 0, brake: 0.55 * (c.vf > 1.5), hand: c.vf <= 1.5 ? 1 : 0 };
   c.update(inp, dt); r.inp = inp; const fh = T.fence(c, T.hint); if (fh > 1) { r.shake = Math.max(r.shake, Math.min(1, fh / 12)); if (fh > 2.5) r.hit = Math.max(r.hit, fh); if (fh > 2.5 && !(r.knock > 0)) { audio.thud(fh); r.knock = 0.3; haptics.hit(fh); } } r.knock = (r.knock || 0) - dt;
@@ -249,16 +249,29 @@ function frame(ms) {
   if (sheet === 'settings' && tab === 'steer') { const m = $('#meter'); if (m) m.style.transform = `translateX(${(input.read(1 / 60).steer * 50).toFixed(1)}%)`; }
   requestAnimationFrame(frame); const raw = ms - prev, dt = Math.min(0.1, raw / 1000); prev = ms;
   if (screen === 'race' && race && !B.classList.contains('wait')) {
-    if (!sheet || sheet === 'result') { acc += dt; let n = 0; while (acc >= H && n++ < 6) { simulate(H); acc -= H; } if (n >= 6) acc = 0; adapt(raw); present(dt, ms / 1000, sheet === 'result' ? 1 : Math.min(1, acc / H)); if (save.tele) { pace.add(raw, race.car.speed < 1 || Math.hypot(race.view.x - lastX, race.view.z - lastZ) > 1e-4); lastX = race.view.x; lastZ = race.view.z; } gl.render(race.world.scene, cam); }
+    if (!sheet || sheet === 'result') { acc += dt; let n = 0; while (acc >= H && n++ < 6) { simulate(H); acc -= H; } if (n >= 6) acc = 0; adapt(raw); present(dt, ms / 1000, sheet === 'result' ? 1 : Math.min(1, acc / H)); if (save.tele || race.test) { pace.add(raw, race.car.speed < 1 || Math.hypot(race.view.x - lastX, race.view.z - lastZ) > 1e-4); lastX = race.view.x; lastZ = race.view.z; } gl.render(race.world.scene, cam); }
   } else if (screen === 'garage' && show) {
     if (show.drag === null) show.spin += dt * 0.35; show.car.root.rotation.y = show.spin; ink.uInk.value.set(0x23204a); ink.uTint.value.set(0xffffff); ink.uNight.value = 0;
     if (cam.fov !== 46) { cam.fov = 46; cam.updateProjectionMatrix(); } cam.position.set(1.55, 2.5, 8.6); cam.lookAt(1.55, 0.42, 0); gl.render(show.sc, cam);
   }
 }
 addEventListener('resize', resize);
-window.__d = { loadLab, present, audio, recover, input, cam, get scale() { return scale; }, get ema() { return ema; }, get race() { return race; }, save, step(sec) { for (let i = 0; i < sec * 60; i++) { simulate(H); if (i % 2 === 0) present(H * 2, i / 60); } gl.render(race.world.scene, cam); }, gl };
+// Self-test for development: drives every stage in real time and reports frame times through the console. Silent, and nothing
+// is saved: settings are put back afterwards and no run is long enough to reach a finish.
+async function selfTest(seconds = 20, how = 'rally') {
+  const keep = { ...save }, errors = [], note = (e) => errors.push(e.message || String(e.reason)), say2 = (o) => { const n = window.DustlineTilt; if (n && n.note) n.note(JSON.stringify(o)); else console.log('DUSTLINE-TEST ' + JSON.stringify(o)); }; addEventListener('error', note); addEventListener('unhandledrejection', note);
+  Object.assign(save, { handling: how, car: 4, sound: false, music: false, buzz: false, ghost: false, tele: false }); audio.unlock(); audio.levels(); const all = [];
+  for (let i = 0; i < STAGES.length; i++) {
+    if (document.hidden || (race && sheet === 'pause')) { say2({ stopped: 'the game was not on screen', stages: all.length }); break; }
+    const t0 = performance.now(); start(i); const load = Math.round(performance.now() - t0); Object.assign(race, { auto: true, test: true, centred: true, cd: 0.4 }); await new Promise((r) => setTimeout(r, 1500)); pace = new tele.Pace(9999); const s0 = race.s;
+    await new Promise((r) => setTimeout(r, seconds * 1000)); const p = pace.stats, o = { stage: STAGES[i].id, load, fps: +p.fps.toFixed(1), avg: +p.avg.toFixed(1), p99: +p.worst.toFixed(1), max: +p.max.toFixed(0), slow: +(p.slow * 100).toFixed(1), still: +(p.still * 100).toFixed(1), scale: +scale.toFixed(2), metres: Math.round(race.s - s0), calls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, errors: errors.length }; all.push(o); say2(o);
+  }
+  for (const k of Object.keys(save)) if (!(k in keep)) delete save[k]; Object.assign(save, keep); audio.levels(); toMap(); removeEventListener('error', note); removeEventListener('unhandledrejection', note); say2({ done: true, stages: all.length, errors }); return all;
+}
+window.__d = { selfTest, loadLab, present, audio, recover, input, cam, get scale() { return scale; }, get ema() { return ema; }, get race() { return race; }, save, step(sec) { for (let i = 0; i < sec * 60; i++) { simulate(H); if (i % 2 === 0) present(H * 2, i / 60); } gl.render(race.world.scene, cam); }, gl };
 document.fonts.load('900 40px "Big Shoulders Display"').finally(() => {
   resize(); B.classList.add('unfold'); setTimeout(() => B.classList.remove('unfold'), 1200); audio.wantMusic = true;
   if (Q.has('stage')) { sel = +Q.get('stage'); if (Q.has('car')) save.car = +Q.get('car'); start(sel); }
   requestAnimationFrame(frame);
+  if (location.hash.startsWith('#selftest')) setTimeout(() => selfTest(+(location.hash.split('=')[1] || 20)), 1500);
 });

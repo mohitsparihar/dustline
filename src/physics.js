@@ -4,6 +4,8 @@ import { noise } from './noise.js';
 export const G = 9.81;
 export const STEP = 1 / 240;
 const CORNER = 0.5; // radius of the body's corners, in metres
+// A slide the driver builds on purpose grows slowly; a swing that is getting away grows fast. Early help leaves the first alone.
+const QUICK = 1.2, GENTLE = 0.2; // radians a second for full early help; share of it for slow changes
 const LOOSE = 0.2; // most extra grip that big soft tyres find on loose ground
 
 // mu: grip at the limit. side / fore: slip at the limit when cornering, and when driving or braking (higher = more gradual).
@@ -25,13 +27,13 @@ export const SURFACES = {
 };
 
 // Handling presets. grip scales the tyres. The rest is help, scaled by the player's slider (middle = as listed here):
-// steer: how much the front wheels follow a slide by themselves. catch: turning force that ends a slide (Arcade only).
+// steer: how much the front wheels follow a slide by themselves. sense: how early they do it, in seconds, from how fast the slide is changing. catch: turning force that ends a slide (Arcade only).
 // spin: gentle turning force beyond about 43 degrees only. traction / brakes: share of wheelspin and lock-up prevented. carry: speed kept in slides.
 // Collisions: bounce is how springy a hit is, scrape the friction along a surface, wall how much a wall turns the car along itself (Arcade only).
 export const HANDLING = {
-  arcade: { name: 'Arcade', grip: 1.4, steer: 0.85, catch: 0.7, spin: 1, traction: 0.8, brakes: 1, carry: 0.5, bounce: 0.12, scrape: 0.12, wall: 0.25 },
-  rally: { name: 'Rally', grip: 1.06, steer: 0.62, catch: 0, spin: 0.6, traction: 0.35, brakes: 0.7, carry: 0, bounce: 0.15, scrape: 0.25, wall: 0 },
-  pro: { name: 'Pro', grip: 0.96, steer: 0.2, catch: 0, spin: 0, traction: 0, brakes: 0, carry: 0, bounce: 0.18, scrape: 0.3, wall: 0 },
+  arcade: { name: 'Arcade', grip: 1.4, steer: 0.85, sense: 0.28, catch: 0.7, spin: 1, traction: 0.8, brakes: 1, carry: 0.5, bounce: 0.12, scrape: 0.12, wall: 0.25 },
+  rally: { name: 'Rally', grip: 1.06, steer: 0.62, sense: 0.24, catch: 0, spin: 0.6, traction: 0.35, brakes: 0.7, carry: 0, bounce: 0.15, scrape: 0.25, wall: 0 },
+  pro: { name: 'Pro', grip: 0.96, steer: 0.2, sense: 0.08, catch: 0, spin: 0, traction: 0, brakes: 0, carry: 0, bounce: 0.18, scrape: 0.3, wall: 0 },
 };
 
 // curve: engine torque by share of the redline, as [revs, torque]. launch: revs held by the clutch when setting off, as a share of the redline. travel: suspension [up, down] in metres before the stops.
@@ -40,19 +42,19 @@ export const HANDLING = {
 // turbo: share of torque that arrives late, lag: seconds to arrive, loose: ability on sand, mud and snow, pitch: engine note
 export const CARS = [
   { id: 'titli', mass: 690, wheelbase: 2.18, track: 1.24, cg: 0.55, front: 0.62, radius: 0.27, bhp: [70, 85, 105], redline: 6600, gears: [11, 19, 29, 42], drive: [1, 0], bias: 0.64, hand: 1500,
-    lock: 0.66, inertia: 0.88, tyre: [1.02, 0.93], soak: 0.6, drag: 0.33, stiff: 100, damp: 0.42, hands: 6.2, turbo: 0, lag: 0.1, loose: 0.1, pitch: 1.18,
+    lock: 0.66, inertia: 0.88, tyre: [1.02, 0.94], soak: 0.6, drag: 0.33, stiff: 100, damp: 0.42, hands: 6.2, turbo: 0, lag: 0.1, loose: 0.1, pitch: 1.18,
     curve: [[0.15, 0.62], [0.4, 0.88], [0.62, 1], [0.85, 0.94], [1, 0.8]], engineBrake: 0.2, launch: 0.42, travel: [0.12, 0.1], diff: { front: { preload: 15, power: 0.08, coast: 0.05 } } },
   { id: 'nawab', mass: 1180, wheelbase: 2.46, track: 1.38, cg: 0.6, front: 0.53, radius: 0.33, bhp: [100, 130, 165], redline: 5200, gears: [12, 21, 32, 46], drive: [0, 1], bias: 0.6, hand: 2500,
     lock: 0.7, inertia: 1.12, tyre: [0.92, 0.99], soak: 0.7, drag: 0.5, stiff: 66, damp: 0.34, hands: 3.3, turbo: 0, lag: 0.1, loose: 0.3, pitch: 0.72,
     curve: [[0.15, 0.75], [0.35, 0.96], [0.5, 1], [0.75, 0.93], [1, 0.72]], engineBrake: 0.22, launch: 0.4, travel: [0.16, 0.14], diff: { rear: { preload: 40, power: 0.45, coast: 0.2 } } },
   { id: 'pahadi', mass: 1420, wheelbase: 2.4, track: 1.5, cg: 0.66, front: 0.52, radius: 0.38, bhp: [140, 175, 215], redline: 4300, gears: [10, 17, 26, 36, 47], drive: [0.5, 0.5], bias: 0.58, hand: 2900,
-    lock: 0.62, inertia: 1.05, tyre: [0.97, 0.93], soak: 0.22, drag: 0.72, stiff: 84, damp: 0.5, hands: 3.8, turbo: 0.25, lag: 0.3, loose: 1, pitch: 0.6,
+    lock: 0.62, inertia: 1.05, tyre: [0.97, 0.95], soak: 0.22, drag: 0.72, stiff: 84, damp: 0.5, hands: 3.8, turbo: 0.25, lag: 0.3, loose: 1, pitch: 0.6,
     curve: [[0.15, 0.7], [0.32, 0.98], [0.45, 1], [0.7, 0.84], [1, 0.5]], engineBrake: 0.36, launch: 0.42, travel: [0.2, 0.17], diff: { front: { preload: 20, power: 0.15, coast: 0.1 }, rear: { preload: 50, power: 0.5, coast: 0.3 }, centre: { preload: 80, power: 0.5, coast: 0.4 } } },
   { id: 'raftaar', mass: 1090, wheelbase: 2.56, track: 1.52, cg: 0.47, front: 0.61, radius: 0.31, bhp: [180, 220, 265], redline: 6500, gears: [15, 25, 36, 49, 64], drive: [1, 0], bias: 0.64, hand: 2300,
-    lock: 0.6, inertia: 0.95, tyre: [1.07, 0.95], soak: 1, drag: 0.36, stiff: 185, damp: 0.72, hands: 7, turbo: 0.35, lag: 0.35, loose: 0, pitch: 1,
+    lock: 0.6, inertia: 0.95, tyre: [1.07, 0.985], soak: 1, drag: 0.36, stiff: 185, damp: 0.72, hands: 7, turbo: 0.35, lag: 0.35, loose: 0, pitch: 1,
     curve: [[0.15, 0.45], [0.35, 0.82], [0.5, 1], [0.8, 0.98], [1, 0.84]], engineBrake: 0.24, launch: 0.5, travel: [0.1, 0.09], diff: { front: { preload: 40, power: 0.32, coast: 0.12 } } },
   { id: 'garuda', mass: 1160, wheelbase: 2.5, track: 1.52, cg: 0.44, front: 0.52, radius: 0.32, bhp: [300, 360, 420], redline: 7000, gears: [16, 26, 38, 52, 68], drive: [0.34, 0.66], bias: 0.6, hand: 2900,
-    lock: 0.7, inertia: 0.96, tyre: [1.05, 1.04], soak: 0.6, drag: 0.42, stiff: 150, damp: 0.62, hands: 6.6, turbo: 0.35, lag: 0.45, loose: 0.6, pitch: 0.86,
+    lock: 0.7, inertia: 0.96, tyre: [1.05, 1.0], soak: 0.6, drag: 0.42, stiff: 150, damp: 0.62, hands: 6.6, turbo: 0.35, lag: 0.45, loose: 0.6, pitch: 0.86,
     curve: [[0.15, 0.3], [0.38, 0.55], [0.6, 0.92], [0.75, 1], [0.92, 0.96], [1, 0.82]], engineBrake: 0.28, launch: 0.68, travel: [0.16, 0.14], diff: { front: { preload: 40, power: 0.3, coast: 0.15 }, rear: { preload: 60, power: 0.5, coast: 0.35 }, centre: { preload: 60, power: 0.4, coast: 0.3 } } },
 ];
 
@@ -95,7 +97,7 @@ export class Vehicle {
   reset(x, z, yaw) {
     const g = this.ground(x, z);
     Object.assign(this, { x, z, yaw, y: g.h + this.spec.cg, vx: 0, vz: 0, vy: 0, yawRate: 0, spinUp: 0, pitch: 0, roll: 0,
-      pitchRate: 0, rollRate: 0, steer: 0, gear: 0, shift: 0, rpm: 900, vf: 0, vl: 0, speed: 0, air: 0, landed: 0, slipAngle: 0, helpYaw: 0, tyreYaw: 0, lastHit: null, throttle: 0, boost: 0 });
+      pitchRate: 0, rollRate: 0, steer: 0, gear: 0, shift: 0, rpm: 900, vf: 0, vl: 0, speed: 0, air: 0, landed: 0, slipAngle: 0, lastAngle: 0, slideRate: 0, helpYaw: 0, tyreYaw: 0, lastHit: null, throttle: 0, boost: 0 });
     for (const w of this.wheels) { w.w = 0; w.prev = null; w.slip = 0; w.side = 0; w.fore = 0; }
   }
 
@@ -129,7 +131,10 @@ export class Vehicle {
     const fs = SURFACES[this.wheels[0].surface], nose = Math.atan2(vl + this.yawRate * this.a, Math.max(Math.abs(vf), 1.5)), rolling = clamp((vf - 2) / 5, 0, 1);
     const bend = Math.atan((S.wheelbase * fs.mu * H.grip * G) / Math.max(vf * vf, 6)), limit = Math.min(S.lock, bend * (1 - follow) + Math.atan(fs.side) * 1.2);
     const into = -input.steer * nose > 0 ? Math.abs(nose) * (1 - follow) * clamp((Math.abs(this.slipAngle) - 0.05) / 0.15, 0, 1) : 0;
-    const target = clamp(-input.steer * (S.lock * (1 - rolling) + (limit + into) * rolling) + nose * follow * rolling, -S.lock, S.lock);
+    // Good drivers catch a slide by its speed, not only its size. The same steering help reads both.
+    const angle = this.speed > 3 ? Math.atan2(vl, vf) : 0; let change = angle - this.lastAngle; change = Math.atan2(Math.sin(change), Math.cos(change)); this.lastAngle = angle; this.slideRate += (change / dt - this.slideRate) * Math.min(1, dt / 0.03);
+    const early = clamp(this.slideRate * H.sense * ask * clamp(Math.abs(this.slideRate) / QUICK, GENTLE, 1), -0.5, 0.5) * (input.hand > 0.2 ? 0.3 : 1);
+    const target = clamp(-input.steer * (S.lock * (1 - rolling) + (limit + into) * rolling) + (nose * follow + early) * rolling, -S.lock, S.lock);
     const rate = S.hands * 1.2 * dt;
     this.steer += clamp(target - this.steer, -rate, rate);
 

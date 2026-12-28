@@ -24,44 +24,44 @@
   "braking": {
    "tarmac": {
     "metres": 28.2,
-    "g": 1.34,
+    "g": 1.35,
     "lockedShare": 0
    },
    "wet": {
-    "metres": 30.3,
+    "metres": 30.2,
     "g": 1.29,
     "lockedShare": 0
    },
    "gravel": {
-    "metres": 36,
+    "metres": 35.9,
     "g": 1.1,
     "lockedShare": 0
    },
    "sand": {
-    "metres": 39.7,
-    "g": 1,
+    "metres": 39.6,
+    "g": 1.01,
     "lockedShare": 0
    },
    "mud": {
-    "metres": 44.5,
+    "metres": 44.4,
     "g": 0.89,
     "lockedShare": 0
    },
    "snow": {
-    "metres": 55.2,
+    "metres": 55.1,
     "g": 0.72,
     "lockedShare": 0
    },
    "ice": {
-    "metres": 100.2,
+    "metres": 99.9,
     "g": 0.39,
     "lockedShare": 0
    }
   },
   "skidpad": {
    "tarmac": {
-    "kmh": 62,
-    "g": 1.01
+    "kmh": 64,
+    "g": 1.07
    },
    "gravel": {
     "kmh": 50,
@@ -87,7 +87,7 @@
     "lag": 0.12,
     "keptKmh": 52,
     "slide": 6,
-    "g": 1.23
+    "g": 1.22
    },
    "gravel": {
     "radius": 25.6,
@@ -95,126 +95,126 @@
     "lag": 0.12,
     "keptKmh": 55,
     "slide": 13,
-    "g": 0.91
+    "g": 0.92
    },
    "sand": {
     "radius": 25.4,
     "t90": 2.7,
     "lag": 0.13,
-    "keptKmh": 50,
+    "keptKmh": 51,
     "slide": 16,
     "g": 0.79
    },
    "snow": {
-    "radius": 36.6,
+    "radius": 37.2,
     "t90": 3.7,
     "lag": 0.13,
     "keptKmh": 56,
-    "slide": 18,
-    "g": 0.68
+    "slide": 17,
+    "g": 0.67
    }
   },
   "slalom": {
-   "keptKmh": 54,
-   "slide": 43,
-   "yawRate": 3.19
+   "keptKmh": 58,
+   "slide": 5,
+   "yawRate": 1.13
   },
   "balance": {
    "tarmac": {
-    "liftSlide": 5.9,
-    "liftTighten": 2.29,
-    "powerSlide": 2.9,
-    "powerTighten": 1.82,
-    "trailBrakeSlide": 9.2,
-    "trailBrakeTighten": 3.48
+    "liftSlide": 1.3,
+    "liftTighten": 1.11,
+    "powerSlide": 1.1,
+    "powerTighten": 1,
+    "trailBrakeSlide": 3.7,
+    "trailBrakeTighten": 1.47
    },
    "sand": {
-    "liftSlide": 2.5,
-    "liftTighten": 7.84,
-    "powerSlide": -0.4,
-    "powerTighten": 5.22,
-    "trailBrakeSlide": 1.6,
-    "trailBrakeTighten": 10.98
+    "liftSlide": 4.7,
+    "liftTighten": 3.84,
+    "powerSlide": -0.2,
+    "powerTighten": 2.54,
+    "trailBrakeSlide": 5.8,
+    "trailBrakeTighten": 5.74
    },
    "mud": {
-    "liftSlide": -0.3,
-    "liftTighten": 7.75,
-    "powerSlide": -0.3,
-    "powerTighten": 5.48,
-    "trailBrakeSlide": -0.3,
-    "trailBrakeTighten": 8.54
+    "liftSlide": 1.6,
+    "liftTighten": 5.04,
+    "powerSlide": -0.2,
+    "powerTighten": 3.17,
+    "trailBrakeSlide": 4.6,
+    "trailBrakeTighten": 6.32
    },
    "snow": {
-    "liftSlide": -0.1,
-    "liftTighten": 1.86,
-    "powerSlide": -0.1,
-    "powerTighten": 1.64,
-    "trailBrakeSlide": 2.4,
-    "trailBrakeTighten": 1.88
+    "liftSlide": -0.2,
+    "liftTighten": 2.3,
+    "powerSlide": -0.2,
+    "powerTighten": 1.61,
+    "trailBrakeSlide": 2.9,
+    "trailBrakeTighten": 2.13
    },
    "gravel": {
-    "liftSlide": 5.5,
-    "liftTighten": 4.61,
-    "powerSlide": -0.3,
-    "powerTighten": 2.81,
-    "trailBrakeSlide": 4.5,
-    "trailBrakeTighten": 6.92
+    "liftSlide": 7.2,
+    "liftTighten": 2.4,
+    "powerSlide": 0,
+    "powerTighten": 1.39,
+    "trailBrakeSlide": 9.7,
+    "trailBrakeTighten": 4.05
    }
   },
   "handbrakeTurn": {
    "tarmac": {
     "turned": 50,
-    "peak": 45,
+    "peak": 46,
     "caught": 0.7
    },
    "gravel": {
     "turned": 34,
-    "peak": 33,
-    "caught": 0.8
+    "peak": 35,
+    "caught": 0.6
    },
    "snow": {
     "turned": 22,
     "peak": 26,
-    "caught": 0.8
+    "caught": 0.7
    }
   },
   "holdSlide": {
    "tarmac": {
-    "heldSec": 0.6,
+    "heldSec": 0.5,
     "spun": false,
-    "exitKmh": 51
+    "exitKmh": 47
    },
    "gravel": {
-    "heldSec": 0.7,
+    "heldSec": 0.5,
     "spun": false,
     "exitKmh": 58
    },
    "snow": {
-    "heldSec": 1.5,
+    "heldSec": 0.8,
     "spun": false,
     "exitKmh": 61
    }
   },
   "driftHold": {
-   "heldSec": 0.6,
+   "heldSec": 0.5,
    "of": 4,
-   "max": 36,
-   "exitKmh": 50
+   "max": 35,
+   "exitKmh": 49
   },
   "handsOffSpin": {
    "tarmac": {
     "sec": 0.8,
-    "endKmh": 45,
+    "endKmh": 41,
     "straight": true
    },
    "gravel": {
-    "sec": 0.9,
-    "endKmh": 47,
+    "sec": 1.3,
+    "endKmh": 38,
     "straight": true
    },
    "snow": {
-    "sec": 0.9,
-    "endKmh": 50,
+    "sec": 1.6,
+    "endKmh": 41,
     "straight": true
    }
   },
@@ -362,15 +362,15 @@
     "g": 0.88
    },
    "sand": {
-    "radius": 23,
+    "radius": 22.8,
     "t90": 2.8,
     "lag": 0.22,
     "keptKmh": 51,
     "slide": 15,
-    "g": 0.9
+    "g": 0.91
    },
    "snow": {
-    "radius": 38.4,
+    "radius": 38.5,
     "t90": 3.8,
     "lag": 0.18,
     "keptKmh": 55,
@@ -379,77 +379,77 @@
    }
   },
   "slalom": {
-   "keptKmh": 52,
-   "slide": 21,
-   "yawRate": 2.18
+   "keptKmh": 57,
+   "slide": 5,
+   "yawRate": 1.08
   },
   "balance": {
    "tarmac": {
-    "liftSlide": 0.4,
+    "liftSlide": 0.1,
     "liftTighten": 1.21,
-    "powerSlide": 1.3,
-    "powerTighten": 1.08,
-    "trailBrakeSlide": 1.1,
+    "powerSlide": 1,
+    "powerTighten": 1.05,
+    "trailBrakeSlide": 0.9,
     "trailBrakeTighten": 1.69
    },
    "sand": {
-    "liftSlide": -0.2,
-    "liftTighten": 1.94,
-    "powerSlide": -0.2,
-    "powerTighten": 1.48,
+    "liftSlide": -0.1,
+    "liftTighten": 1.92,
+    "powerSlide": -0.1,
+    "powerTighten": 1.49,
     "trailBrakeSlide": -0.1,
-    "trailBrakeTighten": 1.78
+    "trailBrakeTighten": 1.82
    },
    "mud": {
     "liftSlide": -0.1,
-    "liftTighten": 1.71,
+    "liftTighten": 1.77,
     "powerSlide": -0.1,
-    "powerTighten": 1.31,
+    "powerTighten": 1.35,
     "trailBrakeSlide": -0.1,
-    "trailBrakeTighten": 1.35
+    "trailBrakeTighten": 1.4
    },
    "snow": {
     "liftSlide": 0,
-    "liftTighten": 0.98,
+    "liftTighten": 1.11,
     "powerSlide": 1.7,
-    "powerTighten": 1.17,
+    "powerTighten": 1.21,
     "trailBrakeSlide": 1,
     "trailBrakeTighten": 0.96
    },
    "gravel": {
-    "liftSlide": -0.2,
-    "liftTighten": 1.89,
-    "powerSlide": 0,
-    "powerTighten": 1.45,
-    "trailBrakeSlide": -0.1,
-    "trailBrakeTighten": 2.33
+    "liftSlide": -0.1,
+    "liftTighten": 1.71,
+    "powerSlide": 0.8,
+    "powerTighten": 1.33,
+    "trailBrakeSlide": 0.5,
+    "trailBrakeTighten": 2.12
    }
   },
   "handbrakeTurn": {
    "tarmac": {
     "turned": 39,
-    "peak": 31,
-    "caught": 0.7
+    "peak": 33,
+    "caught": 0.6
    },
    "gravel": {
     "turned": 28,
-    "peak": 26,
-    "caught": 0.7
+    "peak": 27,
+    "caught": 0.6
    },
    "snow": {
     "turned": 19,
     "peak": 22,
-    "caught": 0.9
+    "caught": 0.8
    }
   },
   "holdSlide": {
    "tarmac": {
-    "heldSec": 0.8,
+    "heldSec": 0.5,
     "spun": false,
     "exitKmh": 52
    },
    "gravel": {
-    "heldSec": 0.8,
+    "heldSec": 0.7,
     "spun": false,
     "exitKmh": 57
    },
@@ -468,17 +468,17 @@
   "handsOffSpin": {
    "tarmac": {
     "sec": 0.8,
-    "endKmh": 46,
-    "straight": true
-   },
-   "gravel": {
-    "sec": 1.6,
     "endKmh": 41,
     "straight": true
    },
+   "gravel": {
+    "sec": 1.4,
+    "endKmh": 38,
+    "straight": true
+   },
    "snow": {
-    "sec": 2,
-    "endKmh": 42,
+    "sec": 1.8,
+    "endKmh": 41,
     "straight": true
    }
   },
@@ -551,45 +551,45 @@
   },
   "braking": {
    "tarmac": {
-    "metres": 27,
+    "metres": 26.9,
     "g": 1.43,
     "lockedShare": 0
    },
    "wet": {
-    "metres": 30.1,
+    "metres": 30,
     "g": 1.31,
     "lockedShare": 0
    },
    "gravel": {
-    "metres": 33.8,
-    "g": 1.17,
+    "metres": 33.7,
+    "g": 1.18,
     "lockedShare": 0
    },
    "sand": {
-    "metres": 35.3,
-    "g": 1.12,
+    "metres": 35.1,
+    "g": 1.13,
     "lockedShare": 0
    },
    "mud": {
-    "metres": 39.5,
-    "g": 1,
+    "metres": 39.3,
+    "g": 1.01,
     "lockedShare": 0
    },
    "snow": {
-    "metres": 51.5,
-    "g": 0.77,
+    "metres": 51.1,
+    "g": 0.78,
     "lockedShare": 0
    },
    "ice": {
-    "metres": 102.2,
-    "g": 0.38,
+    "metres": 101.4,
+    "g": 0.39,
     "lockedShare": 0
    }
   },
   "skidpad": {
    "tarmac": {
-    "kmh": 60,
-    "g": 0.94
+    "kmh": 62,
+    "g": 1.01
    },
    "gravel": {
     "kmh": 50,
@@ -610,95 +610,95 @@
   },
   "fullLock60": {
    "tarmac": {
-    "radius": 19.7,
+    "radius": 19.6,
     "t90": 2,
-    "lag": 0.13,
+    "lag": 0.15,
     "keptKmh": 56,
-    "slide": 7,
-    "g": 1.26
+    "slide": 6,
+    "g": 1.27
    },
    "gravel": {
     "radius": 25,
     "t90": 2.4,
     "lag": 0.15,
     "keptKmh": 56,
-    "slide": 12,
+    "slide": 11,
     "g": 0.98
    },
    "sand": {
-    "radius": 25.7,
+    "radius": 25.9,
     "t90": 2.5,
-    "lag": 0.17,
+    "lag": 0.15,
     "keptKmh": 55,
-    "slide": 15,
-    "g": 0.94
+    "slide": 14,
+    "g": 0.93
    },
    "snow": {
-    "radius": 34.1,
+    "radius": 34.5,
     "t90": 3.5,
     "lag": 0.17,
     "keptKmh": 57,
-    "slide": 15,
+    "slide": 14,
     "g": 0.74
    }
   },
   "slalom": {
-   "keptKmh": 52,
-   "slide": 33,
-   "yawRate": 2.55
+   "keptKmh": 58,
+   "slide": 5,
+   "yawRate": 1.02
   },
   "balance": {
    "tarmac": {
-    "liftSlide": 2.7,
-    "liftTighten": 2.03,
-    "powerSlide": -0.2,
-    "powerTighten": 1.09,
-    "trailBrakeSlide": 0.9,
-    "trailBrakeTighten": 2.85
+    "liftSlide": 3.2,
+    "liftTighten": 1.53,
+    "powerSlide": 0.7,
+    "powerTighten": 1.07,
+    "trailBrakeSlide": 2.7,
+    "trailBrakeTighten": 2.16
    },
    "sand": {
-    "liftSlide": -0.3,
-    "liftTighten": 3.05,
-    "powerSlide": -0.3,
-    "powerTighten": 1.67,
-    "trailBrakeSlide": -0.2,
-    "trailBrakeTighten": 3.9
+    "liftSlide": 2.2,
+    "liftTighten": 2.58,
+    "powerSlide": -0.2,
+    "powerTighten": 1.4,
+    "trailBrakeSlide": 2.6,
+    "trailBrakeTighten": 3.44
    },
    "mud": {
-    "liftSlide": -0.2,
-    "liftTighten": 2.61,
+    "liftSlide": 0.2,
+    "liftTighten": 2.5,
     "powerSlide": -0.2,
-    "powerTighten": 1.56,
-    "trailBrakeSlide": 0.9,
-    "trailBrakeTighten": 3.35
+    "powerTighten": 1.44,
+    "trailBrakeSlide": 2.6,
+    "trailBrakeTighten": 3.21
    },
    "snow": {
     "liftSlide": -0.1,
-    "liftTighten": 1.44,
+    "liftTighten": 1.76,
     "powerSlide": -0.1,
-    "powerTighten": 0.98,
-    "trailBrakeSlide": 3.9,
-    "trailBrakeTighten": 1.38
+    "powerTighten": 1.03,
+    "trailBrakeSlide": 3.8,
+    "trailBrakeTighten": 1.52
    },
    "gravel": {
-    "liftSlide": 2.8,
-    "liftTighten": 2.73,
-    "powerSlide": -0.2,
-    "powerTighten": 1.44,
-    "trailBrakeSlide": 1.9,
-    "trailBrakeTighten": 3.75
+    "liftSlide": 4.4,
+    "liftTighten": 2.12,
+    "powerSlide": 0.1,
+    "powerTighten": 1.13,
+    "trailBrakeSlide": 4.7,
+    "trailBrakeTighten": 3.05
    }
   },
   "handbrakeTurn": {
    "tarmac": {
     "turned": 44,
-    "peak": 40,
+    "peak": 41,
     "caught": 0.7
    },
    "gravel": {
     "turned": 31,
     "peak": 28,
-    "caught": 0.7
+    "caught": 0.6
    },
    "snow": {
     "turned": 20,
@@ -708,41 +708,41 @@
   },
   "holdSlide": {
    "tarmac": {
-    "heldSec": 0.7,
+    "heldSec": 0.5,
     "spun": false,
     "exitKmh": 54
    },
    "gravel": {
-    "heldSec": 0.8,
+    "heldSec": 0.6,
     "spun": false,
-    "exitKmh": 57
+    "exitKmh": 58
    },
    "snow": {
-    "heldSec": 1.4,
+    "heldSec": 1,
     "spun": false,
     "exitKmh": 65
    }
   },
   "driftHold": {
-   "heldSec": 0.5,
+   "heldSec": 0.4,
    "of": 4,
-   "max": 28,
-   "exitKmh": 54
+   "max": 27,
+   "exitKmh": 55
   },
   "handsOffSpin": {
    "tarmac": {
-    "sec": 0.9,
-    "endKmh": 41,
+    "sec": 1.2,
+    "endKmh": 29,
     "straight": true
    },
    "gravel": {
-    "sec": 0.9,
-    "endKmh": 41,
+    "sec": 1.4,
+    "endKmh": 28,
     "straight": true
    },
    "snow": {
-    "sec": 2.1,
-    "endKmh": 27,
+    "sec": 1.8,
+    "endKmh": 28,
     "straight": true
    }
   },
@@ -754,7 +754,7 @@
   },
   "hill": {
    "climbKmh": 60,
-   "downhillStop": 22.6,
+   "downhillStop": 22.5,
    "parkedCreepCm": 0
   },
   "symmetry": {
@@ -815,38 +815,38 @@
   },
   "braking": {
    "tarmac": {
-    "metres": 25.5,
+    "metres": 25.4,
     "g": 1.48,
     "lockedShare": 0
    },
    "wet": {
-    "metres": 28.5,
-    "g": 1.36,
+    "metres": 28.4,
+    "g": 1.37,
     "lockedShare": 0
    },
    "gravel": {
-    "metres": 34.4,
-    "g": 1.14,
+    "metres": 34.1,
+    "g": 1.16,
     "lockedShare": 0
    },
    "sand": {
-    "metres": 38.8,
-    "g": 1.02,
+    "metres": 38.5,
+    "g": 1.03,
     "lockedShare": 0
    },
    "mud": {
-    "metres": 44.4,
+    "metres": 44.1,
     "g": 0.9,
     "lockedShare": 0
    },
    "snow": {
-    "metres": 53.6,
-    "g": 0.74,
+    "metres": 53.1,
+    "g": 0.75,
     "lockedShare": 0
    },
    "ice": {
-    "metres": 97.6,
-    "g": 0.4,
+    "metres": 96.6,
+    "g": 0.41,
     "lockedShare": 0
    }
   },
@@ -878,135 +878,135 @@
     "t90": 1.8,
     "lag": 0.15,
     "keptKmh": 57,
-    "slide": 4,
-    "g": 1.46
+    "slide": 3,
+    "g": 1.47
    },
    "gravel": {
-    "radius": 24,
-    "t90": 2.4,
+    "radius": 24.1,
+    "t90": 2.3,
     "lag": 0.15,
     "keptKmh": 57,
-    "slide": 13,
-    "g": 1.05
+    "slide": 11,
+    "g": 1.04
    },
    "sand": {
-    "radius": 27.5,
-    "t90": 2.7,
+    "radius": 28,
+    "t90": 2.6,
     "lag": 0.15,
     "keptKmh": 56,
-    "slide": 17,
-    "g": 0.9
+    "slide": 15,
+    "g": 0.89
    },
    "snow": {
-    "radius": 33.3,
+    "radius": 34.7,
     "t90": 3.5,
     "lag": 0.17,
     "keptKmh": 57,
-    "slide": 17,
-    "g": 0.78
+    "slide": 15,
+    "g": 0.75
    }
   },
   "slalom": {
-   "keptKmh": 58,
-   "slide": 4,
-   "yawRate": 1.15
+   "keptKmh": 59,
+   "slide": 3,
+   "yawRate": 1.07
   },
   "balance": {
    "tarmac": {
-    "liftSlide": 10.2,
-    "liftTighten": 2.11,
-    "powerSlide": 0.7,
-    "powerTighten": 1.01,
-    "trailBrakeSlide": 10.7,
-    "trailBrakeTighten": 3.83
+    "liftSlide": 6,
+    "liftTighten": 1.67,
+    "powerSlide": 0.6,
+    "powerTighten": 1,
+    "trailBrakeSlide": 7.2,
+    "trailBrakeTighten": 3.14
    },
    "sand": {
     "liftSlide": -0.3,
-    "liftTighten": 3.48,
+    "liftTighten": 3.4,
     "powerSlide": -0.3,
-    "powerTighten": 1.9,
-    "trailBrakeSlide": 2.5,
-    "trailBrakeTighten": 4.84
+    "powerTighten": 1.66,
+    "trailBrakeSlide": 2.4,
+    "trailBrakeTighten": 4.23
    },
    "mud": {
     "liftSlide": -0.3,
-    "liftTighten": 4.22,
+    "liftTighten": 5.14,
     "powerSlide": -0.3,
-    "powerTighten": 2.53,
-    "trailBrakeSlide": 3.8,
-    "trailBrakeTighten": 5.28
+    "powerTighten": 2.6,
+    "trailBrakeSlide": 2.7,
+    "trailBrakeTighten": 5.43
    },
    "snow": {
-    "liftSlide": 0,
-    "liftTighten": 1.17,
-    "powerSlide": 0,
+    "liftSlide": -0.1,
+    "liftTighten": 1.55,
+    "powerSlide": -0.1,
     "powerTighten": 0.98,
-    "trailBrakeSlide": 5.1,
-    "trailBrakeTighten": 1.21
+    "trailBrakeSlide": 3.4,
+    "trailBrakeTighten": 1.29
    },
    "gravel": {
-    "liftSlide": -0.2,
-    "liftTighten": 2.37,
-    "powerSlide": -0.2,
-    "powerTighten": 1.1,
-    "trailBrakeSlide": 3.1,
-    "trailBrakeTighten": 3.89
+    "liftSlide": 1.8,
+    "liftTighten": 2.02,
+    "powerSlide": -0.1,
+    "powerTighten": 1,
+    "trailBrakeSlide": 5.1,
+    "trailBrakeTighten": 3.35
    }
   },
   "handbrakeTurn": {
    "tarmac": {
     "turned": 44,
-    "peak": 31,
-    "caught": 0.6
+    "peak": 36,
+    "caught": 0.5
    },
    "gravel": {
     "turned": 29,
-    "peak": 23,
-    "caught": 0.6
+    "peak": 25,
+    "caught": 0.5
    },
    "snow": {
     "turned": 18,
     "peak": 19,
-    "caught": 0.7
+    "caught": 0.6
    }
   },
   "holdSlide": {
    "tarmac": {
-    "heldSec": 0.7,
+    "heldSec": 0.4,
     "spun": false,
-    "exitKmh": 69
+    "exitKmh": 71
    },
    "gravel": {
-    "heldSec": 0.8,
+    "heldSec": 0.7,
     "spun": false,
-    "exitKmh": 65
+    "exitKmh": 66
    },
    "snow": {
-    "heldSec": 0.9,
+    "heldSec": 0.8,
     "spun": false,
     "exitKmh": 72
    }
   },
   "driftHold": {
-   "heldSec": 0.4,
+   "heldSec": 0.3,
    "of": 4,
-   "max": 24,
-   "exitKmh": 76
+   "max": 23,
+   "exitKmh": 75
   },
   "handsOffSpin": {
    "tarmac": {
-    "sec": 0.9,
-    "endKmh": 42,
+    "sec": 0.8,
+    "endKmh": 37,
     "straight": true
    },
    "gravel": {
     "sec": 0.9,
-    "endKmh": 45,
+    "endKmh": 41,
     "straight": true
    },
    "snow": {
-    "sec": 0.9,
-    "endKmh": 49,
+    "sec": 1.7,
+    "endKmh": 39,
     "straight": true
    }
   },
@@ -1018,7 +1018,7 @@
   },
   "hill": {
    "climbKmh": 73,
-   "downhillStop": 24.4,
+   "downhillStop": 24.3,
    "parkedCreepCm": 0
   },
   "symmetry": {
@@ -1044,7 +1044,7 @@
    {
     "bhp": 220,
     "to60": 2.6,
-    "to100": 5.2,
+    "to100": 5.3,
     "kmh": 235
    },
    {
@@ -1070,8 +1070,8 @@
     "to100": 4.4
    },
    "snow": {
-    "to60": 2.5,
-    "to100": 4.7
+    "to60": 2.6,
+    "to100": 4.8
    }
   },
   "topSpeed": {
@@ -1079,38 +1079,38 @@
   },
   "braking": {
    "tarmac": {
-    "metres": 24.3,
-    "g": 1.57,
+    "metres": 24.5,
+    "g": 1.56,
     "lockedShare": 0
    },
    "wet": {
-    "metres": 27.5,
-    "g": 1.42,
+    "metres": 27.8,
+    "g": 1.4,
     "lockedShare": 0
    },
    "gravel": {
-    "metres": 31.8,
-    "g": 1.24,
+    "metres": 32.2,
+    "g": 1.22,
     "lockedShare": 0
    },
    "sand": {
-    "metres": 34.2,
-    "g": 1.16,
+    "metres": 34.6,
+    "g": 1.14,
     "lockedShare": 0
    },
    "mud": {
-    "metres": 38.6,
-    "g": 1.02,
+    "metres": 39.1,
+    "g": 1.01,
     "lockedShare": 0
    },
    "snow": {
-    "metres": 49.1,
-    "g": 0.81,
+    "metres": 49.8,
+    "g": 0.79,
     "lockedShare": 0
    },
    "ice": {
-    "metres": 94.9,
-    "g": 0.42,
+    "metres": 96.4,
+    "g": 0.41,
     "lockedShare": 0
    }
   },
@@ -1142,90 +1142,90 @@
     "t90": 1.8,
     "lag": 0.13,
     "keptKmh": 58,
-    "slide": 2,
+    "slide": 3,
     "g": 1.43
    },
    "gravel": {
-    "radius": 23.6,
+    "radius": 23.3,
     "t90": 2.3,
     "lag": 0.13,
-    "keptKmh": 58,
-    "slide": 9,
-    "g": 1.1
+    "keptKmh": 57,
+    "slide": 11,
+    "g": 1.11
    },
    "sand": {
-    "radius": 24.5,
-    "t90": 2.4,
+    "radius": 24,
+    "t90": 2.3,
     "lag": 0.15,
     "keptKmh": 57,
-    "slide": 14,
-    "g": 1.04
+    "slide": 17,
+    "g": 1.06
    },
    "snow": {
-    "radius": 35.1,
+    "radius": 40.1,
     "t90": 3.3,
-    "lag": 0.15,
+    "lag": 0.12,
     "keptKmh": 58,
-    "slide": 14,
-    "g": 0.76
+    "slide": 17,
+    "g": 0.67
    }
   },
   "slalom": {
    "keptKmh": 59,
    "slide": 3,
-   "yawRate": 1.04
+   "yawRate": 1.05
   },
   "balance": {
    "tarmac": {
-    "liftSlide": 1.8,
-    "liftTighten": 1.46,
-    "powerSlide": 1.4,
+    "liftSlide": 2.7,
+    "liftTighten": 1.59,
+    "powerSlide": 1.6,
     "powerTighten": 1.02,
-    "trailBrakeSlide": 6,
-    "trailBrakeTighten": 2.95
+    "trailBrakeSlide": 9.4,
+    "trailBrakeTighten": 3.4
    },
    "sand": {
     "liftSlide": -0.2,
-    "liftTighten": 2.32,
-    "powerSlide": 1.5,
-    "powerTighten": 1.21,
-    "trailBrakeSlide": 2.7,
-    "trailBrakeTighten": 3.29
+    "liftTighten": 2.1,
+    "powerSlide": 1.6,
+    "powerTighten": 1.18,
+    "trailBrakeSlide": 5.1,
+    "trailBrakeTighten": 3.25
    },
    "mud": {
-    "liftSlide": -0.3,
-    "liftTighten": 2.76,
-    "powerSlide": 1.1,
-    "powerTighten": 1.45,
-    "trailBrakeSlide": 2.9,
-    "trailBrakeTighten": 2.74
+    "liftSlide": -0.2,
+    "liftTighten": 2.22,
+    "powerSlide": 1.9,
+    "powerTighten": 1.41,
+    "trailBrakeSlide": 5.6,
+    "trailBrakeTighten": 2.67
    },
    "snow": {
     "liftSlide": -0.1,
-    "liftTighten": 1.59,
-    "powerSlide": 2.2,
+    "liftTighten": 1.35,
+    "powerSlide": 2.6,
     "powerTighten": 1.02,
-    "trailBrakeSlide": 2.5,
-    "trailBrakeTighten": 1.08
+    "trailBrakeSlide": 4,
+    "trailBrakeTighten": 1.06
    },
    "gravel": {
-    "liftSlide": 1.5,
+    "liftSlide": 1,
     "liftTighten": 1.85,
-    "powerSlide": 3.4,
-    "powerTighten": 1.1,
-    "trailBrakeSlide": 6.6,
-    "trailBrakeTighten": 3.2
+    "powerSlide": 3.1,
+    "powerTighten": 1.07,
+    "trailBrakeSlide": 7.9,
+    "trailBrakeTighten": 3.33
    }
   },
   "handbrakeTurn": {
    "tarmac": {
-    "turned": 53,
-    "peak": 45,
+    "turned": 54,
+    "peak": 47,
     "caught": 0.7
    },
    "gravel": {
-    "turned": 39,
-    "peak": 35,
+    "turned": 40,
+    "peak": 37,
     "caught": 0.7
    },
    "snow": {
@@ -1236,9 +1236,9 @@
   },
   "holdSlide": {
    "tarmac": {
-    "heldSec": 0.6,
+    "heldSec": 0.5,
     "spun": false,
-    "exitKmh": 85
+    "exitKmh": 84
    },
    "gravel": {
     "heldSec": 1.4,
@@ -1246,7 +1246,7 @@
     "exitKmh": 76
    },
    "snow": {
-    "heldSec": 2,
+    "heldSec": 2.1,
     "spun": false,
     "exitKmh": 84
    }
@@ -1254,23 +1254,23 @@
   "driftHold": {
    "heldSec": 0.5,
    "of": 4,
-   "max": 31,
-   "exitKmh": 87
+   "max": 30,
+   "exitKmh": 85
   },
   "handsOffSpin": {
    "tarmac": {
-    "sec": 0.8,
-    "endKmh": 41,
+    "sec": 0.9,
+    "endKmh": 36,
     "straight": true
    },
    "gravel": {
     "sec": 0.9,
-    "endKmh": 43,
+    "endKmh": 39,
     "straight": true
    },
    "snow": {
-    "sec": 0.9,
-    "endKmh": 48,
+    "sec": 1.5,
+    "endKmh": 38,
     "straight": true
    }
   },
@@ -1282,7 +1282,7 @@
   },
   "hill": {
    "climbKmh": 96,
-   "downhillStop": 22.2,
+   "downhillStop": 22.3,
    "parkedCreepCm": 0
   },
   "symmetry": {

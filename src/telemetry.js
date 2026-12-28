@@ -12,7 +12,7 @@ export function read(c, prev, dt) {
 export class Pace {
   constructor(n = 180) { this.n = n; this.a = []; this.still = 0; this.moves = []; }
   add(ms, moved) { this.a.push(ms); this.moves.push(moved ? 1 : 0); if (this.a.length > this.n) { this.a.shift(); this.moves.shift(); } }
-  get stats() { const s = [...this.a].sort((x, y) => x - y), n = s.length || 1; const avg = s.reduce((x, y) => x + y, 0) / n; return { fps: avg ? 1000 / avg : 0, avg, worst: s[Math.floor(n * 0.99)] || 0, still: this.moves.length ? 1 - this.moves.reduce((x, y) => x + y, 0) / this.moves.length : 0 }; }
+  get stats() { const s = [...this.a].sort((x, y) => x - y), n = s.length || 1; const avg = s.reduce((x, y) => x + y, 0) / n; return { fps: avg ? 1000 / avg : 0, avg, worst: s[Math.floor(n * 0.99)] || 0, max: s[n - 1] || 0, slow: s.filter((x) => x > 33.4).length / n, frames: this.a.length, still: this.moves.length ? 1 - this.moves.reduce((x, y) => x + y, 0) / this.moves.length : 0 }; }
 }
 // Signs on screen: right is positive.
 export const f = (v, n = 0) => { const s = (Number.isFinite(v) ? v : 0).toFixed(n); return (Number(s) === 0 ? s.replace('-', '') : s).replace('-', '−'); };

@@ -1,4 +1,4 @@
-# Handling before and after: 3.3 against 3.4-dev6
+# Handling before and after: 3.3 against 3.4-rc3
 
 The first tables cover steps 4 and 5 (tyres, steering and help), measured in dev3. Steps 6 and 7 follow below, measured in dev4, then steps 8 and 9, measured in dev6. Measured with `tools/lab` on flat ground, stock tuning. A lab driver is a consistent comparison, not a measure of fun.
 
@@ -70,6 +70,23 @@ Hitting a 35 cm tree at 72 km/h, 3.3 to Rally:
 - **Camera:** follows the direction of travel, so the full slide angle shows (3.3 showed 72%). It looks up to 11 degrees into the bend, stays steady in a spin, and moves the same at any frame rate. Legacy keeps the 3.3 camera.
 
 One requirement was corrected while building. It first said a corner clip turns the car toward the tree. A rounded corner is pushed clear, so the test now checks that, and a second test covers hits further in.
+
+## Flow (after the dev6 playtest)
+
+The request: with good inputs, the car should drift smoothly and link one bend into the next. The measurement: smooth left-right-left steering at 76 km/h, easing off the gas at each change. Largest slide in degrees, and share of speed kept.
+
+| Rally, gravel | Titli | Nawab | Pahadi | Raftaar | Garuda |
+|---|---|---|---|---|---|
+| dev6 | 77, 44% | 72, 46% | 75, 52% | 69, 61% | 70, 67% |
+| rc3 | 27, 82% | 26, 81% | 22, 84% | 21, 91% | 30, 98% |
+
+- **Cause:** steering help read the size of a slide but not its speed, so each swing grew. Front-wheel-drive cars also swung too hard when lifting.
+- **Fix:** the front wheels now also react to how fast a slide is changing. Quick swings are caught, and slow slides built on purpose are left to the driver. It works only through the steering, scales with the Driving help slider, and adds no hidden turning force.
+- **Balance:** a little more rear grip for Titli, Pahadi and Raftaar, a little less for Garuda.
+- **Long drifts are kept:** the lab driver still holds gravel slides for at least 2.5 of 4 s in Nawab and Garuda.
+- **Vibration:** wheelspin on loose or icy ground is now silent, so tidy drives of all eleven stages are too.
+
+Requirements: `test/flow.test.js`.
 
 ## Tests
 3.3 behaviour tests now run on the frozen 3.3 physics with their assertions unchanged. The new model has its own requirements in `test/rally.test.js`, `test/drivetrain.test.js`, `test/collision.test.js` and `test/camera.test.js`.
