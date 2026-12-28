@@ -30,6 +30,8 @@ public class MainActivity extends Activity implements SensorEventListener {
   private final class Tilt {
     @JavascriptInterface public float angle() { return tilt; }
     /** One short pulse, amplitude 1 to 255. */
+    /** Ends any rumble at once. */
+    @JavascriptInterface public void still() { if (vibrator != null) vibrator.cancel(); }
     @JavascriptInterface public boolean buzz(int ms, int amp) {
       if (vibrator == null || !vibrator.hasVibrator()) return false;
       int a = Math.max(1, Math.min(255, amp)), t = Math.max(10, Math.min(600, ms));
@@ -95,7 +97,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     web.evaluateJavascript("window.dustlineBack ? dustlineBack() : false", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
   }
   @Override public void onBackPressed() { back(); }
-  @Override protected void onPause() { sensors.unregisterListener(this); web.evaluateJavascript("window.dustlinePause && dustlinePause(true)", null); web.onPause(); super.onPause(); }
+  @Override protected void onPause() { if (vibrator != null) vibrator.cancel(); sensors.unregisterListener(this); web.evaluateJavascript("window.dustlinePause && dustlinePause(true)", null); web.onPause(); super.onPause(); }
   @Override protected void onResume() { super.onResume(); if (sensor != null) sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME); web.onResume(); web.evaluateJavascript("window.dustlinePause && dustlinePause(false)", null); }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 }

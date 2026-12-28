@@ -54,7 +54,7 @@ addEventListener('pointerdown', () => { audio.unlock(); B.classList.remove('keys
 document.addEventListener('click', (e) => { if (e.target.closest('button') && !e.target.closest('#pedals')) audio.click(); });
 
 function go(s) { screen = B.dataset.screen = s; audio.wantMusic = s !== 'race'; if (s !== 'race') audio.drive(null); }
-function openSheet(kind, html) { sheet = kind; $('#card').innerHTML = html; $('#card').scrollTop = 0; B.classList.add('sheet'); input.release(); }
+function openSheet(kind, html) { haptics.stop(); sheet = kind; $('#card').innerHTML = html; $('#card').scrollTop = 0; B.classList.add('sheet'); input.release(); }
 function closeSheet() { sheet = null; B.classList.remove('sheet'); }
 
 // ---- Map
@@ -130,7 +130,7 @@ window.dustlineBack = back; window.dustlinePause = (p) => { if (p) pause(); audi
 document.addEventListener('visibilitychange', () => window.dustlinePause(document.hidden));
 
 // ---- Race
-function dropRace() { if (race) { race.world.dispose(); race = null; } }
+function dropRace() { haptics.stop(); if (race) { race.world.dispose(); race = null; } }
 function load() { B.classList.add('wait'); audio.wantMusic = false; setTimeout(() => { start(Math.max(0, sel)); B.classList.remove('wait'); }, 80); }
 // Developer courses run freely: no countdown, finish, records or automatic resets.
 function loadLab(id) { closeSheet(); resume = null; B.classList.add('wait'); audio.wantMusic = false; setTimeout(() => { start(-1, new Track(labStage(id, save.labSurface))); B.classList.remove('wait'); }, 80); }
@@ -144,7 +144,7 @@ function start(i, lab = null) {
 function restart() {
   const r = race, p = r.track.pose(r.track.start); r.track.hint = Math.round(r.track.start / DS); r.car.reset(p.x, p.z, p.a);
   Object.assign(r, { state: 'count', cd: 3.2, last: 9, t: 0, rec: [], recT: 0, splits: [], next: 0, off: 0, dir: p.a, msgT: 0, s: r.track.start, lastNote: null, shake: 0, drift: new DriftScore(), driftT: 0, shown: -1, hit: 0 }); r.drift.far = r.s; $('#drift').className = $('#points').className = ''; r.fx.clear(); r.snap = true; r.cp.set(0, -999, 0);
-  r.a = r.b = r.view = null; r.telePrev = null; pace = new tele.Pace(); // forget the loading pause
+  haptics.stop(); r.a = r.b = r.view = null; r.telePrev = null; pace = new tele.Pace(); // forget the loading pause
  
   if (r.lab) { r.state = 'run'; $('#count').textContent = ''; if (save.tilt) input.centre(); }
   $('#delta').className = ''; $('#msg').textContent = ''; input.release();
@@ -169,7 +169,7 @@ function drawDrift(dt) {
   else if (r.driftT > 0) r.driftT -= dt; else el.className = '';
 }
 function finish() {
-  const r = race, id = r.stage.id, old = records().best[id], better = !old || r.t < old.t; r.state = 'done'; award(r.drift.bank());
+  const r = race, id = r.stage.id, old = records().best[id], better = !old || r.t < old.t; r.state = 'done'; haptics.stop(); award(r.drift.bank());
   const pts = r.drift.total, was = records().drift[id] || 0; if (save.points && pts > was) { records().drift[id] = pts; store(); }
   if (better) { records().best[id] = { t: +r.t.toFixed(3), car: save.car, tune: r.car.tune, preset: r.preset, splits: r.splits, g: r.rec }; store(); }
   setTimeout(() => { if (race !== r || r.state !== 'done') return; audio.drive(null);
@@ -188,7 +188,7 @@ function simulate(dt) {
   else if (r.state === 'done') inp = { steer: 0, gas: 0, brake: 0.55 * (c.vf > 1.5), hand: c.vf <= 1.5 ? 1 : 0 };
   c.update(inp, dt); r.inp = inp; const fh = T.fence(c, T.hint); if (fh > 1) { r.shake = Math.max(r.shake, Math.min(1, fh / 12)); if (fh > 2.5) r.hit = Math.max(r.hit, fh); if (fh > 2.5 && !(r.knock > 0)) { audio.thud(fh); r.knock = 0.3; haptics.hit(fh); } } r.knock = (r.knock || 0) - dt;
   for (const [x, z, rad] of r.world.near(c.x, c.z)) { const h = c.collide(x, z, rad); if (h > 1) { r.hit = Math.max(r.hit, h); audio.thud(h); r.shake = Math.min(1, h / 12); if (h > 2) haptics.hit(h); } }
-  if (r.state !== 'count') haptics.update(c, dt); if (c.landed > 0.2) { haptics.hit(c.landed * 8); r.shake = Math.max(r.shake, c.landed * 0.6); audio.thud(c.landed * 5); }
+  if (r.state === 'run') haptics.update(c, dt, r.stage.off === r.stage.surface ? null : r.stage.off); if (c.landed > 0.2) { haptics.hit(c.landed * 8); r.shake = Math.max(r.shake, c.landed * 0.6); audio.thud(c.landed * 5); }
   const q = T.nearest(c.x, c.z, T.hint); r.s = q.s;
   if (r.lab) r.t += dt;
   else if (r.state === 'run') {

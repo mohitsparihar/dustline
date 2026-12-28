@@ -60,7 +60,7 @@ Made-up names and original shapes, each a common type of car in India. Power can
 - Printed-poster look: hard ink shadows, halftone dots and paper grain.
 - A folding road map as the menu, which scrolls sideways.
 - A real recorded engine for each car, real tyre screeches and gravel. Wind, turbo, exhaust pops and the menu music are made in code.
-- Vibration that follows the road surface, crashes and hard landings.
+- Vibration only when something is wrong: off the road, wheels locking, spinning or sliding hard, crashes and hard landings. Silent in normal driving.
 
 ## How it changed
 
