@@ -1,6 +1,6 @@
-# Handling before and after: 3.3 against 3.4-dev4
+# Handling before and after: 3.3 against 3.4-dev6
 
-The first tables cover steps 4 and 5 (tyres, steering and help), measured in dev3. Steps 6 and 7 follow below, measured in dev4. Measured with `tools/lab` on flat ground, stock tuning. A lab driver is a consistent comparison, not a measure of fun.
+The first tables cover steps 4 and 5 (tyres, steering and help), measured in dev3. Steps 6 and 7 follow below, measured in dev4, then steps 8 and 9, measured in dev6. Measured with `tools/lab` on flat ground, stock tuning. A lab driver is a consistent comparison, not a measure of fun.
 
 ## Results
 
@@ -53,13 +53,32 @@ The Driving help slider scales every kind of help. At None, only the tyres turn 
 
 Stage times against 3.3 after these steps: Arcade 1.11, Rally 1.23, Pro 1.28. All 495 runs finished.
 
+## Collisions and camera (steps 8 and 9)
+
+Hitting a 35 cm tree at 72 km/h, 3.3 to Rally:
+
+| Hit | Titli | Pahadi | Garuda |
+|---|---|---|---|
+| Square on | 10 to 10 km/h | 10 to 8 km/h | 10 to 9 km/h |
+| Half the bumper | 24 to 14 km/h, now swings round it | 26 to 11 km/h, now swings round it | 28 to 13 km/h, now swings round it |
+| Clipping the corner | 49 to 49 km/h | 57 to 38 km/h | 51 to 35 km/h |
+
+- **Body:** a rectangle with rounded corners, in place of two points. Speed and spin both change, so where you hit matters.
+- **Walls:** whichever corners touch are pushed back, with light scraping friction. Only Arcade turns the car along the wall.
+- **Energy:** tests confirm that no hit adds energy, except the wall help in Arcade.
+- **Ready for damage:** each hit records its strength, place and direction in `lastHit`.
+- **Camera:** follows the direction of travel, so the full slide angle shows (3.3 showed 72%). It looks up to 11 degrees into the bend, stays steady in a spin, and moves the same at any frame rate. Legacy keeps the 3.3 camera.
+
+One requirement was corrected while building. It first said a corner clip turns the car toward the tree. A rounded corner is pushed clear, so the test now checks that, and a second test covers hits further in.
+
 ## Tests
-3.3 behaviour tests now run on the frozen 3.3 physics with their assertions unchanged. The new model has its own requirements in `test/rally.test.js` and `test/drivetrain.test.js`.
+3.3 behaviour tests now run on the frozen 3.3 physics with their assertions unchanged. The new model has its own requirements in `test/rally.test.js`, `test/drivetrain.test.js`, `test/collision.test.js` and `test/camera.test.js`.
 
 ## Known limits
 - **Low-speed slides tighten into a spin-like circle.** With 100 bhp, the Nawab loses speed in a long gravel slide on the skidpad.
 - **Tarmac slides are short** in every car (0.6 to 1.6 s of 4 s), as grip is high and stock power modest.
-- **Still from 3.3:** collisions and camera. These are steps 8 and 9.
+- **Collisions are flat:** hits do not lift or roll the car, and trees and rocks are treated as upright posts.
+- **Onlookers** beside the road still cannot be hit.
 - **Small bumps** are still reduced by a fixed amount per car instead of by the suspension.
 - **Drawn suspension** moves less than the physics does on the hardest landings, so wheels stay inside their arches.
 - **Drift stamps** use the same targets in every preset and need checking against real scores.

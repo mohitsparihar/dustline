@@ -3,6 +3,7 @@ import { noise } from './noise.js';
 // Axes: Y up, yaw 0 faces +Z, positive yaw turns LEFT. "L" is the car's left.
 export const G = 9.81;
 export const STEP = 1 / 240;
+const CORNER = 0.5; // radius of the body's corners, in metres
 const LOOSE = 0.2; // most extra grip that big soft tyres find on loose ground
 
 // mu: grip at the limit. side / fore: slip at the limit when cornering, and when driving or braking (higher = more gradual).
@@ -26,10 +27,11 @@ export const SURFACES = {
 // Handling presets. grip scales the tyres. The rest is help, scaled by the player's slider (middle = as listed here):
 // steer: how much the front wheels follow a slide by themselves. catch: turning force that ends a slide (Arcade only).
 // spin: gentle turning force beyond about 43 degrees only. traction / brakes: share of wheelspin and lock-up prevented. carry: speed kept in slides.
+// Collisions: bounce is how springy a hit is, scrape the friction along a surface, wall how much a wall turns the car along itself (Arcade only).
 export const HANDLING = {
-  arcade: { name: 'Arcade', grip: 1.4, steer: 0.85, catch: 0.7, spin: 1, traction: 0.8, brakes: 1, carry: 0.5 },
-  rally: { name: 'Rally', grip: 1.06, steer: 0.62, catch: 0, spin: 0.6, traction: 0.35, brakes: 0.7, carry: 0 },
-  pro: { name: 'Pro', grip: 0.96, steer: 0.2, catch: 0, spin: 0, traction: 0, brakes: 0, carry: 0 },
+  arcade: { name: 'Arcade', grip: 1.4, steer: 0.85, catch: 0.7, spin: 1, traction: 0.8, brakes: 1, carry: 0.5, bounce: 0.12, scrape: 0.12, wall: 0.25 },
+  rally: { name: 'Rally', grip: 1.06, steer: 0.62, catch: 0, spin: 0.6, traction: 0.35, brakes: 0.7, carry: 0, bounce: 0.15, scrape: 0.25, wall: 0 },
+  pro: { name: 'Pro', grip: 0.96, steer: 0.2, catch: 0, spin: 0, traction: 0, brakes: 0, carry: 0, bounce: 0.18, scrape: 0.3, wall: 0 },
 };
 
 // curve: engine torque by share of the redline, as [revs, torque]. launch: revs held by the clutch when setting off, as a share of the redline. travel: suspension [up, down] in metres before the stops.
@@ -93,7 +95,7 @@ export class Vehicle {
   reset(x, z, yaw) {
     const g = this.ground(x, z);
     Object.assign(this, { x, z, yaw, y: g.h + this.spec.cg, vx: 0, vz: 0, vy: 0, yawRate: 0, spinUp: 0, pitch: 0, roll: 0,
-      pitchRate: 0, rollRate: 0, steer: 0, gear: 0, shift: 0, rpm: 900, vf: 0, vl: 0, speed: 0, air: 0, landed: 0, slipAngle: 0, helpYaw: 0, tyreYaw: 0, throttle: 0, boost: 0 });
+      pitchRate: 0, rollRate: 0, steer: 0, gear: 0, shift: 0, rpm: 900, vf: 0, vl: 0, speed: 0, air: 0, landed: 0, slipAngle: 0, helpYaw: 0, tyreYaw: 0, lastHit: null, throttle: 0, boost: 0 });
     for (const w of this.wheels) { w.w = 0; w.prev = null; w.slip = 0; w.side = 0; w.fore = 0; }
   }
 
@@ -254,24 +256,33 @@ export class Vehicle {
     this.roll = clamp(this.roll + this.rollRate * dt, -TILT, TILT); if (Math.abs(this.roll) === TILT) this.rollRate = 0;
   }
 
-  // Push out of a solid circle. Returns impact speed.
+  // The body as a rectangle around the centre of mass, in metres.
+  get box() { const S = this.spec, mid = S.wheelbase * (0.5 - S.front); return { side: S.track / 2 + 0.13, front: mid + S.wheelbase / 2 + 0.62, back: mid - S.wheelbase / 2 - 0.6 }; }
+  // World position of a point given in the car's own left and forward directions.
+  point(left, fwd) { const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); return [this.x + left * cy + fwd * sy, this.z - left * sy + fwd * cy]; }
+
+  // One rigid contact at a point on the body. (nx, nz) points from the obstacle to the car. Speed and spin both change, so an
+  // off-centre hit turns the car. Friction only ever slows the slide along the surface. Returns the impact speed.
+  contact(left, fwd, nx, nz, depth) {
+    this.x += nx * depth; this.z += nz * depth;
+    const m = this.spec.mass, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), rx = left * cy + fwd * sy, rz = -left * sy + fwd * cy, w = this.yawRate;
+    const vx = this.vx + w * rz, vz = this.vz - w * rx, vn = vx * nx + vz * nz; if (vn >= 0) return 0;
+    const push = (jx, jz) => { this.vx += jx / m; this.vz += jz / m; this.yawRate += (rz * jx - rx * jz) / this.Iy; };
+    const rn = rz * nx - rx * nz, jn = (-(1 + this.how.bounce) * vn) / (1 / m + (rn * rn) / this.Iy); push(nx * jn, nz * jn);
+    const tx = -nz, tz = nx, vt = (this.vx + this.yawRate * rz) * tx + (this.vz - this.yawRate * rx) * tz, rt = rz * tx - rx * tz, most = this.how.scrape * jn, jt = clamp(-vt / (1 / m + (rt * rt) / this.Iy), -most, most); push(tx * jt, tz * jt);
+    this.speed = Math.hypot(this.vx, this.vz); this.lastHit = { speed: -vn, left, forward: fwd, nx, nz };
+    return -vn;
+  }
+
+  // Hit a solid post, tree or rock of radius r. Returns the impact speed.
   collide(cx, cz, r) {
-    let hit = 0;
-    const half = this.spec.wheelbase * 0.42;
-    for (const o of [half, -half]) {
-      const px = this.x + Math.sin(this.yaw) * o, pz = this.z + Math.cos(this.yaw) * o;
-      const dx = px - cx, dz = pz - cz, d = Math.hypot(dx, dz) || 1e-3, need = r + 0.85;
-      if (d >= need) continue;
-      const nx = dx / d, nz = dz / d;
-      this.x += nx * (need - d); this.z += nz * (need - d);
-      const vn = this.vx * nx + this.vz * nz;
-      if (vn < 0) {
-        this.vx -= nx * vn * 1.15; this.vz -= nz * vn * 1.15;
-        this.yawRate += clamp((nx * Math.cos(this.yaw) - nz * Math.sin(this.yaw)) * Math.sign(o) * -vn * 0.05, -0.9, 0.9);
-        hit = Math.max(hit, -vn);
-      }
-    }
-    return hit;
+    const B = this.box, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), dx = cx - this.x, dz = cz - this.z, l = dx * cy - dz * sy, f = dx * sy + dz * cy; if (Math.abs(l) > B.side + r || f > B.front + r || f < B.back - r) return 0;
+    // Corners are rounded: a slightly smaller rectangle with a soft edge of CORNER metres all round.
+    const cl = clamp(l, -B.side + CORNER, B.side - CORNER), cf = clamp(f, B.back + CORNER, B.front - CORNER), d = Math.hypot(l - cl, f - cf); if (d >= r + CORNER) return 0;
+    let nl, nf, depth, pl = cl, pf = cf;
+    if (d > 1e-6) { nl = (cl - l) / d; nf = (cf - f) / d; depth = r + CORNER - d; pl = cl - nl * CORNER; pf = cf - nf * CORNER; }
+    else { const side = B.side - Math.abs(l), fore = f > (B.front + B.back) / 2 ? B.front - f : f - B.back; if (fore < side) { const s = f > (B.front + B.back) / 2 ? 1 : -1; nl = 0; nf = -s; depth = fore + r; pf = s > 0 ? B.front : B.back; } else { const s = Math.sign(l) || 1; nl = -s; nf = 0; depth = side + r; pl = s * B.side; } }
+    return this.contact(pl, pf, nl * cy + nf * sy, -nl * sy + nf * cy, depth);
   }
 
   get driftAngle() { return this.speed > 3 ? Math.atan2(this.vl, this.vf) : 0; }

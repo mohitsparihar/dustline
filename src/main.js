@@ -3,6 +3,7 @@ import { CARS } from './physics.js';
 import { PRESETS, preset } from './handling.js';
 import { upgrade, book } from './saves.js';
 import { snapshot, blend } from './smooth.js';
+import { Chase } from './camera.js';
 import * as tele from './telemetry.js';
 import { COURSES, LAB_SURFACES, labStage } from './playground.js';
 import { Track, autopilot, DS } from './track.js';
@@ -146,14 +147,14 @@ function start(i, lab = null) {
 function restart() {
   const r = race, p = r.track.pose(r.track.start); r.track.hint = Math.round(r.track.start / DS); r.car.reset(p.x, p.z, p.a);
   Object.assign(r, { state: 'count', cd: 3.2, last: 9, t: 0, rec: [], recT: 0, splits: [], next: 0, off: 0, dir: p.a, msgT: 0, s: r.track.start, lastNote: null, shake: 0, drift: new DriftScore(), driftT: 0, shown: -1, hit: 0 }); r.drift.far = r.s; $('#drift').className = $('#points').className = ''; r.fx.clear(); r.snap = true; r.cp.set(0, -999, 0);
-  haptics.stop(); r.a = r.b = r.view = null; r.telePrev = null; pace = new tele.Pace(); // forget the loading pause
+  haptics.stop(); r.a = r.b = r.view = null; r.chase = new Chase().reset(r.car); r.telePrev = null; pace = new tele.Pace(); // forget the loading pause
  
   if (r.lab) { r.state = 'run'; $('#count').textContent = ''; if (save.tilt) input.centre(); }
   $('#delta').className = ''; $('#msg').textContent = ''; input.release();
 }
 function recover() {
   const r = race; if (r && r.lab) return restart(); if (!r || r.state !== 'run' || r.cool > 0) return; const q = r.track.nearest(r.car.x, r.car.z, Math.round(r.s / DS), 45), p = r.track.pose(Math.max(r.track.start, q.s - 2));
-  r.car.launch(p.x, p.z, p.a, 9); r.snap = true; r.track.hint = Math.round(Math.max(r.track.start, q.s - 2) / DS); r.dir = p.a; r.off = r.stuck = r.wrong = 0; r.cool = 1.5; award(r.drift.crash('Reset')); r.cp.y = -999; r.fx.last = [null, null, null, null]; say('Go', 0.6);
+  r.car.launch(p.x, p.z, p.a, 9); r.snap = true; r.chase.reset(r.car); r.track.hint = Math.round(Math.max(r.track.start, q.s - 2) / DS); r.dir = p.a; r.off = r.stuck = r.wrong = 0; r.cool = 1.5; award(r.drift.crash('Reset')); r.cp.y = -999; r.fx.last = [null, null, null, null]; say('Go', 0.6);
 }
 $('#reset').addEventListener('click', recover);
 function say(t, d) { $('#msg').textContent = t; race.msgT = d; }
@@ -216,19 +217,25 @@ const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function present(dt, now, part = 1) {
   const r = race, hint = r.track.hint; if (!r.b) { r.b = snapshot(r.car); r.a = snapshot(r.car); }
   const c = (r.view = blend(r.a, r.b, part, r.view || undefined)); poseCar(r.model, c, r.snap ? 0 : dt); r.snap = false; r.fx.update(c, dt, r.P.SURFACES);
-  // Camera hangs off the direction of travel, so the car rotates inside the frame when it slides.
-  const mv = c.speed > 4 && c.vf > 0 ? c.yaw + c.driftAngle * 0.72 : c.yaw; r.dir += angle(mv - r.dir) * (1 - Math.exp(-dt * 3.6));
-  const hi = save.view, v = Math.min(1, c.speed / 36), D = hi ? 12 + v * 4.5 : 8.6 + v * 3, H = hi ? 6.6 + v * 1.6 : 3.5 + v * 0.9, sx = Math.sin(r.dir), cz = Math.cos(r.dir), g = c.y;
-  const tx = c.x - sx * D, tz = c.z - cz * D, ty = Math.max(g + H, r.track.ground(tx, tz).h + (hi ? 2.4 : 1.7)); r.track.hint = hint; // drawing must leave the physics untouched
- 
-  if (r.cp.y < -900) r.cp.set(tx, ty, tz); else { r.cp.x = tx; r.cp.z = tz; r.cp.y += (ty - r.cp.y) * (1 - Math.exp(-dt * 5)); }
-  r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(r.cp.x + Math.sin(now * 61) * k, r.cp.y + Math.sin(now * 77) * k, r.cp.z);
-  const ah = hi ? 1.6 + v * 3.6 : 7 + v * 6; const sl = r.track.y[Math.min(r.track.n - 1, Math.round((r.s + ah + 8) / DS))] - r.track.pose(r.s).y; r.slope = (r.slope || 0) + (sl * 0.6 - (r.slope || 0)) * (1 - Math.exp(-dt * 3)); cam.lookAt(c.x + sx * ah, g + (hi ? 0.5 : 0.9 + r.slope), c.z + cz * ah); input.draw(r.inp ? r.inp.steer : 0);
-  // Speed widens the view; cornering load tips it slightly.
-  const fov = (hi ? 44 : 46) + 11 * Math.min(1, Math.max(0, c.speed - 10) / 45); cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 3)); cam.updateProjectionMatrix();
-  r.tip = (r.tip || 0) + ((calmView ? 0 : Math.max(-0.035, Math.min(0.035, c.yawRate * c.speed * 0.0022))) - (r.tip || 0)) * (1 - Math.exp(-dt * 4)); cam.rotateZ(r.tip);
+  let sx, cz; input.draw(r.inp ? r.inp.steer : 0);
+  if (r.preset === 'legacy') { // the 3.3 camera, kept with the 3.3 handling
+    const mv = c.speed > 4 && c.vf > 0 ? c.yaw + c.driftAngle * 0.72 : c.yaw; r.dir += angle(mv - r.dir) * (1 - Math.exp(-dt * 3.6));
+    const hi = save.view, v = Math.min(1, c.speed / 36), D = hi ? 12 + v * 4.5 : 8.6 + v * 3, H = hi ? 6.6 + v * 1.6 : 3.5 + v * 0.9, g = c.y; sx = Math.sin(r.dir); cz = Math.cos(r.dir);
+    const tx = c.x - sx * D, tz = c.z - cz * D, ty = Math.max(g + H, r.track.ground(tx, tz).h + (hi ? 2.4 : 1.7)); r.track.hint = hint; // drawing must leave the physics untouched
+    if (r.cp.y < -900) r.cp.set(tx, ty, tz); else { r.cp.x = tx; r.cp.z = tz; r.cp.y += (ty - r.cp.y) * (1 - Math.exp(-dt * 5)); }
+    r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(r.cp.x + Math.sin(now * 61) * k, r.cp.y + Math.sin(now * 77) * k, r.cp.z);
+    const ah = hi ? 1.6 + v * 3.6 : 7 + v * 6; const sl = r.track.y[Math.min(r.track.n - 1, Math.round((r.s + ah + 8) / DS))] - r.track.pose(r.s).y; r.slope = (r.slope || 0) + (sl * 0.6 - (r.slope || 0)) * (1 - Math.exp(-dt * 3)); cam.lookAt(c.x + sx * ah, g + (hi ? 0.5 : 0.9 + r.slope), c.z + cz * ah);
+    // Speed widens the view; cornering load tips it slightly.
+    const fov = (hi ? 44 : 46) + 11 * Math.min(1, Math.max(0, c.speed - 10) / 45); cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 3)); cam.updateProjectionMatrix();
+    r.tip = (r.tip || 0) + ((calmView ? 0 : Math.max(-0.035, Math.min(0.035, c.yawRate * c.speed * 0.0022))) - (r.tip || 0)) * (1 - Math.exp(-dt * 4)); cam.rotateZ(r.tip);
+  } else {
+    const T = r.track, travel = c.speed > 3 ? c.yaw + Math.atan2(c.vl, c.vf) : c.yaw, see = 10 + c.speed * 0.8, at = (d) => T.y[Math.min(T.n - 1, Math.max(0, Math.round((r.s + d) / DS)))];
+    const o = r.chase.update(c, { ahead: angle(T.pose(r.s + see).a - travel), rise: at(16 + c.speed * 0.16) - at(0), ground: (x, z) => T.ground(x, z).h }, dt, { high: !!save.view, calm: calmView }); T.hint = hint;
+    r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(o.x + Math.sin(now * 61) * k, o.y + Math.sin(now * 77) * k, o.z); cam.lookAt(o.lx, o.ly, o.lz); cam.rotateZ(o.tip);
+    cam.fov = o.fov; cam.updateProjectionMatrix(); r.dir = o.dir; sx = Math.sin(o.dir); cz = Math.cos(o.dir);
+  }
   ink.uHead.value.set(c.x, c.y, c.z); ink.uHeadDir.value.set(Math.sin(c.yaw), Math.cos(c.yaw)); ink.uLamp.value = 1;
-  r.world.update(now, cam, new THREE.Vector3(c.x + sx * 9, g, c.z + cz * 9));
+  r.world.update(now, cam, new THREE.Vector3(c.x + sx * 9, c.y, c.z + cz * 9));
   const b = records().best[r.stage.id]; if (r.ghost && b && b.g) { const f = Math.min(b.g.length / 4 - 1.001, (r.t - (1 - part) * H) * 10), i = Math.max(0, f | 0), u = f - i, G = b.g, o = i * 4; if (o + 7 < G.length) { r.ghost.root.position.set(G[o] + (G[o + 4] - G[o]) * u, G[o + 1] + (G[o + 5] - G[o + 1]) * u, G[o + 2] + (G[o + 6] - G[o + 2]) * u); r.ghost.root.rotation.y = G[o + 3] + (G[o + 7] - G[o + 3]) * u; const run = Math.hypot(G[o + 4] - G[o], G[o + 6] - G[o + 2]); if (run > 0.3) r.ghost.chassis.rotation.x += (-Math.atan2(G[o + 5] - G[o + 1], run) - r.ghost.chassis.rotation.x) * 0.15; } }
   audio.drive(sheet ? null : r.car);
   if (save.tele && r.tele) { $('#tele').hidden = false; if (now - (r.teleAt || 0) > 0.1) { r.teleAt = now; tele.draw($('#tele'), r.tele, pace.stats, `${PRESETS[r.preset].name}, ${GARAGE[save.car].short}, ${r.car.bhp} bhp`); } } else $('#tele').hidden = true;

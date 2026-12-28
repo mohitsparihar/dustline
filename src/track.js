@@ -72,11 +72,20 @@ export class Track {
   }
   // Keeps a car inside the parapet. Returns impact speed.
   fence(car, hint) {
+    if (car.contact) return this.barrier(car, hint);
     const q = this.nearest(car.x, car.z, hint), s = q.left > 0 ? 0 : 1, lim = this.w + 1.0 - 0.75, over = Math.abs(q.left) - lim;
     if (over <= 0 || over > 3 || !this.wall[s][q.i]) return 0;
     const g = q.left > 0 ? -1 : 1, nx = Math.cos(this.a[q.i]) * g, nz = -Math.sin(this.a[q.i]) * g; car.x += nx * over; car.z += nz * over;
     const vn = car.vx * nx + car.vz * nz; if (vn >= 0) return 0; car.vx -= nx * vn * 1.2; car.vz -= nz * vn * 1.2; const f = 1 - Math.min(0.12, -vn * 0.012); car.vx *= f; car.vz *= f;
     let e = this.a[q.i] - car.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < 1.3) car.yawRate += e * Math.min(1, -vn * 0.25); return -vn;
+  }
+  // The same parapet for a car with a real body: whichever corners reach it are pushed back.
+  barrier(car, hint) {
+    const q = this.nearest(car.x, car.z, hint), s = q.left > 0 ? 0 : 1; if (!this.wall[s][q.i] || car.y - q.h > 1.6) return 0;
+    const g = s ? -1 : 1, lx = Math.cos(this.a[q.i]) * g, lz = -Math.sin(this.a[q.i]) * g, lim = this.w + 0.94, B = car.box; let hit = 0;
+    for (const [l, f] of [[B.side, B.front], [-B.side, B.front], [B.side, B.back], [-B.side, B.back]]) { const [x, z] = car.point(l, f), over = (x - this.x[q.i]) * lx + (z - this.z[q.i]) * lz - lim; if (over > 0 && over < 4) hit = Math.max(hit, car.contact(l, f, -lx, -lz, over)); }
+    if (hit > 0 && car.how.wall) { let e = this.a[q.i] - car.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < 1.3) car.yawRate += e * car.how.wall * Math.min(1, hit * 0.25); }
+    return hit;
   }
   pose(s) { const i = Math.min(this.n - 1, Math.max(0, Math.round(s / DS))); return { x: this.x[i], y: this.y[i], z: this.z[i], a: this.a[i] }; }
   nextNote(s) { return this.notes.find((n) => n.end - 6 > s) || null; }
