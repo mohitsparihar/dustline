@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { Vehicle, CARS, SURFACES } from './physics.js';
+import { CARS } from './physics.js';
+import { PRESETS, preset } from './handling.js';
+import { upgrade, book } from './saves.js';
+import { snapshot, blend } from './smooth.js';
+import * as tele from './telemetry.js';
+import { COURSES, LAB_SURFACES, labStage } from './playground.js';
 import { Track, autopilot, DS } from './track.js';
 import { STAGES } from './stages.js';
 import { World } from './world.js';
@@ -14,11 +19,15 @@ import { drawMap } from './map.js';
 
 const $ = (s) => document.querySelector(s), B = document.body, Q = new URLSearchParams(location.search);
 const KEY = 'dustline.v2';
-const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0, 0], assist: 5, tilt: true, tiltSens: 5, tiltDead: 2, tiltSmooth: 4, tiltCentre: 0, wheelSens: 5, pedal: 7, analog: true, view: 0, buzz: true, buzzAmt: 6, sound: true, music: true, ghost: true, quality: 1, best: {}, points: true, drift: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0, 0], assist: 5, tilt: true, tiltSens: 5, tiltDead: 2, tiltSmooth: 4, tiltCentre: 0, wheelSens: 5, pedal: 7, analog: true, view: 0, buzz: true, buzzAmt: 6, sound: true, music: true, ghost: true, quality: 1, best: {}, points: true, drift: {}, dev: false, tele: false, labSurface: 'tarmac' }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Move untouched old steering defaults to the calmer ones; keep anything the player changed.
 if (save.tune !== 2) { if (save.tiltSens === 6) save.tiltSens = 5; if (save.tiltSmooth === 3) save.tiltSmooth = 4; save.tune = 2; }
 // These roads were reshaped, so runs recorded on the old shape no longer fit.
 if (save.roads !== 3) { delete save.best.munnar; delete save.best.zuluk; delete save.best.khardung; save.roads = 3; }
+let race = null;
+upgrade(save);
+// Records of the handling in use: the current race's, or the one chosen in settings.
+const records = () => book(save, race ? race.preset : preset(save.handling));
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 // Stamp times in seconds: finish, quick, flying.
 const STAMPS = { munnar: [165, 132, 112], khardung: [195, 158, 138], noida: [200, 160, 137], zuluk: [188, 154, 136], sam: [115, 95, 80], gata: [145, 115, 99], zojila: [182, 145, 123], sela: [155, 123, 105], sohra: [160, 127, 109], amboli: [161, 128, 110], ecr: [92, 79, 68] }, SNAME = ['Home', 'Quick', 'Flying'];
@@ -40,7 +49,7 @@ function resize() {
   ink.uDot.value = Math.max(2.5, 3.1 * pr); if (race) race.fx.mat.uniforms.h.value = (innerHeight * pr) / (2 * Math.tan((cam.fov * Math.PI) / 360)); if (screen === 'map') paint();
 }
 const audio = new Audio(save), haptics = new Haptics(save), input = new Input(save), tracks = STAGES.map((s) => new Track(s));
-let screen = 'map', race = null, sel = -1, show = null, sheet = null, resume = null;
+let screen = 'map', sel = -1, show = null, sheet = null, resume = null;
 addEventListener('pointerdown', () => { audio.unlock(); B.classList.remove('keys'); }, true); addEventListener('keydown', (e) => { audio.unlock(); if (screen === 'race' && /Arrow|Key[WASD]|Space/.test(e.code)) { e.preventDefault(); B.classList.add('keys'); } if (e.code === 'Escape') back(); if (e.code === 'KeyR' && race && !sheet) restart(); if (e.code === 'KeyT' && !sheet) recover(); });
 document.addEventListener('click', (e) => { if (e.target.closest('button') && !e.target.closest('#pedals')) audio.click(); });
 
@@ -54,13 +63,13 @@ let spots = [];
 const driftHTML = (id, p) => save.points ? `<div class="stamps tickets">${DRIFT_STAMPS[id].map((n, i) => `<div class="stamp ${p >= n ? 'got' : ''}">${DRIFT_NAMES[i]}<br>${num(n)}</div>`).join('')}</div>` : '';
 function paint() {
   const pts = (spots = drawMap($('#paper'), tracks, sel));
-  $('#pins').innerHTML = pts.map((p, i) => `<button class="pin" data-stage="${i}" aria-pressed="${sel === i}" data-side="${p.side}" style="left:${p.x}px;top:${p.y}px">${STAGES[i].name}<small>${save.best[STAGES[i].id] ? 'Best ' + fmt(save.best[STAGES[i].id].t) : STAGES[i].surfaceName}</small></button>`).join('');
+  $('#pins').innerHTML = pts.map((p, i) => `<button class="pin" data-stage="${i}" aria-pressed="${sel === i}" data-side="${p.side}" style="left:${p.x}px;top:${p.y}px">${STAGES[i].name}<small>${records().best[STAGES[i].id] ? 'Best ' + fmt(records().best[STAGES[i].id].t) : STAGES[i].surfaceName}</small></button>`).join('');
 }
 function pick(i) {
   sel = i; paint(); B.classList.toggle('flapped', i >= 0); if (i < 0) return;
   const box = $('#scroll'); box.scrollTo({ left: spots[i].cx - box.clientWidth / 2, behavior: 'smooth' });
-  const s = STAGES[i], b = save.best[s.id];
-  $('#flap').innerHTML = `<h2>${s.name}</h2><p>${s.road}, ${s.region}. ${s.place}</p><dl><dt>${s.surfaceName}</dt><dd>${((tracks[i].finish - tracks[i].start) / 1000).toFixed(1)} km</dd><dt>Best time</dt><dd>${b ? fmt(b.t, 2) : 'Not driven yet'}</dd><dt>Best drift</dt><dd>${save.drift[s.id] ? num(save.drift[s.id]) : 'No points yet'}</dd></dl>${stampsHTML(s.id, b && b.t)}${driftHTML(s.id, save.drift[s.id] || 0)}<button class="go" data-act="garage">Choose a car</button>`;
+  const s = STAGES[i], b = records().best[s.id];
+  $('#flap').innerHTML = `<h2>${s.name}</h2><p>${s.road}, ${s.region}. ${s.place}</p><dl><dt>${s.surfaceName}</dt><dd>${((tracks[i].finish - tracks[i].start) / 1000).toFixed(1)} km</dd><dt>Best time</dt><dd>${b ? fmt(b.t, 2) : 'Not driven yet'}</dd><dt>Best drift</dt><dd>${records().drift[s.id] ? num(records().drift[s.id]) : 'No points yet'}</dd></dl>${stampsHTML(s.id, b && b.t)}${driftHTML(s.id, records().drift[s.id] || 0)}<button class="go" data-act="garage">Choose a car</button>`;
 }
 $('#map').addEventListener('click', (e) => { const p = e.target.closest('[data-stage]'); if (p) pick(sel === +p.dataset.stage ? -1 : +p.dataset.stage); else if (e.target.closest('[data-act=garage]')) garage(); else if (e.target.closest('#settings-open')) settings(); else if (e.target.id === 'paper' || e.target.id === 'pins' || e.target.id === 'wide') pick(-1); });
 
@@ -100,8 +109,9 @@ function settings() {
   const body = tab === 'steer'
     ? `<div class="meter"><i id="meter"></i></div>${seg('tilt', 'Tilt the phone to steer', on)}${save.tilt ? (has ? `<div class="set"><span>Hold the phone how you like to play</span><button class="plain" data-act="centre">Set as straight</button></div>` : '<p class="hint">No motion sensor found here, so the wheel does the steering.</p>') + slide('tiltSens', 'Tilt sensitivity', 'Calm', 'Quick') + slide('tiltDead', 'Dead zone in the middle', 'None', 'Wide', 0, 8) + slide('tiltSmooth', 'Steadiness', 'Raw', 'Smooth', 0, 10) : ''}${slide('wheelSens', 'Wheel sensitivity', 'Calm', 'Quick')}`
     : tab === 'drive' ? `${slide('assist', 'Steering help in slides', 'None', 'Strong', 0, 10)}${seg('analog', 'Gas and brake', [[true, 'Slide to press'], [false, 'On or off']])}${slide('pedal', 'Pedal response', 'Gentle', 'Instant')}${seg('view', 'Camera', [[0, 'Chase'], [1, 'High']])}${seg('points', 'Drift points', on)}${seg('ghost', 'Ghost of your best run', on)}${seg('buzz', 'Vibration', on)}${save.buzz ? slide('buzzAmt', 'Vibration strength', 'Light', 'Strong') + '<div class="set"><span>Feel it now</span><button class="plain" data-act="buzztest">Test vibration</button></div>' : ''}`
-    : `${seg('quality', 'Picture', [[0, 'Fast'], [1, 'Balanced'], [2, 'Sharp']])}${seg('sound', 'Engine and tyres', on)}${seg('music', 'Menu music', on)}<p class="hint">Road lines © OpenStreetMap contributors, under the Open Database Licence. Heights from open Terrain Tiles (SRTM and others). Zuluk and Gata are enlarged 1.6 times, and the tightest mountain bends are opened up, so they flow at speed. Engine, tyre and gravel recordings are public domain, from lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles on freesound.org.</p>`;
-  openSheet('settings', `<div class="tabs">${[['steer', 'Steering'], ['drive', 'Driving'], ['more', 'Picture and sound']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}<button class="go" data-act="close">Done</button></div>${body}`);
+    : tab === 'dev' ? `${seg('tele', 'Live telemetry while driving', on)}${seg('handling', 'Handling', Object.entries(PRESETS).map(([k, v]) => [k, v.name]))}<p class="hint">3.4 in progress still drives exactly like Legacy. A change of handling applies from the next start.</p>${seg('labSurface', 'Course surface', LAB_SURFACES.map((n) => [n, n[0].toUpperCase() + n.slice(1)]))}<div class="courses">${COURSES.map((c) => `<button class="plain" data-lab="${c.id}">${c.name}<small>${c.about}</small></button>`).join('')}</div>`
+    : `${seg('quality', 'Picture', [[0, 'Fast'], [1, 'Balanced'], [2, 'Sharp']])}${seg('sound', 'Engine and tyres', on)}${seg('music', 'Menu music', on)}${seg('dev', 'Developer tools', on)}<p class="hint">Road lines © OpenStreetMap contributors, under the Open Database Licence. Heights from open Terrain Tiles (SRTM and others). Zuluk and Gata are enlarged 1.6 times, and the tightest mountain bends are opened up, so they flow at speed. Engine, tyre and gravel recordings are public domain, from lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles on freesound.org.</p>`;
+  openSheet('settings', `<div class="tabs">${[['steer', 'Steering'], ['drive', 'Driving'], ['more', 'Picture and sound'], ...(save.dev ? [['dev', 'Developer']] : [])].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}<button class="go" data-act="close">Done</button></div>${body}`);
   $('#card').scrollTop = y;
 }
 $('#card').addEventListener('input', (e) => { const k = e.target.dataset.range; if (!k) return; save[k] = +e.target.value; store(); if (race) race.car.assist = save.assist / 10; });
@@ -109,7 +119,7 @@ function pause() { if (!race || sheet || race.state === 'done') return; audio.dr
 $('#pause').addEventListener('click', pause);
 $('#card').addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return; const a = t.dataset.act;
-  if (t.dataset.tab) { tab = t.dataset.tab; $('#card').scrollTop = 0; return settings(); } if (a === 'buzztest') { t.textContent = haptics.test() ? 'Buzzing' : 'Not available'; setTimeout(() => (t.textContent = 'Test vibration'), 1200); return; } if (a === 'centre') { input.centre(); store(); t.textContent = 'Set'; return; }
+  if (t.dataset.tab) { tab = t.dataset.tab; $('#card').scrollTop = 0; return settings(); } if (t.dataset.lab) return loadLab(t.dataset.lab); if (a === 'buzztest') { t.textContent = haptics.test() ? 'Buzzing' : 'Not available'; setTimeout(() => (t.textContent = 'Test vibration'), 1200); return; } if (a === 'centre') { input.centre(); store(); t.textContent = 'Set'; return; }
   if (t.dataset.set) { save[t.dataset.set] = JSON.parse(t.dataset.v); store(); scale = 1; audio.levels(); if (race) { race.car.assist = save.assist / 10; if (race.ghost) race.ghost.root.visible = save.ghost; } resize(); settings(); }
   else if (a === 'close') shut(); else if (a === 'restart') { closeSheet(); restart(); } else if (a === 'settings') settings(); else if (a === 'quit') { closeSheet(); toMap(); } else if (a === 'car') { closeSheet(); garage(); }
 });
@@ -122,20 +132,25 @@ document.addEventListener('visibilitychange', () => window.dustlinePause(documen
 // ---- Race
 function dropRace() { if (race) { race.world.dispose(); race = null; } }
 function load() { B.classList.add('wait'); audio.wantMusic = false; setTimeout(() => { start(Math.max(0, sel)); B.classList.remove('wait'); }, 80); }
-function start(i) {
-  dropRace(); const track = tracks[i].prepare(), stage = STAGES[i], world = new World(track), car = new Vehicle(CARS[save.car], (x, z) => track.ground(x, z), save.setup[save.car]); car.assist = save.assist / 10;
+// Developer courses run freely: no countdown, finish, records or automatic resets.
+function loadLab(id) { closeSheet(); resume = null; B.classList.add('wait'); audio.wantMusic = false; setTimeout(() => { start(-1, new Track(labStage(id, save.labSurface))); B.classList.remove('wait'); }, 80); }
+function start(i, lab = null) {
+  dropRace(); const track = (lab || tracks[i]).prepare(), stage = track.stage, world = new World(track), how = preset(save.handling), P = PRESETS[how].physics, car = new P.Vehicle(P.CARS[save.car], (x, z) => track.ground(x, z), save.setup[save.car]); car.assist = save.assist / 10;
   const model = buildCar(save.car, save.paint[save.car]); world.scene.add(model.root);
-  race = { i, stage, track, world, car, model, fx: new Fx(world.scene, stage.colors.dust, stage.colors.ink), cp: new THREE.Vector3(), look: new THREE.Vector3(), auto: Q.has('auto') };
-  const b = save.best[stage.id]; if (b && b.g) { race.ghost = buildCar(b.car, 0, true); race.ghost.root.visible = save.ghost; world.scene.add(race.ghost.root); }
+  race = { i, lab: !!lab, preset: how, P, stage, track, world, car, model, fx: new Fx(world.scene, stage.colors.dust, stage.colors.ink), cp: new THREE.Vector3(), look: new THREE.Vector3(), auto: Q.has('auto') };
+  const b = records().best[stage.id]; if (b && b.g) { race.ghost = buildCar(b.car, 0, true); race.ghost.root.visible = save.ghost; world.scene.add(race.ghost.root); }
   go('race'); restart(); resize(); gl.compile(world.scene, cam);
 }
 function restart() {
   const r = race, p = r.track.pose(r.track.start); r.track.hint = Math.round(r.track.start / DS); r.car.reset(p.x, p.z, p.a);
   Object.assign(r, { state: 'count', cd: 3.2, last: 9, t: 0, rec: [], recT: 0, splits: [], next: 0, off: 0, dir: p.a, msgT: 0, s: r.track.start, lastNote: null, shake: 0, drift: new DriftScore(), driftT: 0, shown: -1, hit: 0 }); r.drift.far = r.s; $('#drift').className = $('#points').className = ''; r.fx.clear(); r.snap = true; r.cp.set(0, -999, 0);
+  r.a = r.b = r.view = null; r.telePrev = null; pace = new tele.Pace(); // forget the loading pause
+ 
+  if (r.lab) { r.state = 'run'; $('#count').textContent = ''; if (save.tilt) input.centre(); }
   $('#delta').className = ''; $('#msg').textContent = ''; input.release();
 }
 function recover() {
-  const r = race; if (!r || r.state !== 'run' || r.cool > 0) return; const q = r.track.nearest(r.car.x, r.car.z, Math.round(r.s / DS), 45), p = r.track.pose(Math.max(r.track.start, q.s - 2));
+  const r = race; if (r && r.lab) return restart(); if (!r || r.state !== 'run' || r.cool > 0) return; const q = r.track.nearest(r.car.x, r.car.z, Math.round(r.s / DS), 45), p = r.track.pose(Math.max(r.track.start, q.s - 2));
   r.car.launch(p.x, p.z, p.a, 9); r.snap = true; r.track.hint = Math.round(Math.max(r.track.start, q.s - 2) / DS); r.dir = p.a; r.off = r.stuck = r.wrong = 0; r.cool = 1.5; award(r.drift.crash('Reset')); r.cp.y = -999; r.fx.last = [null, null, null, null]; say('Go', 0.6);
 }
 $('#reset').addEventListener('click', recover);
@@ -144,7 +159,7 @@ function say(t, d) { $('#msg').textContent = t; race.msgT = d; }
 function award(e) {
   const r = race, el = $('#drift'); if (!e || !save.points) return;
   if (e.type === 'bank') { el.className = 'show bank'; el.innerHTML = `<b>+${num(e.points)}</b><span>${e.links ? (e.links > 1 ? `${e.links} links` : 'Linked') + ', ' : ''}${e.streak > 1 ? `streak x${e.streak}` : 'clean slide'}</span>`;
-    const id = r.stage.id, now = stampsFor(id, r.drift.total), had = Math.max(stampsFor(id, r.drift.total - e.points), stampsFor(id, save.drift[id] || 0)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
+    const id = r.stage.id, now = stampsFor(id, r.drift.total), had = Math.max(stampsFor(id, r.drift.total - e.points), stampsFor(id, records().drift[id] || 0)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
   else { el.className = 'show lost'; el.innerHTML = `<b>${e.why}</b><span>Streak lost</span>`; r.driftT = 1.1; }
 }
 function drawDrift(dt) {
@@ -154,9 +169,9 @@ function drawDrift(dt) {
   else if (r.driftT > 0) r.driftT -= dt; else el.className = '';
 }
 function finish() {
-  const r = race, id = r.stage.id, old = save.best[id], better = !old || r.t < old.t; r.state = 'done'; award(r.drift.bank());
-  const pts = r.drift.total, was = save.drift[id] || 0; if (save.points && pts > was) { save.drift[id] = pts; store(); }
-  if (better) { save.best[id] = { t: +r.t.toFixed(3), car: save.car, splits: r.splits, g: r.rec }; store(); }
+  const r = race, id = r.stage.id, old = records().best[id], better = !old || r.t < old.t; r.state = 'done'; award(r.drift.bank());
+  const pts = r.drift.total, was = records().drift[id] || 0; if (save.points && pts > was) { records().drift[id] = pts; store(); }
+  if (better) { records().best[id] = { t: +r.t.toFixed(3), car: save.car, tune: r.car.tune, preset: r.preset, splits: r.splits, g: r.rec }; store(); }
   setTimeout(() => { if (race !== r || r.state !== 'done') return; audio.drive(null);
     openSheet('result', `<p>${r.stage.name} in the ${GARAGE[save.car].name}, ${r.car.bhp} bhp</p><div class="big">${fmt(r.t, 2)}</div><p>${!old ? 'First time recorded. Your ghost is waiting.' : better ? `New best, ${(old.t - r.t).toFixed(2)} s quicker.` : `${(r.t - old.t).toFixed(2)} s off your best.`}</p>${save.points ? `<p class="drifted"><strong>${num(pts)} drift points.</strong> ${pts > was ? (was ? `New best, up ${num(pts - was)}.` : 'Your first score here.') : pts ? `Your best is ${num(was)}.` : 'Hold a slide to score.'}${r.drift.longest > 0.5 ? ` Longest slide ${r.drift.longest.toFixed(1)} s${r.drift.best > 1 ? `, best streak x${r.drift.best}` : ''}.` : ''}</p>` : ''}<div class="both">${stampsHTML(id, r.t)}${driftHTML(id, pts)}</div><div class="row"><button class="go" data-act="restart">Run it again</button><button class="plain" data-act="car">Change car</button><button class="plain" data-act="quit">Back to map</button></div>`);
     if (better) { if (r.ghost) { r.world.scene.remove(r.ghost.root); free(r.ghost.root); } r.ghost = buildCar(save.car, 0, true); r.ghost.root.visible = save.ghost; r.world.scene.add(r.ghost.root); } }, 1300);
@@ -168,19 +183,20 @@ function noteSVG(n) { const a = (ARC[n.grade] * Math.PI) / 180, R = 15, pts = []
   return `<svg viewBox="${cx - 28} ${cy - 28} 56 56"><g transform="${n.dir < 0 ? `translate(${2 * cx} 0) scale(-1 1)` : ''}" fill="none" stroke-linejoin="round" stroke-linecap="round"><polyline points="${m}" stroke="#23204a" stroke-width="13"/><polygon points="${head}" fill="#23204a" stroke="#23204a" stroke-width="7"/><polyline points="${m}" stroke="${n.grade < 3 ? '#ffc52e' : '#fff'}" stroke-width="7"/><polygon points="${head}" fill="${n.grade < 3 ? '#ffc52e' : '#fff'}"/></g></svg>`; }
 
 function simulate(dt) {
-  const r = race, c = r.car, T = r.track; let inp = r.auto ? autopilot(T, c, 0.98) : input.read(dt);
+  const r = race, c = r.car, T = r.track; let inp = r.auto ? autopilot(T, c, 0.98, r.P) : input.read(dt);
   if (r.state === 'count') { r.cd -= dt; const n = Math.ceil(r.cd - 0.2); if (n !== r.last) { r.last = n; $('#count').textContent = n > 0 ? n : 'Go'; audio.count(n <= 0); if (n === 1 && save.tilt && !r.centred) { input.centre(); store(); r.centred = true; } } inp = { steer: inp.steer, gas: 0, brake: 0, hand: 1 }; c.rpm += (input.read(0).gas * 5200 - c.rpm) * 0.05; if (n <= 0) { r.state = 'run'; r.msgT = 0.8; } }
   else if (r.state === 'done') inp = { steer: 0, gas: 0, brake: 0.55 * (c.vf > 1.5), hand: c.vf <= 1.5 ? 1 : 0 };
   c.update(inp, dt); r.inp = inp; const fh = T.fence(c, T.hint); if (fh > 1) { r.shake = Math.max(r.shake, Math.min(1, fh / 12)); if (fh > 2.5) r.hit = Math.max(r.hit, fh); if (fh > 2.5 && !(r.knock > 0)) { audio.thud(fh); r.knock = 0.3; haptics.hit(fh); } } r.knock = (r.knock || 0) - dt;
   for (const [x, z, rad] of r.world.near(c.x, c.z)) { const h = c.collide(x, z, rad); if (h > 1) { r.hit = Math.max(r.hit, h); audio.thud(h); r.shake = Math.min(1, h / 12); if (h > 2) haptics.hit(h); } }
   if (r.state !== 'count') haptics.update(c, dt); if (c.landed > 0.2) { haptics.hit(c.landed * 8); r.shake = Math.max(r.shake, c.landed * 0.6); audio.thud(c.landed * 5); }
   const q = T.nearest(c.x, c.z, T.hint); r.s = q.s;
-  if (r.state === 'run') {
+  if (r.lab) r.t += dt;
+  else if (r.state === 'run') {
     r.t += dt; r.recT -= dt; if (r.recT <= 0) { r.recT += 0.1; r.rec.push(+c.x.toFixed(2), +(c.y - c.spec.cg).toFixed(2), +c.z.toFixed(2), +c.yaw.toFixed(3)); }
-    const b = save.best[r.stage.id], len = T.finish - T.start;
+    const b = records().best[r.stage.id], len = T.finish - T.start;
     if (r.next < 3 && q.s > T.start + (len * (r.next + 1)) / 4) { r.splits.push(+r.t.toFixed(2)); const o = b && b.splits[r.next]; r.next++; if (o) { const d = r.t - o, e = $('#delta'); e.textContent = `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}`; e.style.cssText = d < 0 ? 'background:#ffc52e;color:#23204a' : 'background:#e2452b;color:#fff'; e.className = 'show'; setTimeout(() => (e.className = ''), 3000); } }
     r.off = q.d > T.w + (r.stage.tight ? 9 : r.stage.id === 'noida' ? 45 : 26) || c.y < q.h - 14 || (c.speed < 1 && q.d > T.w + 3) ? r.off + dt : 0; 
-    award(r.hit > 2.5 ? r.drift.crash('Crashed') : r.drift.update(dt, { slip: c.speed > 4 ? Math.atan2(c.vl, c.vf) : 0, speed: c.speed, loose: SURFACES[c.wheels[2].surface].loose, onRoad: q.d < T.w + 3, s: q.s })); r.hit = 0;
+    award(r.hit > 2.5 ? r.drift.crash('Crashed') : r.drift.update(dt, { slip: c.speed > 4 ? Math.atan2(c.vl, c.vf) : 0, speed: c.speed, loose: r.P.SURFACES[c.wheels[2].surface].loose, onRoad: q.d < T.w + 3, s: q.s })); r.hit = 0;
     r.cool = (r.cool || 0) - dt;
     // Stuck: pressing a pedal and going nowhere, once the start is well behind.
     r.stuck = c.speed < 2.5 && inp.gas + inp.brake > 0.3 && q.s > T.start + 15 ? (r.stuck || 0) + dt : 0;
@@ -190,14 +206,19 @@ function simulate(dt) {
     if (q.s >= T.finish) finish();
   }
   if (r.msgT > 0 && (r.msgT -= dt) <= 0) { $('#msg').textContent = ''; $('#count').textContent = ''; }
+  if (save.tele) { r.tele = tele.read(c, r.telePrev, dt); r.telePrev = { vx: c.vx, vz: c.vz }; }
+  // Keep the last two states for drawing. After a reset there is nothing to blend from.
+  const old = r.a; r.a = r.b; r.b = snapshot(c, old || undefined); if (!r.a || r.snap) r.a = snapshot(c);
 }
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-function present(dt, now) {
-  const r = race, c = r.car; poseCar(r.model, c, r.snap ? 0 : dt); r.snap = false; r.fx.update(c, dt, SURFACES);
+function present(dt, now, part = 1) {
+  const r = race, hint = r.track.hint; if (!r.b) { r.b = snapshot(r.car); r.a = snapshot(r.car); }
+  const c = (r.view = blend(r.a, r.b, part, r.view || undefined)); poseCar(r.model, c, r.snap ? 0 : dt); r.snap = false; r.fx.update(c, dt, r.P.SURFACES);
   // Camera hangs off the direction of travel, so the car rotates inside the frame when it slides.
   const mv = c.speed > 4 && c.vf > 0 ? c.yaw + c.driftAngle * 0.72 : c.yaw; r.dir += angle(mv - r.dir) * (1 - Math.exp(-dt * 3.6));
   const hi = save.view, v = Math.min(1, c.speed / 36), D = hi ? 12 + v * 4.5 : 8.6 + v * 3, H = hi ? 6.6 + v * 1.6 : 3.5 + v * 0.9, sx = Math.sin(r.dir), cz = Math.cos(r.dir), g = c.y;
-  const tx = c.x - sx * D, tz = c.z - cz * D, ty = Math.max(g + H, r.track.ground(tx, tz).h + (hi ? 2.4 : 1.7)); r.track.hint = r.track.nearest(c.x, c.z, Math.round(r.s / DS)).i;
+  const tx = c.x - sx * D, tz = c.z - cz * D, ty = Math.max(g + H, r.track.ground(tx, tz).h + (hi ? 2.4 : 1.7)); r.track.hint = hint; // drawing must leave the physics untouched
+ 
   if (r.cp.y < -900) r.cp.set(tx, ty, tz); else { r.cp.x = tx; r.cp.z = tz; r.cp.y += (ty - r.cp.y) * (1 - Math.exp(-dt * 5)); }
   r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(r.cp.x + Math.sin(now * 61) * k, r.cp.y + Math.sin(now * 77) * k, r.cp.z);
   const ah = hi ? 1.6 + v * 3.6 : 7 + v * 6; const sl = r.track.y[Math.min(r.track.n - 1, Math.round((r.s + ah + 8) / DS))] - r.track.pose(r.s).y; r.slope = (r.slope || 0) + (sl * 0.6 - (r.slope || 0)) * (1 - Math.exp(-dt * 3)); cam.lookAt(c.x + sx * ah, g + (hi ? 0.5 : 0.9 + r.slope), c.z + cz * ah); input.draw(r.inp ? r.inp.steer : 0);
@@ -206,26 +227,27 @@ function present(dt, now) {
   r.tip = (r.tip || 0) + ((calmView ? 0 : Math.max(-0.035, Math.min(0.035, c.yawRate * c.speed * 0.0022))) - (r.tip || 0)) * (1 - Math.exp(-dt * 4)); cam.rotateZ(r.tip);
   ink.uHead.value.set(c.x, c.y, c.z); ink.uHeadDir.value.set(Math.sin(c.yaw), Math.cos(c.yaw)); ink.uLamp.value = 1;
   r.world.update(now, cam, new THREE.Vector3(c.x + sx * 9, g, c.z + cz * 9));
-  const b = save.best[r.stage.id]; if (r.ghost && b && b.g) { const f = Math.min(b.g.length / 4 - 1.001, r.t * 10), i = Math.max(0, f | 0), u = f - i, G = b.g, o = i * 4; if (o + 7 < G.length) { r.ghost.root.position.set(G[o] + (G[o + 4] - G[o]) * u, G[o + 1] + (G[o + 5] - G[o + 1]) * u, G[o + 2] + (G[o + 6] - G[o + 2]) * u); r.ghost.root.rotation.y = G[o + 3] + (G[o + 7] - G[o + 3]) * u; const run = Math.hypot(G[o + 4] - G[o], G[o + 6] - G[o + 2]); if (run > 0.3) r.ghost.chassis.rotation.x += (-Math.atan2(G[o + 5] - G[o + 1], run) - r.ghost.chassis.rotation.x) * 0.15; } }
-  audio.drive(sheet ? null : c, c.wheels[2].surface);
+  const b = records().best[r.stage.id]; if (r.ghost && b && b.g) { const f = Math.min(b.g.length / 4 - 1.001, (r.t - (1 - part) * H) * 10), i = Math.max(0, f | 0), u = f - i, G = b.g, o = i * 4; if (o + 7 < G.length) { r.ghost.root.position.set(G[o] + (G[o + 4] - G[o]) * u, G[o + 1] + (G[o + 5] - G[o + 1]) * u, G[o + 2] + (G[o + 6] - G[o + 2]) * u); r.ghost.root.rotation.y = G[o + 3] + (G[o + 7] - G[o + 3]) * u; const run = Math.hypot(G[o + 4] - G[o], G[o + 6] - G[o + 2]); if (run > 0.3) r.ghost.chassis.rotation.x += (-Math.atan2(G[o + 5] - G[o + 1], run) - r.ghost.chassis.rotation.x) * 0.15; } }
+  audio.drive(sheet ? null : r.car);
+  if (save.tele && r.tele) { $('#tele').hidden = false; if (now - (r.teleAt || 0) > 0.1) { r.teleAt = now; tele.draw($('#tele'), r.tele, pace.stats, `${PRESETS[r.preset].name}, ${GARAGE[save.car].short}, ${r.car.bhp} bhp`); } } else $('#tele').hidden = true;
   drawDrift(dt); $('#time').textContent = fmt(r.t); $('#speed b').textContent = Math.round(c.speed * 3.6);
-  const n = r.track.nextNote(r.s), away = n ? n.s - r.s : 999, el = $('#note'), vis = n && away < 130 && r.state !== 'done'; el.classList.toggle('show', !!vis);
+  const n = r.track.nextNote(r.s), away = n ? n.s - r.s : 999, el = $('#note'), vis = n && away < 130 && r.state !== 'done' && !r.stage.lab; el.classList.toggle('show', !!vis);
   if (vis) { if (r.lastNote !== n) { r.lastNote = n; el.innerHTML = noteSVG(n) + `<div>${GN[n.grade]} ${n.dir > 0 ? 'right' : 'left'}<small></small></div>`; } el.querySelector('small').textContent = away > 6 ? `${Math.round(away / 10) * 10 || 10} m` : 'Now'; }
 }
 const calmView = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let prev = performance.now(), acc = 0; const H = 1 / 60;
+let prev = performance.now(), acc = 0; const H = 1 / 60; let pace = new tele.Pace(); let lastX = 0, lastZ = 0;
 function frame(ms) {
   if (sheet === 'settings' && tab === 'steer') { const m = $('#meter'); if (m) m.style.transform = `translateX(${(input.read(1 / 60).steer * 50).toFixed(1)}%)`; }
   requestAnimationFrame(frame); const raw = ms - prev, dt = Math.min(0.1, raw / 1000); prev = ms;
   if (screen === 'race' && race && !B.classList.contains('wait')) {
-    if (!sheet || sheet === 'result') { acc += dt; let n = 0; while (acc >= H && n++ < 6) { simulate(H); acc -= H; } if (n >= 6) acc = 0; adapt(raw); present(dt, ms / 1000); gl.render(race.world.scene, cam); }
+    if (!sheet || sheet === 'result') { acc += dt; let n = 0; while (acc >= H && n++ < 6) { simulate(H); acc -= H; } if (n >= 6) acc = 0; adapt(raw); present(dt, ms / 1000, sheet === 'result' ? 1 : Math.min(1, acc / H)); if (save.tele) { pace.add(raw, race.car.speed < 1 || Math.hypot(race.view.x - lastX, race.view.z - lastZ) > 1e-4); lastX = race.view.x; lastZ = race.view.z; } gl.render(race.world.scene, cam); }
   } else if (screen === 'garage' && show) {
     if (show.drag === null) show.spin += dt * 0.35; show.car.root.rotation.y = show.spin; ink.uInk.value.set(0x23204a); ink.uTint.value.set(0xffffff); ink.uNight.value = 0;
     if (cam.fov !== 46) { cam.fov = 46; cam.updateProjectionMatrix(); } cam.position.set(1.55, 2.5, 8.6); cam.lookAt(1.55, 0.42, 0); gl.render(show.sc, cam);
   }
 }
 addEventListener('resize', resize);
-window.__d = { audio, recover, input, cam, get scale() { return scale; }, get ema() { return ema; }, get race() { return race; }, save, step(sec) { for (let i = 0; i < sec * 60; i++) { simulate(H); if (i % 2 === 0) present(H * 2, i / 60); } gl.render(race.world.scene, cam); }, gl };
+window.__d = { loadLab, present, audio, recover, input, cam, get scale() { return scale; }, get ema() { return ema; }, get race() { return race; }, save, step(sec) { for (let i = 0; i < sec * 60; i++) { simulate(H); if (i % 2 === 0) present(H * 2, i / 60); } gl.render(race.world.scene, cam); }, gl };
 document.fonts.load('900 40px "Big Shoulders Display"').finally(() => {
   resize(); B.classList.add('unfold'); setTimeout(() => B.classList.remove('unfold'), 1200); audio.wantMusic = true;
   if (Q.has('stage')) { sel = +Q.get('stage'); if (Q.has('car')) save.car = +Q.get('car'); start(sel); }

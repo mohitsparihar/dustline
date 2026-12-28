@@ -10,7 +10,7 @@ const bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 // A stage built from a real road line and real terrain heights. +Z is north, -X is east.
 export class Track {
   constructor(stage) {
-    this.stage = stage; const r = (this.route = ROUTES[stage.route]);
+    this.stage = stage; const r = (this.route = stage.routeData || ROUTES[stage.route]);
     this.w = stage.width / 2; this.blend0 = stage.blend0 ?? 1.5; this.blend = stage.blend ?? 11.5;
     const n = (this.n = r.x.length); this.length = n * DS;
     this.x = Float64Array.from(r.x, (v) => v / 100); this.z = Float64Array.from(r.z, (v) => v / 100);
@@ -20,6 +20,7 @@ export class Track {
     this.a = Float64Array.from(blur(a, 1));
     this.k = blur(a.map((h, i) => (a[Math.min(n - 1, i + 1)] - a[Math.max(0, i - 1)]) / (2 * DS)), 2);
     this.patch = new Uint8Array(n); if (stage.patch) for (let i = 40; i < n; i++) this.patch[i] = noise(i * stage.patch.freq, 4.7) > stage.patch.over ? 1 : 0;
+    this.mix = stage.mix ? Array.from({ length: n }, (_, i) => stage.mix(i)) : null;
     this.start = LEAD - 6; this.finish = this.length - OUT; this.hint = 0;
     this.findNotes(); this.ready = false;
   }
@@ -36,7 +37,7 @@ export class Track {
   }
   // Heavy terrain work happens only when a stage is opened.
   prepare() {
-    if (this.ready) return this; const d = this.route.dem, raw = new Int16Array(bytes(d.d).buffer), D = (this.D = new Float32Array(raw.length));
+    if (this.ready) return this; const d = this.route.dem, raw = d.d ? new Int16Array(bytes(d.d).buffer) : new Int16Array(d.nx * d.nz), D = (this.D = new Float32Array(raw.length));
     let v = 0; for (let i = 0; i < raw.length; i++) { v = i % d.nx ? (v + raw[i]) | 0 : raw[i]; D[i] = v / 4; }
     const C = (this.cell = 6), pad = 150; this.minX = Math.min(...this.x) - pad; this.minZ = Math.min(...this.z) - pad;
     this.nx = Math.ceil((Math.max(...this.x) + pad - this.minX) / C) + 1; this.nz = Math.ceil((Math.max(...this.z) + pad - this.minZ) / C) + 1;
@@ -67,7 +68,7 @@ export class Track {
   ground(x, z) {
     let q = this.nearest(x, z, this.hint); if (q.d > this.w + 25) q = this.nearest(x, z, this.hint, 45); this.hint = q.i;
     const off = Math.abs(q.left) > q.d + 2 ? q.d : Math.abs(q.left), t = this.landT(off), st = this.stage;
-    return { h: t > 0 ? q.h * (1 - t) + this.farHeight(x, z) * t : q.h, surface: off < this.w + 0.3 ? (this.patch[q.i] ? st.patch.surface : st.surface) : st.off, q };
+    return { h: t > 0 ? q.h * (1 - t) + this.farHeight(x, z) * t : q.h, surface: off < this.w + 0.3 ? (this.mix ? this.mix[q.i] : this.patch[q.i] ? st.patch.surface : st.surface) : st.off, q };
   }
   // Keeps a car inside the parapet. Returns impact speed.
   fence(car, hint) {
@@ -83,11 +84,12 @@ export class Track {
 function grid(F, nx, nz, u, v) { u = Math.min(nx - 1.001, Math.max(0, u)); v = Math.min(nz - 1.001, Math.max(0, v)); const i = u | 0, j = v | 0, f = u - i, g = v - j, q = j * nx + i; return (F[q] * (1 - f) + F[q + 1] * f) * (1 - g) + (F[q + nx] * (1 - f) + F[q + nx + 1] * f) * g; }
 
 // Simple driver used by tests and target times.
-export function autopilot(track, car, skill = 0.85) {
+// M is the physics the car runs on, so the driver knows how much grip it really has.
+export function autopilot(track, car, skill = 0.85, M = { SURFACES, GRIP }) {
   const q = track.nearest(car.x, car.z, track.hint), v = Math.max(3, car.speed), look = track.pose(q.s + 3.5 + v * 0.42), want = Math.atan2(look.x - car.x, look.z - car.z);
   let err = want - car.yaw; err = Math.atan2(Math.sin(err), Math.cos(err)); const st = track.stage, g = Math.min(...car.spec.grip);
   let lim = 60;
-  for (let d = 0; d < 240; d += 4) { const i = Math.min(track.n - 1, Math.round((q.s + d) / DS)), mu = SURFACES[track.patch[i] ? st.patch.surface : st.surface].mu * GRIP * 0.92 * skill * g, k = Math.abs(track.k[i]); lim = Math.min(lim, Math.sqrt((mu * 9.81) / Math.max(k, 1e-4) + 2 * mu * 0.6 * 9.81 * d)); }
+  for (let d = 0; d < 240; d += 4) { const i = Math.min(track.n - 1, Math.round((q.s + d) / DS)), mu = M.SURFACES[track.mix ? track.mix[i] : track.patch[i] ? st.patch.surface : st.surface].mu * M.GRIP * 0.92 * skill * g, k = Math.abs(track.k[i]); lim = Math.min(lim, Math.sqrt((mu * 9.81) / Math.max(k, 1e-4) + 2 * mu * 0.6 * 9.81 * d)); }
   const dv = lim - car.speed;
   return { steer: Math.max(-1, Math.min(1, -(err * 2.6 - car.yawRate * 0.12))), gas: dv > 0 ? Math.min(1, dv * 0.5) * (Math.abs(car.driftAngle) > 0.16 ? 0.25 : 1) : 0, brake: dv < -1 ? Math.min(1, -dv * 0.25) : 0, hand: 0 };
 }

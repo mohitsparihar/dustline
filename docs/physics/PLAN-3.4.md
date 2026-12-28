@@ -31,6 +31,11 @@ One physics core with four sets of numbers, chosen in Settings.
 
 Steps 1 to 3 do not change the handling. You get the first test APK after step 3, and a new one after each of steps 5, 7 and 9.
 
+## Progress
+- **Steps 1 to 3: done in 3.4-dev1, waiting for a phone test.** Handling is unchanged. Tests compare Legacy with the whole 3.3 baseline.
+- **Playground:** Settings > Picture and sound > Developer tools, then the Developer tab.
+- **To check on a phone:** the frame rate and "frames with no movement" in the telemetry panel.
+
 ## Targets for Rally
 Starting values, to be adjusted by playtesting.
 

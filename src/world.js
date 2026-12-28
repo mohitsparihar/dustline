@@ -33,6 +33,7 @@ export class World {
   landY(x, z, q) { const T = this.track, t = T.landT(q.d); return q.h * (1 - t) + T.farHeight(x, z) * t - 0.4 * (1 - smooth(T.w + T.blend0 - 0.5, T.w + T.blend0 + 2.5, q.d)); }
   tone(h, slope, n, x, z) {
     switch (this.stage.ground) {
+      case 'lab': return (Math.floor(x / 20) + Math.floor(z / 20)) & 1;
       case 'green': return slope > 0.95 ? 3 : n > 0.62 ? 2 : n > 0.36 ? 0 : 1;
       case 'rock': return slope > 0.8 ? (n > 0.5 ? 3 : 1) : n > 0.62 ? 2 : n > 0.36 ? 0 : 1;
       case 'patchy': return slope > 0.85 ? 3 : n > 0.52 ? 1 : n > 0.34 ? 0 : 2;
@@ -83,9 +84,9 @@ export class World {
     const sh = tar ? (s0 === 'track' ? c.lands[0] : c.lands[3]) : c.edge, cl = tar ? [sh, c.road, c.edge, c.road, c.edge, c.road, sh] : [c.edge, c.road, c.rut, c.road, c.rut, c.road, c.edge];
     for (let s = 0; s < T.n - 1; s += 60) {
       const g = new Geo(), e = Math.min(T.n - 1, s + 60);
-      for (let i = s; i < e; i += 2) {
-        const j = Math.min(e, i + 2), wob = (q, x) => (!tar && Math.abs(x) < w - 0.1 ? x + (noise(q * 0.12, x) - 0.5) * 0.7 : x), pt = T.patch[i];
-        for (let k = 0; k < 7; k++) { const y0 = k === 0 ? -0.5 : 0, y1 = k === 6 ? -0.5 : 0; let col = cl[k]; if (pt && k > 0 && k < 6) col = (k & 1) === 0 && !tar ? new THREE.Color(c.patch).multiplyScalar(0.9) : c.patch;
+      const inc = st.fine ? 1 : 2; for (let i = s; i < e; i += inc) {
+        const j = Math.min(e, i + inc), wob = (q, x) => (!tar && Math.abs(x) < w - 0.1 ? x + (noise(q * 0.12, x) - 0.5) * 0.7 : x), pt = T.patch[i];
+        for (let k = 0; k < 7; k++) { const y0 = k === 0 ? -0.5 : 0, y1 = k === 6 ? -0.5 : 0; let col = cl[k]; if (T.mix && k > 0 && k < 6) col = st.mixColor(T.mix[i]); else if (pt && k > 0 && k < 6) col = (k & 1) === 0 && !tar ? new THREE.Color(c.patch).multiplyScalar(0.9) : c.patch;
           g.quad(this.at(i, wob(i, xs[k]), y0), this.at(j, wob(j, xs[k]), y0), this.at(j, wob(j, xs[k + 1]), y1), this.at(i, wob(i, xs[k + 1]), y1), col); }
         if ((s0 === 'tarmac' || s0 === 'wet') && !pt && (i / 2) % 3 === 0) g.quad(this.at(i, -0.08, 0.02), this.at(j, -0.08, 0.02), this.at(j, 0.08, 0.02), this.at(i, 0.08, 0.02), 0xf4c93a);
         if (st.scenery === 'circuit' && Math.abs(T.k[i]) > 1 / 260) for (const sd of [1, -1]) g.quad(this.at(i, sd > 0 ? w : -w - 1.2, 0.03), this.at(j, sd > 0 ? w : -w - 1.2, 0.03), this.at(j, sd > 0 ? w + 1.2 : -w, 0.03), this.at(i, sd > 0 ? w + 1.2 : -w, 0.03), (i / 2) & 1 ? 0xf4f0e4 : 0xdc3b2c);
@@ -114,6 +115,7 @@ export class World {
     const p = new THREE.Mesh(new Geo().box(0.12, 2.6, 0.12, 1.3, 1, -0.08, 0x3a3850).box(0.12, 2.6, 0.12, -1.3, 1, -0.08, 0x3a3850).build(), this.mat); p.castShadow = true; g.add(b, p); g.position.set(X, Y - 0.2, Z); g.rotation.y = T.a[i] + Math.PI + side * 0.25; this.scene.add(g); this.solid(X, Z, 0.8);
   }
   common() {
+    if (this.stage.lab) return;
     const T = this.track, st = this.stage, R = this.R;
     // Parapet blocks in black and white
     const wl = []; for (const s of [0, 1]) for (let i = 2; i < T.n - 2; i += 2) if (T.wall[s][i]) { const [x, y, z] = this.at(i, (s ? -1 : 1) * (T.w + 1.15), -0.25); wl.push({ x, y, z, r: T.a[i], s: 1 }); }
@@ -240,6 +242,18 @@ export class World {
     const g = new Geo(); let y = 0; for (const [w, h, col] of [[5, 1, 0xb89a78], [4.2, 1.8, 0xc9ab86], [3.4, 1.4, 0xb89a78], [2.6, 1.3, 0xc9ab86], [1.8, 1.2, 0xb89a78], [1, 1, 0xc9ab86]]) { g.box(w, h, w, 0, y + h / 2, 0, col); y += h; } g.add(dome(0.7), 0xb89a78, M4(0, y, 0)); this.beside(g.build(), [[0.25, 1], [0.8, 1]], 16, 3.6);
     this.beside(this.bus(0x2b8c96, 0xf6f2e6), [[0.18, -1], [0.62, 1]], 3, 1.8); this.beside(this.rickshaw(0xf5c22e), [[0.1, 1], [0.5, -1], [0.75, 1]], 2.4, 1); this.beside(this.stall(0x2f9a5a), [[0.05, -1], [0.44, 1]], 4, 1.6, -Math.PI / 2); this.board('EAST COAST ROAD', 'Bay of Bengal, Tamil Nadu', 0.03, 1);
   }
+  // Developer courses: cones, distance boards and painted lines only.
+  lab() {
+    const T = this.track, id = this.stage.lab, cone1 = new Geo().add(cone(0.24, 0.75, 8), 0xf0642c, M4(0, 0.37, 0)).box(0.5, 0.06, 0.5, 0, 0.03, 0, 0x23222e).build(), l = [], put = (s, left, solid) => { const [x, y, z] = this.at(s / DS, left); l.push({ x, y, z, r: 0, s: 1 }); if (solid) this.solid(x, z, 0.2); };
+    if (id === 'skidpad') for (let k = 0; k < 36; k++) { const a = (k / 36) * Math.PI * 2; for (const r of [24, 36]) l.push({ x: T.x[0] - 30 + Math.cos(a) * r, y: 0, z: T.z[0] + Math.sin(a) * r, r: 0, s: 1 }); }
+    else for (let s = 0; s < T.length; s += 20) for (const d of [1, -1]) put(s, d * (T.w + 0.6), false);
+    if (id === 'slalom') for (let s = 90; s < 390; s += 18) put(s, 0, true);
+    this.scatter(cone1, l, true, 500);
+    if (id === 'straight') for (let m = 100; m <= 1000; m += 100) this.board(m + ' m', 'from the start', (T.start + m) / T.length, 1, '#23204a');
+    if (id === 'mixed') { let p = ''; T.mix.forEach((n, i) => { if (n !== p && i > 2 && i < T.n - 10) { this.board(n.toUpperCase(), 'surface', i / T.n, 1, '#23204a'); p = n; } }); }
+    if (id === 'jump') { this.board('SMALL JUMP', '0.8 m', 130 / T.length, 1, '#23204a'); this.board('LARGE JUMP', '1.6 m', 305 / T.length, 1, '#23204a'); }
+    if (id === 'hills') { this.board('20% UP', 'climb', 90 / T.length, 1, '#23204a'); this.board('20% DOWN', 'descent', 270 / T.length, 1, '#23204a'); }
+  }
   circuit() {
     const T = this.track, R = this.R, neem = new Geo().add(cyl(0.18, 0.3, 2.6, 5), 0x6b4a42, M4(0, 1.2, 0)).add(ico(1.9), 0x55883f, M4(0, 3.8, 0).scale(V(1.15, 0.8, 1.15))).add(ico(1.2), 0x6fa04a, M4(0.9, 4.6, 0.3)); this.scatter(neem.build(), this.block(this.spots(420, 26, 120), 0.45), true, 700);
     const tyre = new Geo(); for (let y = 0; y < 3; y++) for (let k = 0; k < 3; k++) tyre.add(cyl(0.36, 0.36, 0.3, 9), y === 1 ? 0xf4f0e4 : 0x23222e, M4(0, 0.15 + y * 0.31, -0.75 + k * 0.75)); const tl = []; for (const n of T.notes) if (n.grade < 5) for (let s = n.s + 8; s < n.end + 14; s += 2.4) { const [x, , z] = this.at(s / DS, n.dir * (T.w + 17)), q = T.nearest(x, z); if (q.d < T.w + 14) continue; tl.push({ x, y: this.landY(x, z, q), z, r: T.a[Math.min(T.n - 1, Math.round(s / DS))], s: 1 }); this.solid(x, z, 0.75); } this.scatter(tyre.build(), tl);
@@ -255,6 +269,7 @@ export class World {
   }
   billboard(a, b, bg, f) { const T = this.track, c = document.createElement('canvas'); c.width = 768; c.height = 256; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 768, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 130px "Big Shoulders Display", sans-serif'; x.fillText(a, 384, 142); x.font = '800 44px Overpass, sans-serif'; x.fillText(b, 384, 208); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; for (const sd of [1, -1]) { const [X, Y, Z] = this.at(f * T.n, sd * (T.w + 24)); if (T.nearest(X, Z).d < T.w + 20) continue; const m = new THREE.Mesh(new THREE.BoxGeometry(12, 4, 0.4), new THREE.MeshBasicMaterial({ map: t })); m.position.set(X, Y + 5, Z); m.rotation.y = T.a[Math.round(f * T.n)] + Math.PI + sd * 0.35; this.scene.add(m); this.solid(X, Z, 3); return; } }
   gates() {
+    if (this.stage.lab) return;
     const T = this.track;
     for (const [s, txt, col] of this.stage.scenery === 'circuit' ? [[T.finish, 'START / FINISH', '#e2502f']] : [[T.start + 4, 'START', '#e2502f'], [T.finish, 'FINISH', '#1f5f66']]) {
       const i = Math.round(s / DS), g = new Geo(), W = T.w + 1.6, h = T.w > 6 ? 6.6 : 5; for (const x of [W, -W]) g.box(0.5, h, 0.5, x, h / 2 - 0.2, 0, 0xf4efe0).box(0.54, 0.7, 0.54, x, 1.2, 0, col).box(0.54, 0.7, 0.54, x, 2.8, 0, col); for (let k = 0; k <= 26; k++) g.add(ico(0.2), k & 1 ? 0xf59a1f : 0xf5c22e, M4(-W + (2 * W * k) / 26, h - 0.95 - Math.abs(Math.sin((k * Math.PI) / 6.5)) * 0.4, 0.2));
