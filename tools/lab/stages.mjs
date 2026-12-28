@@ -1,0 +1,5 @@
+// Every car on every stage at every tuning level with the automatic driver. One stage per process: node tools/lab/stages.mjs <stage id>
+import { Track, autopilot } from '../../src/track.js'; import { STAGES } from '../../src/stages.js'; import { Vehicle, CARS } from '../../src/physics.js';
+const id = process.argv[2], T = new Track(STAGES.find((s) => s.id === id)).prepare(), out = {};
+for (const spec of CARS) out[spec.id] = [0, 1, 2].map((tune) => { const c = new Vehicle(spec, (x, z) => T.ground(x, z), tune), p = T.pose(T.start); c.reset(p.x, p.z, p.a); T.hint = Math.round(T.start / 2); let t = 0, off = 0, hit = 0, top = 0; while (t < 400) { c.update(autopilot(T, c), 1 / 60); hit = Math.max(hit, T.fence(c, T.hint)); t += 1 / 60; const q = T.nearest(c.x, c.z, T.hint); if (Math.abs(q.left) > T.w) off += 1 / 60; top = Math.max(top, c.speed); if (q.s > T.finish) return { sec: +t.toFixed(1), off: +off.toFixed(1), hit: +hit.toFixed(1), top: Math.round(top * 3.6) }; } return { sec: null }; });
+console.log(JSON.stringify({ [id]: out }));

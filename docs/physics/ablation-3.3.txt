@@ -1,0 +1,30 @@
+
+as shipped
+   | held slide s (gravel) 0.5 | spun of 5 0 | hands-off spin s 1 | recovers 5/5 | handbrake peak deg 27 | corner g tarmac 1.67 | corner g snow 1.07 | kept km/h sand 52 | RWD power slide 0.9 | AWD power slide 3.1 | FWD lift slide 0.5 | 0-100 tarmac/snow 8.7/8.8
+
+no yaw correction
+   | held slide s (gravel) 1.1 | spun of 5 0 | hands-off spin s 6 | recovers 0/5 | handbrake peak deg 39 | corner g tarmac 1.69 | corner g snow 1.07 | kept km/h sand 51 | RWD power slide -0.1 | AWD power slide 3.4 | FWD lift slide 0.7 | 0-100 tarmac/snow 8.7/8.8
+
+no slide target
+   | held slide s (gravel) 0.5 | spun of 5 0 | hands-off spin s 1 | recovers 5/5 | handbrake peak deg 27 | corner g tarmac 1.67 | corner g snow 1.09 | kept km/h sand 52 | RWD power slide 0.8 | AWD power slide 2.6 | FWD lift slide 0.4 | 0-100 tarmac/snow 8.7/8.8
+
+no speed carry
+   | held slide s (gravel) 0.5 | spun of 5 0 | hands-off spin s 1 | recovers 5/5 | handbrake peak deg 28 | corner g tarmac 1.68 | corner g snow 1.04 | kept km/h sand 47 | RWD power slide 0.1 | AWD power slide 3.1 | FWD lift slide 0.6 | 0-100 tarmac/snow 8.7/8.8
+
+no self-steer
+   | held slide s (gravel) 0.5 | spun of 5 0 | hands-off spin s 1 | recovers 5/5 | handbrake peak deg 26 | corner g tarmac 1.65 | corner g snow 1.04 | kept km/h sand 51 | RWD power slide 0.5 | AWD power slide 3.7 | FWD lift slide 0.2 | 0-100 tarmac/snow 8.7/8.8
+
+grip x1.0
+   | held slide s (gravel) 1.1 | spun of 5 0 | hands-off spin s 1.2 | recovers 5/5 | handbrake peak deg 22 | corner g tarmac 0.91 | corner g snow 0.57 | kept km/h sand 56 | RWD power slide 0.4 | AWD power slide 4.8 | FWD lift slide -0.1 | 0-100 tarmac/snow 8.6/11
+
+tyres only (grip kept)
+   | held slide s (gravel) 0.9 | spun of 5 0 | hands-off spin s 6 | recovers 0/5 | handbrake peak deg 38 | corner g tarmac 1.73 | corner g snow 0.85 | kept km/h sand 41 | RWD power slide 3.5 | AWD power slide 3 | FWD lift slide 0.8 | 0-100 tarmac/snow 8.7/8.8
+
+tyres only, grip x1.0
+   | held slide s (gravel) 1.4 | spun of 5 0 | hands-off spin s 6 | recovers 0/5 | handbrake peak deg 34 | corner g tarmac 1 | corner g snow 0.59 | kept km/h sand 50 | RWD power slide 31 | AWD power slide 5.2 | FWD lift slide -0.1 | 0-100 tarmac/snow 8.6/11
+
+Share of the turning effort that is artificial (flick, then hold the slide):
+  tarmac  titli 22% (+6 bhp carry)  nawab 27% (+13 bhp carry)  pahadi 20% (+14 bhp carry)  raftaar 19% (+8 bhp carry)  garuda 26% (+11 bhp carry)
+  gravel  titli 21% (+7 bhp carry)  nawab 27% (+18 bhp carry)  pahadi 17% (+16 bhp carry)  raftaar 18% (+9 bhp carry)  garuda 24% (+14 bhp carry)
+  sand    titli 19% (+8 bhp carry)  nawab 25% (+22 bhp carry)  pahadi 14% (+21 bhp carry)  raftaar 15% (+11 bhp carry)  garuda 23% (+17 bhp carry)
+  snow    titli 23% (+6 bhp carry)  nawab 33% (+15 bhp carry)  pahadi 18% (+15 bhp carry)  raftaar 21% (+6 bhp carry)  garuda 30% (+10 bhp carry)
