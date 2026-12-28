@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Vehicle, CARS, SURFACES } from '../src/physics.js';
+import { Vehicle, CARS, SURFACES } from '../src/legacy/physics33.js';
 import { Track, autopilot } from '../src/track.js';
 import { STAGES } from '../src/stages.js';
 

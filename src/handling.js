@@ -1,9 +1,12 @@
 // Handling presets. Each one names the physics it runs on, so results can never be mixed up.
+// pace: how much longer a stage takes than in 3.3, measured with the automatic driver; time stamps are scaled by it.
 import * as legacy from './legacy/physics33.js';
 import * as current from './physics.js';
 export const PRESETS = {
-  legacy: { name: 'Legacy 3.3', physics: legacy }, // frozen: never edit src/legacy
-  next: { name: '3.4 in progress', physics: current }, // becomes Arcade, Rally and Pro
+  legacy: { name: 'Legacy 3.3', physics: legacy, pace: 1, about: 'The handling from version 3.3, kept for comparison.' }, // frozen: never edit src/legacy
+  arcade: { name: 'Arcade', physics: current, how: current.HANDLING.arcade, pace: 1.12, about: 'High grip and strong help. Relaxed and forgiving.' },
+  rally: { name: 'Rally', physics: current, how: current.HANDLING.rally, pace: 1.23, about: 'The tyres do the work. Slides are yours to start, hold and end.' },
+  pro: { name: 'Pro', physics: current, how: current.HANDLING.pro, pace: 1.28, about: 'Real grip and almost no help.' },
 };
 export const DEFAULT = 'legacy';
 export const preset = (id) => (PRESETS[id] ? id : DEFAULT);

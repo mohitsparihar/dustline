@@ -1,5 +1,5 @@
 import { fbm, noise } from './noise.js';
-import { SURFACES, GRIP } from './physics.js';
+import { SURFACES, GRIP } from './legacy/physics33.js';
 import ROUTES from './routes.json' with { type: 'json' };
 export const DS = 2;
 const LEAD = 30, OUT = 70;
@@ -87,9 +87,9 @@ function grid(F, nx, nz, u, v) { u = Math.min(nx - 1.001, Math.max(0, u)); v = M
 // M is the physics the car runs on, so the driver knows how much grip it really has.
 export function autopilot(track, car, skill = 0.85, M = { SURFACES, GRIP }) {
   const q = track.nearest(car.x, car.z, track.hint), v = Math.max(3, car.speed), look = track.pose(q.s + 3.5 + v * 0.42), want = Math.atan2(look.x - car.x, look.z - car.z);
-  let err = want - car.yaw; err = Math.atan2(Math.sin(err), Math.cos(err)); const st = track.stage, g = Math.min(...car.spec.grip);
+  let err = want - car.yaw; err = Math.atan2(Math.sin(err), Math.cos(err)); const st = track.stage, g = car.gripOn ? 1 : Math.min(...car.spec.grip);
   let lim = 60;
-  for (let d = 0; d < 240; d += 4) { const i = Math.min(track.n - 1, Math.round((q.s + d) / DS)), mu = M.SURFACES[track.mix ? track.mix[i] : track.patch[i] ? st.patch.surface : st.surface].mu * M.GRIP * 0.92 * skill * g, k = Math.abs(track.k[i]); lim = Math.min(lim, Math.sqrt((mu * 9.81) / Math.max(k, 1e-4) + 2 * mu * 0.6 * 9.81 * d)); }
+  for (let d = 0; d < 240; d += 4) { const i = Math.min(track.n - 1, Math.round((q.s + d) / DS)), sur = track.mix ? track.mix[i] : track.patch[i] ? st.patch.surface : st.surface, mu = (car.gripOn ? car.gripOn(sur) : M.SURFACES[sur].mu * M.GRIP * g) * 0.92 * skill, k = Math.abs(track.k[i]); lim = Math.min(lim, Math.sqrt((mu * 9.81) / Math.max(k, 1e-4) + 2 * mu * 0.6 * 9.81 * d)); }
   const dv = lim - car.speed;
   return { steer: Math.max(-1, Math.min(1, -(err * 2.6 - car.yawRate * 0.12))), gas: dv > 0 ? Math.min(1, dv * 0.5) * (Math.abs(car.driftAngle) > 0.16 ? 0.25 : 1) : 0, brake: dv < -1 ? Math.min(1, -dv * 0.25) : 0, hand: 0 };
 }
