@@ -62,7 +62,7 @@ const nowPreset = () => (race ? race.preset : preset(save.handling)), stampTimes
 // ---- Map
 const stampsHTML = (id, t) => `<div class="stamps">${stampTimes(id).map((s, i) => `<div class="stamp ${t && t <= s ? 'got' : ''}">${SNAME[i]}<br>${fmt(s, 0)}</div>`).join('')}</div>`;
 let spots = [];
-const driftHTML = (id, p) => save.points ? `<div class="stamps tickets">${DRIFT_stampTimes(id).map((n, i) => `<div class="stamp ${p >= n ? 'got' : ''}">${DRIFT_NAMES[i]}<br>${num(n)}</div>`).join('')}</div>` : '';
+const driftHTML = (id, p) => save.points ? `<div class="stamps tickets">${DRIFT_STAMPS[id].map((n, i) => `<div class="stamp ${p >= n ? 'got' : ''}">${DRIFT_NAMES[i]}<br>${num(n)}</div>`).join('')}</div>` : '';
 function paint() {
   const pts = (spots = drawMap($('#paper'), tracks, sel));
   $('#pins').innerHTML = pts.map((p, i) => `<button class="pin" data-stage="${i}" aria-pressed="${sel === i}" data-side="${p.side}" style="left:${p.x}px;top:${p.y}px">${STAGES[i].name}<small>${records().best[STAGES[i].id] ? 'Best ' + fmt(records().best[STAGES[i].id].t) : STAGES[i].surfaceName}</small></button>`).join('');
