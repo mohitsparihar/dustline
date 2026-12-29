@@ -86,7 +86,7 @@ const nowPreset = () => (race ? race.preset : preset(save.handling)), stampTimes
 // ---- Map
 const stampsHTML = (id, t) => `<div class="stamps">${stampTimes(id).map((s, i) => `<div class="stamp ${t && t <= s ? 'got' : ''}">${SNAME[i]}<br>${fmt(s, 0)}</div>`).join('')}</div>`;
 let spots = [];
-const driftHTML = (id, p) => save.points ? `<div class="stamps tickets">${DRIFT_STAMPS[id].map((n, i) => `<div class="stamp ${p >= n ? 'got' : ''}">${DRIFT_NAMES[i]}<br>${num(n)}</div>`).join('')}</div>` : '';
+const driftHTML = (id, p) => save.points ? `<div class="stamps tickets">${DRIFT_STAMPS[id].map((n) => n * (PRESETS[nowPreset()].drift || 1)).map((n, i) => `<div class="stamp ${p >= n ? 'got' : ''}">${DRIFT_NAMES[i]}<br>${num(n)}</div>`).join('')}</div>` : '';
 const newHere = () => ![save, ...Object.values(save.books)].some((b) => Object.keys(b.best).length), START = 'mumbai';
 const levelHTML = (s) => `<em class="lv" data-l="${s.level}">${LEVELS[s.level]}</em>`;
 function paint() {
@@ -215,7 +215,7 @@ function say(t, d) { $('#msg').textContent = t; race.msgT = d; }
 function award(e) {
   const r = race, el = $('#drift'); if (!e || !save.points) return;
   if (e.type === 'bank') { el.className = 'show bank'; el.innerHTML = `<b>+${num(e.points)}</b><span>${e.links ? (e.links > 1 ? `${e.links} links` : 'Linked') + ', ' : ''}${e.streak > 1 ? `streak x${e.streak}` : 'clean slide'}</span>`;
-    const id = r.stage.id, now = stampsFor(id, r.drift.total), had = Math.max(stampsFor(id, r.drift.total - e.points), stampsFor(id, records().drift[id] || 0)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
+    const id = r.stage.id, k = PRESETS[r.preset].drift || 1, now = stampsFor(id, r.drift.total, k), had = Math.max(stampsFor(id, r.drift.total - e.points, k), stampsFor(id, records().drift[id] || 0, k)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
   else { el.className = 'show lost'; el.innerHTML = `<b>${e.why}</b><span>Streak lost</span>`; r.driftT = 1.1; }
 }
 function drawDrift(dt) {

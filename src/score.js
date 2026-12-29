@@ -6,7 +6,7 @@ export const MAX_STREAK = 6;
 export const DRIFT_NAMES = ['Loose', 'Sideways', 'Wild'];
 export const DRIFT_STAMPS = { munnar: [3000, 9000, 20000], khardung: [3000, 8500, 18000], noida: [4000, 12000, 28000], zuluk: [3500, 11000, 24000], sam: [250, 1000, 3000],
   gata: [1200, 3000, 6000], zojila: [2000, 7000, 19000], sela: [2500, 7000, 16000], sohra: [3500, 10000, 19000], amboli: [4000, 14000, 30000], ecr: [200, 800, 2000] };
-export const stampsFor = (id, points) => DRIFT_STAMPS[id].filter((n) => points >= n).length;
+export const stampsFor = (id, points, times = 1) => DRIFT_STAMPS[id].filter((n) => points >= n * times).length;
 
 export class DriftScore {
   constructor() { this.total = 0; this.streak = 1; this.best = 1; this.longest = 0; this.clear(); this.far = 0; }
