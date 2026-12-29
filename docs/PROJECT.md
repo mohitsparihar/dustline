@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.7.0 (branch `landmarks`; 3.6.0 is live)
+- **Current version:** 3.7.0
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
