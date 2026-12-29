@@ -27,6 +27,8 @@ main,section{position:fixed;inset:0}
 #legend h1{font:900 62px/.84 var(--big);color:var(--sun);letter-spacing:-.01em}
 #legend p{margin:9px 0 13px;line-height:1.3}
 #legend .plain{color:var(--ink);border-color:var(--sheet)}
+#legend nav{display:flex;gap:8px}#legend nav .plain{white-space:nowrap}.offer-fill #legend nav .plain{padding-inline:9px}
+#fill{display:none}.offer-fill #fill{display:block}
 .pin{position:absolute;transform:translate(-50%,-50%);background:var(--sheet);border:2px solid var(--ink);border-radius:3px;padding:7px 11px 5px;font:900 22px/1 var(--big);min-height:44px;white-space:nowrap}
 .pin small{display:block;font:600 13px/1.2 Overpass;margin-top:2px}
 .pin[aria-pressed=true]{background:var(--sun)}
@@ -62,7 +64,7 @@ dd{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 #carnav [aria-pressed=true]{background:var(--sun)}
 /* Race */
 #hud{color:#fff;pointer-events:none!important}
-#hud b,#note,#count,#msg{text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),0 4px 0 var(--ink)}
+#hud b,#note,#count,#msg{text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),0 4px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -2px 0 var(--ink),-2px -2px 0 var(--ink)}
 #clock{position:absolute;left:var(--l);top:12px}
 #clock b{font:900 44px/1 var(--big);font-variant-numeric:tabular-nums}
 #delta{display:inline-block;margin-left:10px;padding:5px 8px 3px;border-radius:3px;font-weight:800;opacity:0;transition:opacity .2s;vertical-align:8px}
@@ -96,13 +98,13 @@ dd{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 #count{position:absolute;left:0;right:0;top:24%;text-align:center;font:900 130px/1 var(--big);color:var(--sun)}
 #msg{position:absolute;left:0;right:0;top:27%;text-align:center;font:900 34px/1 var(--big)}
 #steer{position:absolute;left:0;bottom:0;width:40%;height:72%;pointer-events:auto;touch-action:none}
-#wheel{position:absolute;left:calc(var(--l) + 6px);bottom:var(--b);width:min(176px,44vh);aspect-ratio:1}
+#wheel{position:absolute;left:calc(var(--l) + 6px);bottom:var(--b);width:min(176px,44vh);width:min(176px,44dvh);aspect-ratio:1}
 #wheelart{width:100%;height:100%;overflow:visible;opacity:.86;will-change:transform}
 #steer.on #wheelart{opacity:1}
 #pedals{position:absolute;right:var(--r);bottom:var(--b);display:flex;align-items:flex-end;gap:12px;pointer-events:auto;touch-action:none;padding:14px 0 6px 14px}
 #pedals button{border:3px solid #fff;color:#fff;background:#23204a73;border-radius:14px;font-weight:800;width:86px;height:92px;touch-action:none}
-#pedals [data-p=gas]{height:min(208px,52vh);width:96px}
-#pedals [data-p=brake]{height:min(168px,42vh)}
+#pedals [data-p=gas]{height:min(208px,52vh);height:min(208px,52dvh,100dvh - 150px);width:96px}
+#pedals [data-p=brake]{height:min(168px,42vh);height:min(168px,42dvh)}
 #pedals [data-p=gas],#pedals [data-p=brake]{background:linear-gradient(0deg,var(--sun) var(--f,0%),#23204a73 var(--f,0%));text-shadow:0 0 3px var(--ink),0 0 3px var(--ink),0 0 5px var(--ink)}
 #pedals [data-p=hand]{height:70px;width:84px;font-size:14px;line-height:1.1}
 #pedals [data-p=hand].on{background:var(--sun);color:var(--ink)}
@@ -133,6 +135,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 #wait{position:fixed;inset:0;background:var(--sun);display:grid;place-items:center;font:900 44px/1 var(--big)}
 @media (max-height:380px){#legend{width:218px;padding:12px 14px}#legend h1{font-size:50px}#legend p{margin:6px 0 9px;font-size:14px}#flap{padding-top:12px}#flap h2,.card h2,#carcard h2{font-size:34px}#flap p,#carcard p{margin:3px 0 6px;font-size:14px}.stamps{margin:7px 0}.stamp{max-width:62px;font-size:12px}.card .stamp{flex-basis:62px}.go{font-size:23px;padding:10px 20px;min-height:46px}#carcard{padding:13px 15px}.bar{margin:0}.big{font-size:58px}.row{margin-top:10px}.card{padding:14px 20px}}
 @media (orientation:portrait){body::after{content:"Turn your phone sideways to drive";position:fixed;inset:0;z-index:9;background:var(--sun);display:grid;place-items:center;font:900 32px/1 var(--big);padding:30px;text-align:center}}
+@media (orientation:portrait){.can-fill::after{content:"Turn your phone sideways, or tap here"!important}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.unfold #folds i{background-color:transparent}}
 
 /* Stage panel: both stamp rows must clear the button */
@@ -160,3 +163,5 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 #tele .tw .up{opacity:.45}
 #tele .tw span{display:block;white-space:nowrap}
 #tele .tw b{position:absolute;left:0;bottom:2px;width:4px;height:calc((100% - 4px)*1);background:linear-gradient(0deg,var(--sun) var(--v),#ffffff33 0)}
+/* Phone browsers with their bars showing leave very little height */
+@media (max-height:320px){#carcard{top:9px;padding:9px 14px}#carcard h2{font-size:29px}#carcard p{font-size:13px;margin:1px 0 3px;line-height:1.2}#carcard .bar{font-size:13px;line-height:1.2}#carcard .seg button{min-height:36px;padding:5px 10px 4px}#carcard .go{min-height:42px;padding:6px 16px}#pedals [data-p=hand]{height:60px}}

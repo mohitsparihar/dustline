@@ -37,8 +37,9 @@ function save(name, a, rms = 0.18) {
   b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(OUT, 24); b.writeUInt32LE(OUT * 2, 28);
   b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
   for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, o[i])) * 32000), 44 + i * 2);
-  writeFileSync(`src/sounds/${name}.wav`, b);
-  console.log(name, (n / OUT).toFixed(2) + 's', (b.length / 1024).toFixed(0) + ' KB', 'peak', pk.toFixed(2));
+  const w = join(tmp, `out-${name}.wav`), out = `src/sounds/${name}.mp3`; writeFileSync(w, b);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', w, '-c:a', 'libmp3lame', '-b:a', '64k', out]); // a fifth of the size, tone kept within 1 dB
+  console.log(name, (n / OUT).toFixed(2) + 's', (readFileSync(out).length / 1024).toFixed(0) + ' KB', 'peak', pk.toFixed(2));
 }
 
 function cut(a, t0, t1) {
@@ -74,7 +75,7 @@ const layerNames = Object.entries(meta).flatMap(([c, m]) => m.layers.map((_, i) 
 const coastNames = Object.keys(meta).map((c) => `${c}c`);
 writeFileSync('src/sounds/engines.js',
   '// Written by tools/build-sounds.mjs: longer recorded stretches, pitch left as recorded.\n'
-  + [...layerNames, ...coastNames].map((n) => `import ${n} from './${n}.wav';\n`).join('')
+  + [...layerNames, ...coastNames].map((n) => `import ${n} from './${n}.mp3';\n`).join('')
   + 'export const ENGINES = {\n'
   + Object.entries(meta).map(([c, m]) => `  ${c}: [${m.layers.map((rpm, i) => [rpm, i]).sort((x, y) => x[0] - y[0]).map(([rpm, i]) => `[${rpm}, ${c}${i}]`).join(', ')}],\n`).join('')
   + '};\n'
