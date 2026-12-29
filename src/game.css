@@ -59,7 +59,7 @@ dd{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 .paints{display:flex;gap:8px;flex:0 0 100%;margin-bottom:6px}
 .paints button{width:46px;height:44px;border:2px solid var(--ink);border-radius:3px}
 .paints [aria-pressed=true]{outline:3px solid var(--road);outline-offset:2px}
-#carcard .go{margin-top:auto}
+#carcard .go{margin-top:auto;white-space:nowrap;padding-inline:10px;--most:26px;font-size:min(var(--most),(min(310px,40vw) - 58px)/(var(--n)*.44))} /* one line, however long the road's name */
 #carnav{position:absolute;left:var(--l);bottom:var(--b);right:min(340px,44vw);display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}#carnav button{pointer-events:auto}
 #carnav [aria-pressed=true]{background:var(--sun)}
 /* Race */
@@ -140,7 +140,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 .meter i{position:absolute;inset:0}.meter i::after{content:"";position:absolute;left:calc(50% - 16px);width:32px;top:0;bottom:0;border-radius:7px;background:var(--road)}
 .hint{font-size:14px;padding:8px 0}
 #wait{position:fixed;inset:0;background:var(--sun);display:grid;place-items:center;font:900 44px/1 var(--big)}
-@media (max-height:380px){#legend{width:218px;padding:12px 14px}#legend h1{font-size:50px}#legend p{margin:6px 0 9px;font-size:14px}#flap{padding-top:12px}#flap h2,.card h2,#carcard h2{font-size:34px}#flap p,#carcard p{margin:3px 0 6px;font-size:14px}.stamps{margin:7px 0}.stamp{max-width:62px;font-size:12px}.card .stamp{flex-basis:62px}.go{font-size:23px;padding:10px 20px;min-height:46px}#carcard{padding:13px 15px}.bar{margin:0}.big{font-size:58px}.row{margin-top:10px}.card{padding:14px 20px}}
+@media (max-height:380px){#legend{width:218px;padding:12px 14px}#legend h1{font-size:50px}#legend p{margin:6px 0 9px;font-size:14px}#flap{padding-top:12px}#flap h2,.card h2,#carcard h2{font-size:34px}#flap p,#carcard p{margin:3px 0 6px;font-size:14px}.stamps{margin:7px 0}.stamp{max-width:62px;font-size:12px}.card .stamp{flex-basis:62px}.go{font-size:23px;padding:10px 20px;min-height:46px}#carcard .go{--most:23px}#carcard{padding:13px 15px}.bar{margin:0}.big{font-size:58px}.row{margin-top:10px}.card{padding:14px 20px}}
 @media (orientation:portrait){body::after{content:"Turn your phone sideways to drive";position:fixed;inset:0;z-index:9;background:var(--sun);display:grid;place-items:center;font:900 32px/1 var(--big);padding:30px;text-align:center}}
 @media (orientation:portrait){.can-fill::after{content:"Turn your phone sideways, or tap here"!important}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.unfold #folds i{background-color:transparent}}
