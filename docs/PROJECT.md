@@ -67,6 +67,7 @@ Made-up names and original shapes, each a common type of car in India. Power can
 - Drift points reward angle, speed and time. Linked slides and streaks (up to x6) multiply them. A crash, a spin, leaving the road or a reset ends the streak.
 - A ghost of your best run on every stage.
 - Friend groups with leaderboards and friends' ghosts. See [ONLINE.md](ONLINE.md).
+- More roads and cars can be added from the database. See [CONTENT.md](CONTENT.md).
 
 ### Look, sound and feel
 - Printed-poster look: hard ink shadows, halftone dots and paper grain.

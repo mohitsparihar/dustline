@@ -113,7 +113,7 @@ function hull(geo, off) {
 }
 
 export function buildCar(i, paint, ghost = false) {
-  const spec = CARS[i], info = GARAGE[i], sh = SHAPES[i], [a, b] = info.paints[paint] || info.paints[0];
+  const spec = CARS[i], info = GARAGE[i], shape = info.body ?? i, sh = SHAPES[shape], [a, b] = info.paints[paint] || info.paints[0];
   const g = new Geo();
   loft(g, sh.body, (st, j, top) => (j === 0 && !top ? (sh.sill ? a : b) : a));
   loft(g, sh.cabin, (st, j, top) => (top ? (st === 0 || st === sh.cabin.length - 2 ? GLASS : a) : GLASS));
@@ -128,7 +128,7 @@ export function buildCar(i, paint, ghost = false) {
   const wf = spec.wheelbase / 2, half = spec.track / 2;
   for (const s of [1, -1]) for (const z of [wf, -wf]) {
     g.add(new THREE.CylinderGeometry(R + 0.075, R + 0.075, 0.1, 14, 1, false), DARK, M(s * (half - 0.0), R, z, 0, Math.PI / 2));
-    g.add(new THREE.TorusGeometry(R + 0.09, 0.045, 5, 10, Math.PI), i === 4 || i === 3 ? a : TRIM, new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(s * (half + 0.07), R, z));
+    g.add(new THREE.TorusGeometry(R + 0.09, 0.045, 5, 10, Math.PI), shape === 4 || shape === 3 ? a : TRIM, new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(s * (half + 0.07), R, z));
     g.box(0.2, 0.22, 0.02, s * half, 0.2, z - R - 0.1, b);
   }
   for (const s of [1, -1]) g.box(0.13, 0.09, 0.09, s * (sh.cabin[3][1][0] + 0.12), sh.cabin[3][1][1] + 0.08, sh.cabin[3][0] + 0.2, a);
@@ -145,7 +145,7 @@ export function buildCar(i, paint, ghost = false) {
   }
   const wg = new Geo(); wg.add(new THREE.CylinderGeometry(R, R, 0.2, 16), DARK, M(0, 0, 0, 0, Math.PI / 2));
   wg.add(new THREE.CylinderGeometry(R * 0.66, R * 0.66, 0.215, 12), 0xf1ead6, M(0, 0, 0, 0, Math.PI / 2));
-  for (let k = 0; k < 4; k++) wg.box(0.225, R * 0.22, R * 1.1, 0, 0, 0, i === 4 ? 0xf5c945 : i === 1 ? 0xb9b7ad : TRIM, 0, (k * Math.PI) / 4);
+  for (let k = 0; k < 4; k++) wg.box(0.225, R * 0.22, R * 1.1, 0, 0, 0, shape === 4 ? 0xf5c945 : shape === 1 ? 0xb9b7ad : TRIM, 0, (k * Math.PI) / 4);
   const wgeo = wg.build();
   for (const [sx, z] of [[1, zf], [-1, zf], [1, zr], [-1, zr]]) {
     const piv = new THREE.Group(); piv.position.set(sx * (half + 0.02), R, z); piv.rotation.order = 'YXZ';

@@ -32,6 +32,7 @@ export class World {
 }` });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 16), m); this.dome.renderOrder = -1; this.dome.frustumCulled = false; this.scene.add(this.dome);
   }
+  has(scenery) { return !!SCENERY[scenery] || typeof this[scenery] === 'function'; }
   height(x, z) { const T = this.track; if (x > T.minX && z > T.minZ && x < T.minX + (T.nx - 1) * T.cell && z < T.minZ + (T.nz - 1) * T.cell) return T.farHeight(x, z); return T.dem(x, z) + this.stage.land(x, z, 400, fbm); }
   landY(x, z, q) { const T = this.track, t = T.landT(q.d); return q.h * (1 - t) + T.farHeight(x, z) * t - 0.4 * (1 - smooth(T.w + T.blend0 - 0.5, T.w + T.blend0 + 2.5, q.d)); }
   tone(h, slope, n, x, z) {

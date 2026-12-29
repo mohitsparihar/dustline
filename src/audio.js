@@ -85,9 +85,9 @@ export class Audio {
   drive(car) {
     if (!this.ctx) return; const t = this.ctx.currentTime, s = (p, v, k = 0.04) => p.setTargetAtTime(v, t, k);
     if (!car) { for (const g of [this.engG, this.sqG, this.sq2G, this.grG, this.skG, this.wiG, this.tuG, this.coastG]) s(g.gain, 0, 0.06); return; }
-    const v = this.voice(car.spec.id), gas = car.throttle, red = car.rpm / car.spec.redline;
+    const v = this.voice(car.spec.voice || car.spec.id), gas = car.throttle, red = car.rpm / car.spec.redline;
     // Real engines never hold a perfectly even note, so the speed wanders very slightly.
-    this.wob += (Math.random() - 0.5) * 0.004 - this.wob * 0.12; const rpm = (v.idle + (v.top - v.idle) * Math.max(0, Math.min(1.03, (red - 0.13) / 0.87))) * (1 + this.wob), x = Math.log(rpm), set = this.sets[car.spec.id];
+    this.wob += (Math.random() - 0.5) * 0.004 - this.wob * 0.12; const rpm = (v.idle + (v.top - v.idle) * Math.max(0, Math.min(1.03, (red - 0.13) / 0.87))) * (1 + this.wob), x = Math.log(rpm), set = this.sets[car.spec.voice || car.spec.id];
     const lift = Math.max(0, Math.min(1, (0.42 - gas) / 0.42)) * Math.max(0, Math.min(1, (red - 0.18) / 0.35));
     set.forEach((l, i) => {
       if (!l.stretch) return;
@@ -96,7 +96,7 @@ export class Audio {
       s(l.g.gain, Math.sin((Math.max(0, Math.min(1, w)) * Math.PI) / 2) * (1 - 0.45 * lift), 0.035);
       l.stretch.setRate(Math.max(0.35, Math.min(2.2, rpm / l.rpm)), t);
     });
-    const coast = this.coasts[car.spec.id];
+    const coast = this.coasts[car.spec.voice || car.spec.id];
     if (coast && coast.stretch) { coast.stretch.tick(t); coast.stretch.setRate(Math.max(0.45, Math.min(1.8, rpm / coast.rpm)), t); }
     s(this.coastG.gain, lift * 0.85, 0.06);
     // Pressing the gas opens the sound up; lifting off brings in the recorded coast and a duller note.

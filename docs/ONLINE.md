@@ -27,6 +27,8 @@ Leaderboards, friend groups and racing a friend's ghost. For groups of friends: 
 | `server/solids.json` | Everything a car can hit. Rebuild with `node tools/build-solids.mjs` after changing scenery |
 | `api/play.js` | Vercel's way in |
 
+After changing `server/supabase.sql`, run the whole file again in Supabase's SQL Editor **before** pushing. It keeps all scores.
+
 **After changing how cars drive**, a test fails on purpose. Raise `RULES` in `src/run.js`; leaderboards then start fresh, because old ghosts no longer match.
 
 ## Trying it at home
