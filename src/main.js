@@ -239,6 +239,9 @@ function simulate(dt) {
   // Keep the last two states for drawing. After a reset there is nothing to blend from.
   const old = r.a; r.a = r.b; r.b = snapshot(c, old || undefined); if (!r.a || r.snap) r.a = snapshot(c);
 }
+// The dial runs from 0 on the left to 240 km/h on the right. It is redrawn only when the number changes.
+let dial = -1; const DIAL = 240;
+function drawSpeed(kmh) { const v = Math.round(kmh); if (v === dial) return; dial = v; const at = Math.min(DIAL, v), el = $('#speed'); el.querySelector('b').textContent = v; el.querySelector('.fill').style.strokeDasharray = `${at} 999`; el.querySelector('.needle').style.transform = `rotate(${((at / DIAL) * 180).toFixed(1)}deg)`; el.classList.toggle('fast', v >= 160); }
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function present(dt, now, part = 1) {
   const r = race, hint = r.track.hint; if (!r.b) { r.b = snapshot(r.car); r.a = snapshot(r.car); }
@@ -267,7 +270,7 @@ function present(dt, now, part = 1) {
   if (save.tele && r.tele) { $('#tele').hidden = false; if (now - (r.teleAt || 0) > 0.1) { r.teleAt = now; tele.draw($('#tele'), r.tele, pace.stats, `${PRESETS[r.preset].name}, ${GARAGE[r.mine].short}, ${r.car.bhp} bhp`); } } else $('#tele').hidden = true;
   // The name of a real place, shown for a few seconds as it comes up.
   if (r.state === 'run' && !r.lab) { const L = r.track.length, p = passing(r.stage.id).find((q) => r.s > q[1] * L - 110 && r.s < q[1] * L + 10), el = $('#place'); if (p && r.sight !== p) { r.sight = p; el.textContent = p[4]; } el.classList.toggle('show', !!p); } else $('#place').classList.remove('show');
-  drawDrift(dt); $('#time').textContent = fmt(r.t); $('#speed b').textContent = Math.round(c.speed * 3.6);
+  drawDrift(dt); $('#time').textContent = fmt(r.t); drawSpeed(c.speed * 3.6);
   const n = r.track.nextNote(r.s), away = n ? n.s - r.s : 999, el = $('#note'), vis = n && away < 130 && r.state !== 'done' && !r.stage.lab; el.classList.toggle('show', !!vis);
   if (vis) { if (r.lastNote !== n) { r.lastNote = n; el.innerHTML = noteSVG(n) + `<div>${GN[n.grade]} ${n.dir > 0 ? 'right' : 'left'}<small></small></div>`; } el.querySelector('small').textContent = away > 6 ? `${Math.round(away / 10) * 10 || 10} m` : 'Now'; }
 }
