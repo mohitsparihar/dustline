@@ -15,10 +15,13 @@ export class Chase {
     // Look into the bend, less so during a big slide, when the car itself is the thing to read.
     const look = clamp(road.ahead * 0.3, -MAX_LOOK, MAX_LOOK) * clamp(c.speed / 12, 0, 1) * (1 - 0.6 * Math.min(1, Math.abs(slide) / 0.6)); this.look += (look - this.look) * ease(2.6);
     const D = high ? 12 + v * 4.5 : 8.8 + v * 3, H = high ? 6.6 + v * 1.6 : 3.6 + v * 0.9, sx = Math.sin(this.dir), cz = Math.cos(this.dir), px = c.x - sx * D, pz = c.z - cz * D, floor = road.ground(px, pz) + (high ? 2.4 : 1.6);
-    const y = c.y + H; this.y = this.y === null ? y : this.y + (y - this.y) * ease(5); this.y = Math.max(this.y, floor);
+    const wantY = c.y + H; this.y = this.y === null ? wantY : this.y + (wantY - this.y) * ease(5); this.y = Math.max(this.y, floor);
     this.slope += (road.rise * 0.6 - this.slope) * ease(3); const ah = high ? 1.6 + v * 3.6 : 7 + v * 6, a = this.dir + this.look;
     this.fov += ((high ? 44 : 46) + 11 * clamp((c.speed - 10) / 45, 0, 1) - this.fov) * ease(3);
     this.tip += ((calm ? 0 : clamp(c.yawRate * c.speed * 0.0022, -0.035, 0.035)) - this.tip) * ease(4);
-    return { x: px, y: this.y, z: pz, lx: c.x + Math.sin(a) * ah, ly: c.y + (high ? 0.5 : 0.9 + this.slope), lz: c.z + Math.cos(a) * ah, dir: this.dir, fov: this.fov, tip: calm ? 0 : this.tip };
+    let lx = c.x + Math.sin(a) * ah, ly = c.y + (high ? 0.5 : 0.9 + this.slope), lz = c.z + Math.cos(a) * ah, camY = this.y;
+    // Off the road, look back toward the tarmac so the way home stays in the picture.
+    if (road.see) { const k = clamp(road.see.w, 0, 1); lx += (road.see.x - lx) * k; lz += (road.see.z - lz) * k; ly += ((road.see.y ?? ly) - ly) * k * 0.55; camY += 3.2 * k; }
+    return { x: px, y: camY, z: pz, lx, ly, lz, dir: this.dir, fov: this.fov, tip: calm ? 0 : this.tip };
   }
 }

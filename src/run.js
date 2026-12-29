@@ -4,7 +4,8 @@
 import { Exact as Math } from './exact.js';
 import { DS } from './track.js';
 import { DriftScore } from './score.js';
-export const RULES = 1;
+export const RULES = 2;
+export const OFF_RESET = 3;
 export const STEP = 1 / 60;
 const quiet = () => {}, OFF = { count: quiet, hit: quiet, split: quiet, drift: quiet, recover: quiet, wrong: quiet, finish: quiet };
 // Inputs are rounded to what the recording can hold before the car sees them. The steps are far too small to feel.
@@ -46,7 +47,7 @@ export class Run {
     this.cool -= dt;
     // Stuck: pressing a pedal and going nowhere, once the start is well behind.
     this.stuck = c.speed < 2.5 && inp.gas + inp.brake > 0.3 && q.s > T.start + 15 ? this.stuck + dt : 0;
-    if (this.off > 1.2 || this.stuck > 2.5) this.recover();
+    if (this.off > OFF_RESET || this.stuck > 2.5) this.recover();
     if (Math.cos(c.yaw - T.a[q.i]) < -0.3 && c.speed > 5 && c.vf > 0) { this.wrong += dt; if (this.wrong > 1.2) this.on.wrong(); } else this.wrong = 0;
     if (q.s >= T.finish) { this.state = 'done'; this.on.drift(this.drift.bank()); this.on.finish(); }
   }
