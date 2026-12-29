@@ -100,7 +100,8 @@ function grid(F, nx, nz, u, v) { u = Math.min(nx - 1.001, Math.max(0, u)); v = M
 // M is the physics the car runs on, so the driver knows how much grip it really has.
 export function autopilot(track, car, skill = 0.85, M = { SURFACES, GRIP }) {
   const q = track.nearest(car.x, car.z, track.hint), v = Math.max(3, car.speed), look = track.pose(q.s + 3.5 + v * 0.42), want = Math.atan2(look.x - car.x, look.z - car.z);
-  let err = want - car.yaw; err = Math.atan2(Math.sin(err), Math.cos(err)); const st = track.stage, g = car.gripOn ? 1 : Math.min(...car.spec.grip);
+  let err = want - car.yaw - (car.how && car.how.flow ? 0.6 * car.driftAngle : 0); // in Flow, go by where the car is heading as well as its nose
+  err = Math.atan2(Math.sin(err), Math.cos(err)); const st = track.stage, g = car.gripOn ? 1 : Math.min(...car.spec.grip);
   let lim = 60;
   for (let d = 0; d < 240; d += 4) { const i = Math.min(track.n - 1, Math.round((q.s + d) / DS)), sur = track.mix ? track.mix[i] : track.patch[i] ? st.patch.surface : st.surface, mu = (car.gripOn ? car.gripOn(sur) : M.SURFACES[sur].mu * M.GRIP * g) * 0.92 * skill, k = Math.abs(track.k[i]); lim = Math.min(lim, Math.sqrt((mu * 9.81) / Math.max(k, 1e-4) + 2 * mu * 0.6 * 9.81 * d)); }
   const dv = lim - car.speed;

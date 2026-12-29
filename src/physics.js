@@ -31,7 +31,9 @@ export const SURFACES = {
 // steer: how much the front wheels follow a slide by themselves. sense: how early they do it, in seconds, from how fast the slide is changing. catch: turning force that ends a slide (Arcade only).
 // spin: gentle turning force beyond about 43 degrees only. traction / brakes: share of wheelspin and lock-up prevented. carry: speed kept in slides.
 // Collisions: bounce is how springy a hit is, scrape the friction along a surface, wall how much a wall turns the car along itself (Arcade only).
+// flow: how firmly the car is eased into, held in and swung between slides (Flow only). angle: the deepest slide the wheel asks for, in radians.
 export const HANDLING = {
+  flow: { name: 'Flow', grip: 1.2, steer: 0.7, sense: 0.26, catch: 0, spin: 0.8, traction: 0.5, brakes: 0.9, carry: 0.4, flow: 1, angle: 0.6, bounce: 0.13, scrape: 0.16, wall: 0.15 },
   arcade: { name: 'Arcade', grip: 1.4, steer: 0.85, sense: 0.28, catch: 0.7, spin: 1, traction: 0.8, brakes: 1, carry: 0.5, bounce: 0.12, scrape: 0.12, wall: 0.25 },
   rally: { name: 'Rally', grip: 1.06, steer: 0.62, sense: 0.24, catch: 0, spin: 0.6, traction: 0.35, brakes: 0.7, carry: 0, bounce: 0.15, scrape: 0.25, wall: 0 },
   pro: { name: 'Pro', grip: 0.96, steer: 0.2, sense: 0.08, catch: 0, spin: 0, traction: 0, brakes: 0, carry: 0, bounce: 0.18, scrape: 0.3, wall: 0 },
@@ -108,7 +110,7 @@ export class Vehicle {
   reset(x, z, yaw) {
     const g = this.ground(x, z);
     Object.assign(this, { x, z, yaw, y: g.h + this.spec.cg, vx: 0, vz: 0, vy: 0, yawRate: 0, spinUp: 0, pitch: 0, roll: 0,
-      pitchRate: 0, rollRate: 0, steer: 0, gear: 0, shift: 0, rpm: 900, vf: 0, vl: 0, speed: 0, air: 0, landed: 0, slipAngle: 0, lastAngle: 0, slideRate: 0, helpYaw: 0, tyreYaw: 0, lastHit: null, throttle: 0, boost: 0 });
+      pitchRate: 0, rollRate: 0, steer: 0, gear: 0, shift: 0, rpm: 900, vf: 0, vl: 0, speed: 0, air: 0, landed: 0, slipAngle: 0, lastAngle: 0, slideRate: 0, helpYaw: 0, tyreYaw: 0, lastHit: null, throttle: 0, boost: 0, flow: 0, lean: 0 });
     for (const w of this.wheels) { w.w = 0; w.prev = null; w.slip = 0; w.slide = 0; w.side = 0; w.fore = 0; w.load = 0; w.comp = 0; w.h = 0; w.surface = 'gravel'; w.grounded = true; } // nothing may carry over from the last run
   }
 
@@ -251,6 +253,7 @@ export class Vehicle {
     const drag = S.drag * this.speed;
     this.spinUp = up;
     if (H.carry && this.speed > 5 && gas > 0.15 && !brake && contacts) { const push = Math.max(0, -(FF * vf + FL * vl) / this.speed) * H.carry * Math.min(1, gas * 1.4); FF += (push * vf) / this.speed; FL += (push * vl) / this.speed; }
+    if (H.flow) { const e = this.drift(input, gas, brake, FF, FL, fs, contacts, help(H.flow), dt); FF += e[0]; FL += e[1]; MZ += e[2]; }
     const ax = (FF - N * sf) / S.mass, al = (FL - N * sl) / S.mass;
     this.vx += (ax * sy + al * cy - (drag * this.vx) / S.mass) * dt;
     this.vz += (ax * cy - al * sy - (drag * this.vz) / S.mass) * dt;
@@ -270,6 +273,22 @@ export class Vehicle {
     const TILT = 1; // about 45 degrees; stop there instead of storing up spin against the limit
     this.pitch = clamp(this.pitch + this.pitchRate * dt, -TILT, TILT); if (Math.abs(this.pitch) === TILT) this.pitchRate = 0;
     this.roll = clamp(this.roll + this.rollRate * dt, -TILT, TILT); if (Math.abs(this.roll) === TILT) this.rollRate = 0;
+  }
+
+  // Flow handling: the wheel asks for a slide angle, and the car is eased towards it, whatever is driving the wheels.
+  // Returns extra force forward and left, and extra turning force. Grip in the bend never goes past what the tyres could give.
+  drift(input, gas, brake, FF, FL, sur, contacts, most, dt) {
+    // Rear-driven and powerful cars hang the tail out further, quick-handed ones swing faster, and loose ground lets every car go deeper.
+    const C = this.spec, own = (0.78 + 0.32 * C.drive[1] + 0.35 * clamp(this.bhp / C.mass - 0.13, 0, 0.25)) * (1 + 0.2 * sur.loose), quick = clamp(C.hands / 5.5, 0.7, 1.2);
+    const v = this.speed, m = C.mass, steer = input.steer, turn = Math.abs(steer), slip = v > 3 ? Math.atan2(this.vl, this.vf) : 0, A = Math.abs(slip);
+    const wants = v > 7 && this.vf > 0 ? Math.max(input.hand > 0.2 ? 1 : 0, clamp((turn - 0.1) / 0.25, 0, 1) * Math.min(1, gas * 3), clamp((A - 0.05) / 0.1, 0, 1)) : 0; this.flow += (wants - this.flow) * Math.min(1, dt / (wants > this.flow ? 0.22 : 0.5));
+    const deep = clamp((turn - 0.25) / 0.7, 0, 1), aim = Math.sign(steer) * this.how.angle * own * deep * (0.45 + 0.4 * gas + 0.15 * input.hand) * (1 - 0.5 * Math.min(1, brake)) * clamp((v - 6) / 6, 0, 1);
+    this.lean += (aim - this.lean) * Math.min(1, (dt * quick) / 0.11); // smooth hands: the asked-for angle glides, it never jumps
+    if (v < 5 || !contacts || A > 1.4) return [0, 0, 0];
+    const on = this.flow * most * (contacts / 4) * clamp((v - 5) / 4, 0, 1), limit = sur.mu * this.how.grip * G * m, pull = (-FF * this.vl + FL * this.vf) / v;
+    const add = (clamp(pull + ((-2 * steer) / (1 + turn * turn) * limit * 0.95 - pull) * (0.65 + 0.25 * turn * turn), -limit, limit) - pull) * on, path = (pull + add) / (m * v);
+    const rate = clamp(path - 4.2 * quick * (this.lean - slip), -2.6, 2.6), twist = clamp((rate - this.yawRate) * 9 - this.tyreYaw * 0.35, -14, 14) * on;
+    return [(-add * this.vl) / v, (add * this.vf) / v, twist * this.Iy];
   }
 
   // The body as a rectangle around the centre of mass, in metres.
