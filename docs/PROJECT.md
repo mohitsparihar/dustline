@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.7.1
+- **Current version:** 3.8.0
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -61,11 +61,14 @@ Made-up names and original shapes, each a common type of car in India. Power can
 - Gas and brake respond to how far up the pedal your thumb is. The handbrake is on or off.
 - Sliders for tilt sensitivity, dead zone, steadiness, wheel sensitivity, steering help, pedal response and vibration strength.
 
+- Arrow keys or WASD on a laptop, with help that softens a held arrow at speed. It can be switched off, and the handbrake suspends it.
+- The corner sign turns red and says Brake when the car is too fast for the next bend. Off the road, an arrow points the way back.
+
 ### Scoring
 - Three time stamps per stage: Home, Quick and Flying.
 - Three drift stamps per stage: Loose, Sideways and Wild.
 - Drift points reward angle, speed and time. Linked slides and streaks (up to x6) multiply them. A crash, a spin, leaving the road or a reset ends the streak.
-- A ghost of your best run on every stage.
+- A car to chase on every stage: your own best run, or before you have one, a pace car that finishes exactly on the next time stamp.
 - Real places beside the roads, such as India Gate, Girgaum Chowpatty and Penukonda Fort, with their names as you pass. Where each stands comes from OpenStreetMap; the shapes are original (`src/landmarks.js`). India Gate and a few others are drawn larger or nearer than life so they can be seen.
 - Friend groups with leaderboards and friends' ghosts. See [ONLINE.md](ONLINE.md).
 - More roads and cars can be added from the database. See [CONTENT.md](CONTENT.md).

@@ -1,0 +1,14 @@
+// A stand-in for a careful person on a laptop: sees late, and can only hold keys or let go. node tools/lab/keyboard.mjs old|new [stage ...]
+import { Keys, KEYS, lean } from '../../src/keys.js'; import { DS } from '../../src/track.js'; import { drive } from './record.mjs'; import { STAGES } from '../../src/stages.js';
+class OldKeys { constructor() { this.steer = this.gas = this.brake = 0; } update(h, v, dt) { const c = (x, a, b) => Math.min(b, Math.max(a, x)); this.steer += c((h.right ? 1 : 0) - (h.left ? 1 : 0) - this.steer, -dt * 5, dt * 5); for (const k of ['gas', 'brake']) this[k] += c((h[k] ? 1 : 0) - this[k], -dt * 14, dt * 8.9); return this; } }
+export function person(kind, { late = 13, care = 0.72, keys = KEYS, arrows = true, mash = false } = {}) {
+  const K = kind === 'old' ? new OldKeys() : new Keys(keys), seen = []; let held = {}, since = 0; return (run) => {
+    const c = run.car, T = run.track, q = T.nearest(c.x, c.z, T.hint), v = Math.max(3, c.speed), at = T.pose(q.s + 5 + v * 0.55); let e = Math.atan2(at.x - c.x, at.z - c.z) - c.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)) - c.yawRate * 0.12;
+    let lim = 60; for (let d = 0; d < 170; d += 4) { const i = Math.min(T.n - 1, Math.round((q.s + d) / DS)), sur = T.patch[i] ? T.stage.patch.surface : T.stage.surface, mu = c.gripOn(sur) * 0.92 * care; lim = Math.min(lim, Math.sqrt((mu * 9.81) / Math.max(Math.abs(T.k[i]), 1e-4) + mu * 0.9 * 9.81 * d)); }
+    seen.push([e, lim - c.speed]); const [a, room] = seen[Math.max(0, seen.length - 1 - late)]; // acts on what was seen a moment ago
+    if (++since > 4) { since = 0; const off = held.left || held.right ? 0.025 : 0.06; held = { left: arrows && a > off, right: arrows && a < -off, gas: room > 1, brake: room < -1.5 }; if (mash) { const b = Math.floor(seen.length / 18) % 2; held.left = !b; held.right = !!b; } }
+    const k = K.update(held, kind === 'old' ? c.speed : lean(T, c), 1 / 60); return { steer: k.steer, gas: k.gas, brake: k.brake, hand: 0 };
+  };
+}
+export function trial(kind, stage, o = {}) { let resets = 0, off = 0, slide = 0; const f = person(kind, o); const { run } = drive(stage, { car: o.car ?? 0, tune: 0, each: (r) => { if (!r.counted) { r.counted = true; const was = r.on.recover; r.on.recover = (p) => { resets++; was(p); }; } if (r.d > r.track.w) off++; slide = Math.max(slide, Math.abs(r.car.driftAngle)); return f(r); } }); return { sec: run.state === 'done' ? +run.t.toFixed(1) : null, resets, off: +(off / 60).toFixed(1) }; }
+if (process.argv[1].endsWith('keyboard.mjs')) for (const s of process.argv.slice(3).length ? process.argv.slice(3) : STAGES.map((q) => q.id)) console.log(s.padEnd(12), [0, 3, 4].map((car) => { const r = trial(process.argv[2], s, { car }); return `car ${car}: ${r.sec ?? 'unfinished'} s, ${r.resets} resets, ${r.off} s off`.padEnd(42); }).join(''));
