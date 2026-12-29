@@ -1,17 +1,14 @@
-// Written by tools/build-sounds.mjs: each loop with the engine speed it was recorded at.
+// Written by tools/build-sounds.mjs: longer recorded stretches, pitch left as recorded.
 import titli0 from './titli0.wav';
 import titli1 from './titli1.wav';
 import titli2 from './titli2.wav';
 import titli3 from './titli3.wav';
-import titli4 from './titli4.wav';
 import nawab0 from './nawab0.wav';
 import nawab1 from './nawab1.wav';
 import nawab2 from './nawab2.wav';
-import nawab3 from './nawab3.wav';
 import pahadi0 from './pahadi0.wav';
 import pahadi1 from './pahadi1.wav';
 import pahadi2 from './pahadi2.wav';
-import pahadi3 from './pahadi3.wav';
 import raftaar0 from './raftaar0.wav';
 import raftaar1 from './raftaar1.wav';
 import raftaar2 from './raftaar2.wav';
@@ -19,11 +16,22 @@ import raftaar3 from './raftaar3.wav';
 import garuda0 from './garuda0.wav';
 import garuda1 from './garuda1.wav';
 import garuda2 from './garuda2.wav';
-import garuda3 from './garuda3.wav';
+import titlic from './titlic.wav';
+import nawabc from './nawabc.wav';
+import pahadic from './pahadic.wav';
+import raftaarc from './raftaarc.wav';
+import garudac from './garudac.wav';
 export const ENGINES = {
-  titli: [[788, titli0], [2417, titli1], [4402, titli2], [5082, titli3], [5573, titli4]],
-  nawab: [[1427, nawab0], [1689, nawab1], [2644, nawab2], [2831, nawab3]],
-  pahadi: [[742, pahadi0], [1219, pahadi1], [1468, pahadi3], [1594, pahadi2]],
-  raftaar: [[2098, raftaar0], [3917, raftaar1], [4602, raftaar2], [5965, raftaar3]],
-  garuda: [[828, garuda0], [2832, garuda1], [3668, garuda2], [3935, garuda3]],
+  titli: [[820, titli0], [2420, titli1], [4200, titli2], [5300, titli3]],
+  nawab: [[1430, nawab0], [2300, nawab1], [2750, nawab2]],
+  pahadi: [[740, pahadi0], [1350, pahadi1], [1650, pahadi2]],
+  raftaar: [[2100, raftaar0], [4000, raftaar1], [5000, raftaar2], [5600, raftaar3]],
+  garuda: [[830, garuda0], [2800, garuda1], [3700, garuda2]],
+};
+export const COAST = {
+  titli: [3600, titlic],
+  nawab: [1500, nawabc],
+  pahadi: [1100, pahadic],
+  raftaar: [2800, raftaarc],
+  garuda: [1600, garudac],
 };
