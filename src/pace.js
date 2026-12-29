@@ -16,4 +16,6 @@ export function paceCar(track, car, P, near, target) {
   const run = new Run(track, car, P, near).begin(); while (run.state !== 'done' && run.tick < 30000) run.step(autopilot(track, car, 0.8, P)); if (run.state !== 'done') return null;
   const rate = run.t / target; return { t: target, g: run.rec, rate, splits: run.splits.map((s) => s / rate) };
 }
+// times: slowest stamp first. Says what a time earned and what is next.
+export function stampNews(times, t, names) { const i = times.findIndex((q) => t > q); if (i < 0) return 'All three time stamps are yours.'; const d = (t - times[i]).toFixed(2); return i ? `${names[i - 1]} stamp earned. ${names[i]} is ${d} s away.` : `${names[0]} stamp missed by ${d} s.`; }
 export { lean };

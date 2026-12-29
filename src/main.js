@@ -23,7 +23,7 @@ import { Haptics } from './haptics.js';
 import { DriftScore, DRIFT_NAMES, DRIFT_STAMPS, stampsFor } from './score.js';
 import { drawMap, mapWidth } from './map.js';
 import { passing } from './landmarks.js';
-import { lean, tooFast, wayBack, paceCar } from './pace.js';
+import { lean, tooFast, wayBack, paceCar, stampNews } from './pace.js';
 
 const $ = (s) => document.querySelector(s), B = document.body, Q = new URLSearchParams(location.search);
 const KEY = 'dustline.v2';
@@ -225,7 +225,7 @@ function drawDrift(dt) {
   else if (r.driftT > 0) r.driftT -= dt; else el.className = '';
 }
 // How far the time was from the next stamp, so a near miss is a reason to go again.
-function nextStamp(id, t) { const l = stampTimes(id), i = l.findLastIndex((q) => t > q); if (i < 0) return 'All three time stamps are yours.'; const d = t - l[i]; return i ? `${SNAME[i - 1]} stamp earned. ${SNAME[i]} is ${d.toFixed(2)} s away.` : `${SNAME[0]} stamp missed by ${d.toFixed(2)} s.`; }
+const nextStamp = (id, t) => stampNews(stampTimes(id), t, SNAME);
 function finish() {
   const r = race, id = r.stage.id, old = records().best[id], better = !old || r.t < old.t, f = r.friend; haptics.stop();
   const pts = r.drift.total, was = records().drift[id] || 0; if (save.points && pts > was) { records().drift[id] = pts; store(); }
