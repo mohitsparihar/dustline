@@ -7,7 +7,7 @@ await build(css);
 // Trying the game at home, with a pretend score server whose scores are kept in dist/scores.json. Nothing goes on the internet.
 if (process.argv.includes('--serve')) {
   const { createServer } = await import('node:http'), { readFileSync, writeFileSync, existsSync } = await import('node:fs'), { makeApi } = await import('./server/api.js'), { MemoryStore } = await import('./server/store.js');
-  const FILE = 'dist/scores.json', store = new MemoryStore(existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}), answer = makeApi(store), c = await context(o); await c.watch();
+  const FILE = 'dist/scores.json', store = new MemoryStore(existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : null), answer = makeApi(store), c = await context(o); await c.watch();
   const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
   createServer((q, a) => {
     if (q.url === '/api/play' && q.method === 'POST') { const l = []; q.on('data', (d) => l.push(d)); q.on('end', async () => { const [status, body] = await answer(Buffer.concat(l).toString(), q.socket.remoteAddress); writeFileSync(FILE, JSON.stringify(store)); a.writeHead(status, { 'Content-Type': 'application/json' }); a.end(JSON.stringify(body)); }); return; }

@@ -1,37 +1,47 @@
-// Where scores live. Both stores take Redis commands: Upstash over the web, or plain memory for tests and trying things at home.
-export class RestStore {
-  constructor(url, token, get = fetch) { this.url = url.replace(/\/$/, ''); this.token = token; this.get = get; }
-  async many(cmds) {
-    const r = await this.get(this.url + '/pipeline', { method: 'POST', headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });
-    if (!r.ok) throw new Error(`database answered ${r.status}`); return (await r.json()).map((o) => { if (o.error) throw new Error(`database: ${o.error}`); return o.result; });
+// Where scores live: Supabase when the game is online, plain memory for tests and trying things at home. Both offer the same
+// calls, and test/online.test.js puts both through the same tests.
+export class SupabaseStore {
+  constructor(url, key, get = fetch) { this.url = url.replace(/\/$/, ''); this.get = get; this.head = { apikey: key, 'Content-Type': 'application/json' }; if (key.startsWith('eyJ')) this.head.Authorization = `Bearer ${key}`; } // the older kind of key wants both headers; the newer kind is refused in the second
+  async call(name, args) {
+    const r = await this.get(`${this.url}/rest/v1/rpc/dustline_${name}`, { method: 'POST', headers: this.head, body: JSON.stringify(Object.fromEntries(Object.entries(args).map(([k, v]) => ['p_' + k, v]))), signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`database answered ${r.status} to ${name}: ${(await r.text()).slice(0, 300)}`); return r.json();
   }
-  async one(...cmd) { return (await this.many([cmd]))[0]; }
+  count(what, seconds) { return this.call('count', { what, seconds }); }
+  player(id) { return this.call('player', { id }); }
+  start(id, name, key) { return this.call('start', { id, name, key }); }
+  rename(id, name) { return this.call('rename', { id, name }); }
+  groups(id) { return this.call('groups', { id }); }
+  make(id, code, name, groups) { return this.call('make', { id, code, name, groups }); }
+  join(id, code, room, groups) { return this.call('join', { id, code, room, groups }); }
+  leave(id, code) { return this.call('leave', { id, code }); }
+  forget(id) { return this.call('forget', { id }); }
+  run(id, place, r) { return this.call('run', { id, ...place, t: r.t, points: r.points, car: r.car, tune: r.tune, splits: r.splits, ghost: r.ghost }); }
+  board(id, code, place) { return this.call('board', { id, code, ...place }); }
+  ghost(id, code, player, place) { return this.call('ghost', { id, code, player, ...place }); }
 }
 export class MemoryStore {
-  constructor(data = {}) { this.d = new Map(Object.entries(data)); this.ends = new Map(); this.now = Date.now; }
-  toJSON() { return Object.fromEntries([...this.d].filter(([k]) => !this.ends.has(k))); }
-  async many(cmds) { return cmds.map((c) => this.run(...c.map(String))); }
-  async one(...cmd) { return (await this.many([cmd]))[0]; }
-  hash(k) { if (!this.d.has(k)) this.d.set(k, {}); return this.d.get(k); }
-  run(op, k, ...a) {
-    if (this.ends.has(k) && this.ends.get(k) <= this.now()) { this.d.delete(k); this.ends.delete(k); }
-    const h = this.d.get(k) || {}, tidy = () => { if (!Object.keys(this.d.get(k) || {}).length) this.d.delete(k); };
-    switch (op) {
-      case 'GET': return this.d.get(k) ?? null;
-      case 'SET': { if (a.includes('NX') && this.d.has(k)) return null; this.d.set(k, a[0]); this.ends.delete(k); const e = a.indexOf('EX'); if (e > 0) this.ends.set(k, this.now() + a[e + 1] * 1000); return 'OK'; }
-      case 'DEL': { const n = this.d.delete(k) ? 1 : 0; this.ends.delete(k); return n; }
-      case 'INCR': { const n = String(Number(this.d.get(k) || 0) + 1); this.d.set(k, n); return Number(n); }
-      case 'HSET': { const o = this.hash(k); let n = 0; for (let i = 0; i < a.length; i += 2) { if (!Object.hasOwn(o, a[i])) n++; o[a[i]] = a[i + 1]; } return n; }
-      case 'HGET': return Object.hasOwn(h, a[0]) ? h[a[0]] : null;
-      case 'HMGET': return a.map((f) => (Object.hasOwn(h, f) ? h[f] : null));
-      case 'HDEL': { const n = Object.hasOwn(h, a[0]) ? 1 : 0; delete h[a[0]]; tidy(); return n; }
-      case 'SADD': { const o = this.hash(k), n = Object.hasOwn(o, a[0]) ? 0 : 1; o[a[0]] = '1'; return n; }
-      case 'SREM': { const n = Object.hasOwn(h, a[0]) ? 1 : 0; delete h[a[0]]; tidy(); return n; }
-      case 'SMEMBERS': return Object.keys(h);
-      case 'SCARD': return Object.keys(h).length;
-      case 'SISMEMBER': return Object.hasOwn(h, a[0]) ? 1 : 0;
-      default: throw new Error(`unknown command ${op}`);
-    }
+  constructor(d) { this.d = d || { players: {}, groups: {}, times: {}, drifts: {} }; this.tries = new Map(); this.now = Date.now; }
+  toJSON() { return this.d; }
+  at({ rules, stage, preset }, id) { return `${rules}/${stage}/${preset}/${id}`; }
+  async count(what, seconds) { let o = this.tries.get(what); if (!o || o.ends < this.now()) this.tries.set(what, (o = { n: 0, ends: this.now() + seconds * 1000 })); return ++o.n; }
+  async player(id) { return this.d.players[id] || null; }
+  async start(id, name, key) { this.d.players[id] = { name, key }; return id; }
+  async rename(id, name) { this.d.players[id].name = name; return name; }
+  mine(id) { return Object.entries(this.d.groups).filter(([, g]) => g.members.includes(id)); }
+  async groups(id) { return this.mine(id).map(([code, g]) => ({ code, name: g.name, count: g.members.length })); }
+  async make(id, code, name, groups) { if (this.d.groups[code]) return 'taken'; if (this.mine(id).length >= groups) return 'too many groups'; this.d.groups[code] = { name, members: [id] }; return 'ok'; }
+  async join(id, code, room, groups) { const g = this.d.groups[code]; if (!this.d.players[id]) return 'player'; if (!g) return 'group'; if (g.members.includes(id)) return 'ok'; if (this.mine(id).length >= groups) return 'too many groups'; if (g.members.length >= room) return 'full'; g.members.push(id); return 'ok'; }
+  async leave(id, code) { const g = this.d.groups[code]; if (g) { g.members = g.members.filter((m) => m !== id); if (!g.members.length) delete this.d.groups[code]; } return 'ok'; }
+  async forget(id) { for (const [c] of this.mine(id)) await this.leave(id, c); delete this.d.players[id]; for (const l of [this.d.times, this.d.drifts]) for (const k of Object.keys(l)) if (k.endsWith('/' + id)) delete l[k]; return 'ok'; }
+  async run(id, place, { t, points, car, tune, splits, ghost }) {
+    const k = this.at(place, id), a = this.d.times[k], b = this.d.drifts[k], n = this.now(); if (!a || t < a.t) this.d.times[k] = { t, car, tune, splits, ghost, n }; if (points > (b ? b.points : 0)) this.d.drifts[k] = { points, car, tune, n };
+    return { t: this.d.times[k].t, points: this.d.drifts[k] ? this.d.drifts[k].points : 0 };
   }
+  async board(id, code, place) {
+    const g = this.d.groups[code]; if (!g || !g.members.includes(id)) return null; const rows = (l, first) => g.members.map((m) => [m, l[this.at(place, m)]]).filter(([, o]) => o).sort(([, a], [, b]) => first(a, b) || a.n - b.n).map(([m, { splits, ghost, n, ...o }]) => ({ id: m, name: this.d.players[m].name, ...o }));
+    return { count: g.members.length, times: rows(this.d.times, (a, b) => a.t - b.t), drifts: rows(this.d.drifts, (a, b) => b.points - a.points) };
+  }
+  async ghost(id, code, player, place) { const g = this.d.groups[code], o = this.d.times[this.at(place, player)]; return g && o && g.members.includes(id) && g.members.includes(player) ? { t: o.t, car: o.car, tune: o.tune, splits: o.splits, g: o.ghost } : null; }
 }
-export function storeFrom(env) { const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL, token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN; return url && token ? new RestStore(url, token) : null; }
+// Vercel's Supabase connection, or the same two values typed in by hand.
+export function storeFrom(env) { const url = env.SUPABASE_URL, key = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY; return url && key ? new SupabaseStore(url, key) : null; }
