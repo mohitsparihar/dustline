@@ -19,6 +19,8 @@ Each stage drove itself for 20 seconds, without sound or vibration. The display 
 | Battery temperature | 32 to 33 °C |
 | Script errors | none in this run |
 
+**Repeated on rc5, with the sound fix:** all 11 stages ran and the run ended with no script errors. Ten stages reported 59.8 to 59.9 frames a second, a longest frame of 33 ms (Noida) and 0.16 to 0.29 s to load. Khardung La's own line is missing from the saved log, so its figures come from rc4 only. Memory was 82 to 102 MB and the battery 30 to 31 °C.
+
 - Home: pauses, and returns to the pause menu at the same moment.
 - Back: closes the pause menu, and opens it while driving.
 - Screen off, then unlocked: same process, still paused at the same moment, no vibration left running.
@@ -29,6 +31,5 @@ Each stage drove itself for 20 seconds, without sound or vibration. The display 
 - When the game drives itself, the pedals show the gas, brake and handbrake being used, in percent.
 
 ## Not covered
-- A repeat of the phone run with rc5.
 - Long sessions, other phones, and frame rate with sound and vibration on.
 - The feel of Rally, which only a playtest can judge.

@@ -37,7 +37,7 @@ Steps 1 to 3 do not change the handling. You get the first test APK after step 3
 - **Steps 6 and 7: done in 3.4-dev4, waiting for a playtest.** Rally was approved to continue on 28 December 2026 but is not the default yet.
 - **Steps 8 and 9: done in 3.4-dev6, waiting for a playtest.** Steps 6 and 7 were approved.
 - **Flow, added after playtesting dev6:** good inputs must give smooth, linked drifts. Done in 3.4-rc3, waiting for a playtest.
-- **Step 10: done on rc4, repeat on rc5 open.** Results are in `VALIDATION-3.4.md`.
+- **Step 10: done, on rc4 and again on rc5.** Results are in `VALIDATION-3.4.md`.
 - **Brought forward from step 7:** brake pressure and lock-up help, because lower grip needed it.
 - **Playground:** Settings > Picture and sound > Developer tools, then the Developer tab.
 - **To check on a phone:** the frame rate and "frames with no movement" in the telemetry panel.
