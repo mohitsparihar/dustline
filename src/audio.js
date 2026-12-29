@@ -41,7 +41,7 @@ export class Audio {
     // Lifting off at high revs lets the exhaust pop
     if (this.gas > 0.6 && gas < 0.1 && red > 0.6 && v.whistle >= 0.5) for (let k = 0; k < 3; k++) this.hiss(t + 0.05 + k * 0.07 + Math.random() * 0.05, 0.05, 0.07, 300, this.sfx); this.gas = gas;
     // Tyres: hard ground screeches, loose ground rumbles and sprays
-    let hard = 0, soft = 0, wet = 0; for (const w of car.wheels) if (w.grounded) { const L = w.surface, sl = w.slide; if (L === 'track' || L === 'tarmac') hard += sl; else if (L === 'wet' || L === 'broken') { hard += sl * 0.45; soft += sl * 0.4; wet = 1; } else if (L !== 'ice') soft += sl; else hard += sl * 0.2; }
+    let hard = 0, soft = 0, wet = 0; for (const w of car.wheels) if (w.grounded) { const L = w.surface, sl = w.slide || 0; if (L === 'track' || L === 'tarmac') hard += sl; else if (L === 'wet' || L === 'broken') { hard += sl * 0.45; soft += sl * 0.4; wet = 1; } else if (L !== 'ice') soft += sl; else hard += sl * 0.2; }
     hard /= 4; soft /= 4; const cry = Math.min(1, Math.max(0, (hard - 2.2) / 6)), on = car.wheels[2].grounded ? 1 : 0, L = car.wheels[2].surface, loose = L === 'track' || L === 'tarmac' ? 0.12 : L === 'wet' ? 0.25 : L === 'ice' ? 0.15 : L === 'snow' ? 0.5 : 1;
     s(this.sqG.gain, cry ** 1.2 * 1.5, 0.05); s(this.sq2G.gain, Math.min(1, Math.max(0, (hard - 5) / 7)) * 1.1, 0.06); if (this.sq) s(this.sq.playbackRate, 0.86 + Math.min(0.3, car.speed * 0.006) + 0.04, 0.08); if (this.sq2) s(this.sq2.playbackRate, 0.9 + Math.min(0.22, hard * 0.012), 0.08);
     s(this.grG.gain, on * loose * Math.min(0.55, car.speed * 0.018), 0.08); s(this.grF.frequency, L === 'snow' ? 900 : 1300 + car.speed * 60, 0.1); if (this.gr) s(this.gr.playbackRate, 0.75 + Math.min(0.55, car.speed * 0.013), 0.1);

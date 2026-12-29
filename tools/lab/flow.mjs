@@ -1,0 +1,15 @@
+// How smoothly does the car follow good inputs? node tools/lab/flow.mjs [preset]
+import * as P from '../../src/physics.js'; import * as L from '../../src/legacy/physics33.js'; import { rig } from './scenarios.mjs';
+const D = 180 / Math.PI, HZ = 60, ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, r1 = (x) => Math.round(x * 10) / 10;
+export const mod = (how) => (how === 'legacy' ? L : P);
+// Settled slide for a fixed steering and gas, after a gentle entry.
+export function settled(how, i, surface, steer, gas, v = 20) { const { c, go, slip } = rig(mod(how), i, { surface, how, v }); let sum = 0, n = 0, spun = false; go(3.2, (t) => ({ steer: steer * ease(t / 0.4), gas }), (t) => { const s = Math.abs(slip()); if (s > 75) spun = true; if (t > 1.4) { sum += s; n++; } }); return { slide: r1(sum / n), spun, kept: r1(c.speed / v) }; }
+// Seconds from a steering step to 60% of the turning rate it reaches.
+export function answer(how, i, surface, v = 20) { const { c, go } = rig(mod(how), i, { surface, how, v }); const y = []; go(1.2, { steer: 0.5, gas: 0.4 }, () => { y.push(Math.abs(c.yawRate)); }); const top = Math.max(...y.slice(0, 50)); return r1((y.findIndex((q) => q > top * 0.6) / HZ) * 100) / 100; }
+// Linked bends: the driver leans on the wheel left, right, left with smooth hands, lifting briefly at each change.
+export function link(how, i, surface, { v = 21, amp = 0.75, beat = 1.5, n = 4 } = {}) {
+  const { c, go, slip } = rig(mod(how), i, { surface, how, v }); let peak = [], cur = 0, sign = 0, jerk = 0, last = 0, lastA = 0, spun = false; const swing = [];
+  go(beat * n, (t) => { const k = Math.floor(t / beat), u = (t % beat) / beat, dir = k & 1 ? -1 : 1, prev = k ? -dir : 0, s = prev + (dir - prev) * ease(u / 0.3); return { steer: amp * s, gas: u < 0.18 ? 0.15 : 0.75 }; }, (t) => { const s = slip(), sg = Math.sign(s); if (Math.abs(s) > 80) spun = true; if (sg !== sign && Math.abs(s) > 3) { if (sign) swing.push(cur); cur = 0; sign = sg; } cur = Math.max(cur, Math.abs(s)); const a = (c.yawRate - last) * HZ; if (t > 0.1) jerk = Math.max(jerk, Math.abs(a - lastA) * HZ); lastA = a; last = c.yawRate; });
+  swing.push(cur); return { swings: swing.length, slides: swing.map(Math.round).join('/'), even: r1(Math.min(...swing.slice(1)) / Math.max(...swing.slice(1)) || 0), kept: Math.round((c.speed / v) * 100), jerk: Math.round(jerk), spun };
+}
+if (process.argv[1].endsWith('flow.mjs')) for (const how of process.argv[2] ? [process.argv[2]] : ['legacy', 'arcade', 'rally', 'pro']) { console.log('\n== ' + how); P.CARS.forEach((c, i) => { for (const s of ['tarmac', 'gravel', 'snow']) { const st = [0.25, 0.5, 0.75, 1].map((q) => settled(how, i, s, q, 0.6)), g = [0.2, 0.5, 0.8, 1].map((q) => settled(how, i, s, 0.6, q)), k = link(how, i, s); console.log(c.id.padEnd(8), s.padEnd(6), 'steer', st.map((q) => q.slide + (q.spun ? '!' : '')).join(' ').padEnd(24), 'gas', g.map((q) => q.slide + (q.spun ? '!' : '')).join(' ').padEnd(24), 'answers', answer(how, i, s) + 's', '| linked', k.slides.padEnd(14), 'kept', k.kept + '%', 'jerk', k.jerk, k.spun ? 'SPUN' : ''); } }); }

@@ -42,5 +42,12 @@ export class Input {
     for (const p of ['gas', 'brake']) this.ped[p] += clamp(W[p] - this.ped[p], -dt * 14, dt * rate); this.ped.hand = W.hand;
     return { steer: this.steer, ...this.ped };
   }
-  draw(steer) { for (const b of this.btns) b.style.setProperty('--f', `${Math.round(this.ped[b.dataset.p] * 100)}%`); this.art.style.transform = `rotate(${(this.st ? this.ang : steer * 105).toFixed(1)}deg)`; }
+  // auto: what the self-driving test is pressing, shown on the same pedals with the amount in figures.
+  draw(steer, auto = null) {
+    for (const b of this.btns) {
+      const k = b.dataset.p, pct = `${Math.round((auto || this.ped)[k] * 100)}%`; b.style.setProperty('--f', pct);
+      if (auto) { b.dataset.v = pct; b.classList.toggle('on', auto[k] > 0); } else if (b.dataset.v) { delete b.dataset.v; b.classList.toggle('on', this.want[k] > 0); }
+    }
+    this.art.style.transform = `rotate(${(this.st ? this.ang : steer * 105).toFixed(1)}deg)`;
+  }
 }

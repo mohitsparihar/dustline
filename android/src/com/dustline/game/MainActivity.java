@@ -30,6 +30,10 @@ public class MainActivity extends Activity implements SensorEventListener {
   private final class Tilt {
     @JavascriptInterface public float angle() { return tilt; }
     /** One short pulse, amplitude 1 to 255. */
+    /** Self-test results, for the developer log. */
+    @JavascriptInterface public void note(String s) { android.util.Log.i("DustlineTest", s); }
+    /** Ends any rumble at once. */
+    @JavascriptInterface public void still() { if (vibrator != null) vibrator.cancel(); }
     @JavascriptInterface public boolean buzz(int ms, int amp) {
       if (vibrator == null || !vibrator.hasVibrator()) return false;
       int a = Math.max(1, Math.min(255, amp)), t = Math.max(10, Math.min(600, ms));
@@ -69,6 +73,13 @@ public class MainActivity extends Activity implements SensorEventListener {
     web.setBackgroundColor(0xFFFFC52E);
     web.setOverScrollMode(View.OVER_SCROLL_NEVER);
     web.setHapticFeedbackEnabled(false);
+    // Script errors go to the developer log with their file and line; the page itself only sees "Script error." for local files.
+    web.setWebChromeClient(new android.webkit.WebChromeClient() {
+      @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+        if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) android.util.Log.e("DustlineTest", "CONSOLE " + m.message() + " @" + m.sourceId() + ":" + m.lineNumber());
+        return true;
+      }
+    });
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
@@ -81,7 +92,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     web.addJavascriptInterface(new Tilt(), "DustlineTilt");
     setContentView(web);
     if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back);
-    web.loadUrl("file:///android_asset/index.html");
+    // Development only: adb shell am start -n com.dustline.game/.MainActivity --ei selftest 20
+    int test = getIntent().getIntExtra("selftest", 0);
+    web.loadUrl("file:///android_asset/index.html" + (test > 0 ? "#selftest=" + Math.min(test, 120) : ""));
   }
 
   @SuppressWarnings("deprecation")
@@ -95,7 +108,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     web.evaluateJavascript("window.dustlineBack ? dustlineBack() : false", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
   }
   @Override public void onBackPressed() { back(); }
-  @Override protected void onPause() { sensors.unregisterListener(this); web.evaluateJavascript("window.dustlinePause && dustlinePause(true)", null); web.onPause(); super.onPause(); }
+  @Override protected void onPause() { if (vibrator != null) vibrator.cancel(); sensors.unregisterListener(this); web.evaluateJavascript("window.dustlinePause && dustlinePause(true)", null); web.onPause(); super.onPause(); }
   @Override protected void onResume() { super.onResume(); if (sensor != null) sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME); web.onResume(); web.evaluateJavascript("window.dustlinePause && dustlinePause(false)", null); }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 }
