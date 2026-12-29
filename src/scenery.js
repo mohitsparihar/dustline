@@ -5,6 +5,7 @@ import { Exact as Math } from './exact.js';
 import { Geo } from './ink.js';
 import { rng } from './noise.js';
 import { M4, V, cone, cyl, ico, dome } from './world.js';
+import { taken } from './landmarks.js';
 
 // A house front. Its face is at x = 0 looking towards -x, so x grows away from the street; L is its length along the street.
 function kolkataHouse(k) {
@@ -29,7 +30,7 @@ const lamp = (glow) => new Geo().add(cyl(0.06, 0.1, 6.4, 5), 0x3a3850, M4(0, 3, 
 // Puts house fronts along the street wherever they fit without standing on another part of the road.
 function terrace(w, models, L, gap, allowed) {
   const T = w.track, step = L / 2, lists = models.map(() => []), R = w.R, rim = T.w + gap; for (const s of [1, -1]) for (let i = 26; i < T.n - 50; i += step + 0.1) {
-    const m = Math.min(T.n - 1, Math.round(i)), k = Math.floor(R() * models.length), a = T.a[m], [x, y, z] = w.at(m, s * rim), dx = Math.cos(a) * s, dz = -Math.sin(a) * s, sx = Math.sin(a), sz = Math.cos(a); if (allowed && !allowed(m, s)) continue;
+    const m = Math.min(T.n - 1, Math.round(i)), k = Math.floor(R() * models.length), a = T.a[m], [x, y, z] = w.at(m, s * rim), dx = Math.cos(a) * s, dz = -Math.sin(a) * s, sx = Math.sin(a), sz = Math.cos(a); if ((allowed && !allowed(m, s)) || taken(w.stage, T, m, s, L)) continue;
     let clear = true; for (const [o, l] of [[0, -L / 2], [0, L / 2], [0, 0], [7, -L / 2], [7, L / 2]]) if (T.nearest(x + dx * o + sx * l, z + dz * o + sz * l).d < rim - 0.4) clear = false; if (!clear) continue;
     lists[k].push({ x, y: y - 0.1, z, r: a + (s > 0 ? 0 : Math.PI), s: 1 });
   } lists.forEach((l, k) => l.length && w.scatter(models[k], l, true, 330));
@@ -61,7 +62,7 @@ function streets(w) {
     const hedge = new Geo().box(0.9, 0.9, 3.4, 0, 0.4, 0, 0x4a7f3f).box(0.5, 0.2, 3.2, 0, 0.9, 0, 0xe0708a).build(), hl = []; for (let i = 14; i < T.n - 14; i += 4) for (const s of [1, -1]) { const [x, , z] = w.at(i, s * (T.w + 9.5)), q = T.nearest(x, z); if (q.d > T.w + 9) hl.push({ x, z, y: w.landY(x, z, q), r: T.a[i], s: 1 }); } w.scatter(hedge, hl, false, 220);
     const bl = []; for (let i = 40; i < T.n - 40; i += 32) for (const s of [1, -1]) { const [x, , z] = w.at(i, s * (T.w + 24)), q = T.nearest(x, z); if (q.d < T.w + 23 || (i / 32) & 1) continue; bl.push({ x, z, y: w.landY(x, z, q) - 0.1, r: T.a[i] + (s > 0 ? 0 : Math.PI), s: 1 }); for (let l = -14; l <= 14; l += 7) w.solid(x + Math.sin(T.a[i]) * l, z + Math.cos(T.a[i]) * l, 2.6); } w.scatter(delhiBlock(), bl, true, 520);
     // A sandstone arch in the middle of the hexagon
-    if (st.arch) { const [x, z] = st.arch, g = new Geo(); for (const s of [1, -1]) g.box(9, 30, 11, s * 9, 14, 0, 0xe0b27c).box(10, 2, 12, s * 9, 1, 0, 0xc98f5e); g.box(28, 10, 11.5, 0, 33, 0, 0xe0b27c).box(30, 1.6, 13, 0, 28.6, 0, 0xc98f5e).box(30, 1.6, 13, 0, 38, 0, 0xc98f5e).box(20, 3, 9, 0, 40, 0, 0xe8bf8a).add(dome(3), 0xc98f5e, M4(0, 41.4, 0)); const m = new THREE.Mesh(g.build(), w.mat), q = T.nearest(x, z); m.position.set(x, w.height(x, z) - 0.5, z); m.rotation.y = T.a[q.i] + Math.PI / 2; m.castShadow = true; w.scene.add(m); }
+    if (st.arch) { const [x, z] = st.arch, g = new Geo(); for (const s of [1, -1]) g.box(9, 30, 11, s * 9, 14, 0, 0xe0b27c).box(10, 2, 12, s * 9, 1, 0, 0xc98f5e); g.box(28, 10, 11.5, 0, 33, 0, 0xe0b27c).box(30, 1.6, 13, 0, 28.6, 0, 0xc98f5e).box(30, 1.6, 13, 0, 38, 0, 0xc98f5e).box(20, 3, 9, 0, 40, 0, 0xe8bf8a).add(dome(3), 0xc98f5e, M4(0, 41.4, 0)); const m = new THREE.Mesh(g.build(), w.mat), q = T.nearest(x, z); m.position.set(x, w.height(x, z) - 0.5, z); m.scale.setScalar(1.7); m.rotation.y = T.a[q.i] + Math.PI / 2; /* larger than life, to stand above the trees */ m.castShadow = true; w.scene.add(m); }
     lamps(w, 0xfff4cc, 18, 2.2); w.beside(taxi(0x23222e, 0xf5c22e), [[0.08, 1], [0.21, -1], [0.44, 1], [0.7, -1], [0.88, 1]], 2.8, 1.5); w.beside(w.rickshaw(0x2f8f5a), [[0.15, -1], [0.35, 1], [0.6, -1], [0.8, 1]], 2.6, 1); w.beside(w.bus(0x2f9a5a, 0xf6f2e6), [[0.29, 1], [0.93, -1]], 3.2, 1.8);
   }
 }

@@ -22,6 +22,7 @@ import { Input } from './input.js';
 import { Haptics } from './haptics.js';
 import { DriftScore, DRIFT_NAMES, DRIFT_STAMPS, stampsFor } from './score.js';
 import { drawMap, mapWidth } from './map.js';
+import { passing } from './landmarks.js';
 
 const $ = (s) => document.querySelector(s), B = document.body, Q = new URLSearchParams(location.search);
 const KEY = 'dustline.v2';
@@ -264,6 +265,8 @@ function present(dt, now, part = 1) {
   const b = r.chase0; if (r.ghost && b) { const f = Math.min(b.g.length / 4 - 1.001, (r.t - (1 - part) * H) * 10), i = Math.max(0, f | 0), u = f - i, G = b.g, o = i * 4; if (o + 7 < G.length) { r.ghost.root.position.set(G[o] + (G[o + 4] - G[o]) * u, G[o + 1] + (G[o + 5] - G[o + 1]) * u, G[o + 2] + (G[o + 6] - G[o + 2]) * u); r.ghost.root.rotation.y = G[o + 3] + (G[o + 7] - G[o + 3]) * u; const run = Math.hypot(G[o + 4] - G[o], G[o + 6] - G[o + 2]); if (run > 0.3) r.ghost.chassis.rotation.x += (-Math.atan2(G[o + 5] - G[o + 1], run) - r.ghost.chassis.rotation.x) * 0.15; } }
   audio.drive(sheet ? null : r.car);
   if (save.tele && r.tele) { $('#tele').hidden = false; if (now - (r.teleAt || 0) > 0.1) { r.teleAt = now; tele.draw($('#tele'), r.tele, pace.stats, `${PRESETS[r.preset].name}, ${GARAGE[r.mine].short}, ${r.car.bhp} bhp`); } } else $('#tele').hidden = true;
+  // The name of a real place, shown for a few seconds as it comes up.
+  if (r.state === 'run' && !r.lab) { const L = r.track.length, p = passing(r.stage.id).find((q) => r.s > q[1] * L - 110 && r.s < q[1] * L + 10), el = $('#place'); if (p && r.sight !== p) { r.sight = p; el.textContent = p[4]; } el.classList.toggle('show', !!p); } else $('#place').classList.remove('show');
   drawDrift(dt); $('#time').textContent = fmt(r.t); $('#speed b').textContent = Math.round(c.speed * 3.6);
   const n = r.track.nextNote(r.s), away = n ? n.s - r.s : 999, el = $('#note'), vis = n && away < 130 && r.state !== 'done' && !r.stage.lab; el.classList.toggle('show', !!vis);
   if (vis) { if (r.lastNote !== n) { r.lastNote = n; el.innerHTML = noteSVG(n) + `<div>${GN[n.grade]} ${n.dir > 0 ? 'right' : 'left'}<small></small></div>`; } el.querySelector('small').textContent = away > 6 ? `${Math.round(away / 10) * 10 || 10} m` : 'Now'; }
