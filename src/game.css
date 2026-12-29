@@ -106,6 +106,7 @@ dd{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 #pedals [data-p=gas],#pedals [data-p=brake]{background:linear-gradient(0deg,var(--sun) var(--f,0%),#23204a73 var(--f,0%));text-shadow:0 0 3px var(--ink),0 0 3px var(--ink),0 0 5px var(--ink)}
 #pedals [data-p=hand]{height:70px;width:84px;font-size:14px;line-height:1.1}
 #pedals [data-p=hand].on{background:var(--sun);color:var(--ink)}
+#pedals [data-v]::after{content:attr(data-v);display:block;font-size:20px;line-height:1.2}
 .keys #steer,.keys #pedals{opacity:0}
 /* Sheets */
 #sheet{background:#23204aa6;display:grid;place-items:center;padding:10px}

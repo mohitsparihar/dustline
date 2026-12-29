@@ -98,7 +98,7 @@ export class Vehicle {
     const g = this.ground(x, z);
     Object.assign(this, { x, z, yaw, y: g.h + this.spec.cg, vx: 0, vz: 0, vy: 0, yawRate: 0, spinUp: 0, pitch: 0, roll: 0,
       pitchRate: 0, rollRate: 0, steer: 0, gear: 0, shift: 0, rpm: 900, vf: 0, vl: 0, speed: 0, air: 0, landed: 0, slipAngle: 0, lastAngle: 0, slideRate: 0, helpYaw: 0, tyreYaw: 0, lastHit: null, throttle: 0, boost: 0 });
-    for (const w of this.wheels) { w.w = 0; w.prev = null; w.slip = 0; w.side = 0; w.fore = 0; }
+    for (const w of this.wheels) { w.w = 0; w.prev = null; w.slip = 0; w.slide = 0; w.side = 0; w.fore = 0; }
   }
 
   // Grip at the limit on a surface, for the car's weaker axle.

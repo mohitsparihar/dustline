@@ -217,7 +217,7 @@ const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function present(dt, now, part = 1) {
   const r = race, hint = r.track.hint; if (!r.b) { r.b = snapshot(r.car); r.a = snapshot(r.car); }
   const c = (r.view = blend(r.a, r.b, part, r.view || undefined)); poseCar(r.model, c, r.snap ? 0 : dt); r.snap = false; r.fx.update(c, dt, r.P.SURFACES);
-  let sx, cz; input.draw(r.inp ? r.inp.steer : 0);
+  let sx, cz; input.draw(r.inp ? r.inp.steer : 0, r.auto && r.inp ? r.inp : null);
   if (r.preset === 'legacy') { // the 3.3 camera, kept with the 3.3 handling
     const mv = c.speed > 4 && c.vf > 0 ? c.yaw + c.driftAngle * 0.72 : c.yaw; r.dir += angle(mv - r.dir) * (1 - Math.exp(-dt * 3.6));
     const hi = save.view, v = Math.min(1, c.speed / 36), D = hi ? 12 + v * 4.5 : 8.6 + v * 3, H = hi ? 6.6 + v * 1.6 : 3.5 + v * 0.9, g = c.y; sx = Math.sin(r.dir); cz = Math.cos(r.dir);

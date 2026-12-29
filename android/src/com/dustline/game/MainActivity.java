@@ -73,6 +73,13 @@ public class MainActivity extends Activity implements SensorEventListener {
     web.setBackgroundColor(0xFFFFC52E);
     web.setOverScrollMode(View.OVER_SCROLL_NEVER);
     web.setHapticFeedbackEnabled(false);
+    // Script errors go to the developer log with their file and line; the page itself only sees "Script error." for local files.
+    web.setWebChromeClient(new android.webkit.WebChromeClient() {
+      @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+        if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) android.util.Log.e("DustlineTest", "CONSOLE " + m.message() + " @" + m.sourceId() + ":" + m.lineNumber());
+        return true;
+      }
+    });
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
