@@ -32,16 +32,16 @@ Leaderboards, friend groups and racing a friend's ghost. For groups of friends: 
 ## Trying it at home
 `npm run dev`, then open http://localhost:5178. A pretend score server keeps scores in `dist/scores.json`. Open a second browser or a private window to be the second player.
 
-## Putting it live
-Nothing here is live until these are done:
+## How it was put live
+Done on 29 December 2026. The same steps set up a fresh copy:
 1. Make a free Supabase project in **Mumbai (ap-south-1)**. The score server also runs in Mumbai (`regions` in `vercel.json`), so the two are close together.
 2. In Supabase, open **SQL Editor**, paste all of `server/supabase.sql` and press **Run**.
 3. In Supabase, open **Settings > API Keys**. Copy a **secret** key (it starts with `sb_secret_`), not the publishable one.
 4. In the Vercel project, open **Settings > Environment Variables** and add `SUPABASE_URL` (the project's address, `https://….supabase.co`) and `SUPABASE_SECRET_KEY`. Never put the secret key in the code or a chat.
-5. Merge this branch into `master` and push.
+5. Push to `master`.
 6. Finish a stage in two browsers and compare.
 
-Pushing the branch alone makes Vercel publish a separate preview site. Without the database the game says the leaderboards are not switched on yet, and everything else works.
+Pushing any other branch makes Vercel publish a separate preview site, which uses the same database. Without the database the game says the leaderboards are not switched on yet, and everything else works.
 
 **Pausing:** Supabase pauses a free project after about a week with little use, and sends a warning email first. While it is paused the game says there is no connection, and runs wait on each phone. Open the Supabase dashboard and restore the project to bring everything back.
 
