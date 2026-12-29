@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.3
+- **Current version:** 3.4
 - **Runs on:** Android 8 or newer, landscape, fully offline
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -40,10 +40,12 @@ Made-up names and original shapes, each a common type of car in India. Power can
 | Garuda R4 | Rally car, four-wheel drive | 300 / 360 / 420 | 1,160 kg | Late turbo punch, lively tail |
 
 ### Driving
+- Four handling modes, each with its own records: **Rally** (the default), **Arcade** (high grip, strong help), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
 - Every tyre has its own grip, and weight shifts as you brake, turn and lift off.
-- Full steering always asks for the tightest turn the surface allows.
-- Slides grow with speed, steering angle and how loose the ground is.
-- A spun car swings itself back to face the way it is moving. A Reset button puts you back on the road already rolling.
+- In Rally and Pro only the tyres turn the car. Help works through the steering, gas and brakes, and has its own slider.
+- Drifts can be started with steering, a lift, the brakes, the handbrake or power, and linked from bend to bend.
+- Each car has its own engine curve, gearbox, differentials and suspension travel.
+- Hits depend on speed and angle. A Reset button puts you back on the road already rolling.
 
 ### Controls
 - Tilt steering, or an on-screen wheel that overrides tilt while held.
@@ -82,6 +84,7 @@ Made-up names and original shapes, each a common type of car in India. Power can
 | 3.1 | A separate recorded engine for each car, no distortion |
 | 3.2 | Wheels stay attached to the car off-road and on steep slopes |
 | 3.3 | Vibration marked as game output and made stronger, with a test button |
+| 3.4 | New driving physics with Rally, Arcade and Pro, linked drifts, engine curves, differentials, real collisions, new camera, calmer vibration |
 
 ## How it is built
 
@@ -89,7 +92,10 @@ The game is written in JavaScript with Three.js, bundled into one offline page, 
 
 | Where | What it does |
 |---|---|
-| `src/physics.js` | Car handling, surfaces and car numbers |
+| `src/physics.js`, `src/handling.js` | Car handling, surfaces, car numbers and the handling modes |
+| `src/legacy/` | The 3.3 handling, frozen |
+| `src/camera.js`, `src/saves.js` | Chase camera, and records for each mode |
+| `src/playground.js`, `src/telemetry.js`, `tools/lab/` | Test courses, live readings and measurements |
 | `src/track.js`, `src/stages.js` | Roads, corner calls and stage settings |
 | `src/world.js`, `src/ink.js` | Scenery and the poster look |
 | `src/cars.js`, `src/pose.js` | Car models, and how body and wheels move together |
@@ -124,6 +130,8 @@ The checks include an automatic driver that must finish every stage in every car
 - **Rollovers:** cars tip to about 45 degrees but cannot roll onto the roof.
 - **East Coast Road** is nearly straight in real life, so it suits speed more than drifting.
 - **Play Store:** the APK uses a test key. A store release would need a proper key and a store listing.
+
+- **3.4 physics:** what changed and how it was tested is in [docs/physics](physics).
 
 ## Ideas not started
 - Ghost rivals at three skill levels
