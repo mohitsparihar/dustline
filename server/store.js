@@ -15,12 +15,16 @@ export class SupabaseStore {
   join(id, code, room, groups) { return this.call('join', { id, code, room, groups }); }
   leave(id, code) { return this.call('leave', { id, code }); }
   forget(id) { return this.call('forget', { id }); }
-  run(id, place, r) { return this.call('run', { id, ...place, t: r.t, points: r.points, car: r.car, tune: r.tune, splits: r.splits, ghost: r.ghost }); }
+  run(id, place, r) { return this.call('run', { id, ...place, t: r.t, points: r.points, car: String(r.car), tune: r.tune, splits: r.splits, ghost: r.ghost }); }
   board(id, code, place) { return this.call('board', { id, code, ...place }); }
   ghost(id, code, player, place) { return this.call('ghost', { id, code, player, ...place }); }
+  contentList() { return this.call('content', {}); }
+  contentPiece(kind, id) { return this.call('piece', { kind, piece: id }); }
+  publish(kind, id, data, solids = null) { return this.call('publish', { kind, piece: id, data, hidden: solids }); }
+  hide(kind, id) { return this.call('hide', { kind, piece: id }); }
 }
 export class MemoryStore {
-  constructor(d) { this.d = d || { players: {}, groups: {}, times: {}, drifts: {} }; this.tries = new Map(); this.now = Date.now; }
+  constructor(d) { this.d = d || { players: {}, groups: {}, times: {}, drifts: {} }; this.d.content ||= {}; this.tries = new Map(); this.now = Date.now; }
   toJSON() { return this.d; }
   at({ rules, stage, preset }, id) { return `${rules}/${stage}/${preset}/${id}`; }
   async count(what, seconds) { let o = this.tries.get(what); if (!o || o.ends < this.now()) this.tries.set(what, (o = { n: 0, ends: this.now() + seconds * 1000 })); return ++o.n; }
@@ -42,6 +46,10 @@ export class MemoryStore {
     return { count: g.members.length, times: rows(this.d.times, (a, b) => a.t - b.t), drifts: rows(this.d.drifts, (a, b) => b.points - a.points) };
   }
   async ghost(id, code, player, place) { const g = this.d.groups[code], o = this.d.times[this.at(place, player)]; return g && o && g.members.includes(id) && g.members.includes(player) ? { t: o.t, car: o.car, tune: o.tune, splits: o.splits, g: o.ghost } : null; }
+  async contentList() { return Object.values(this.d.content).filter((p) => p.live).map(({ kind, id, rev }) => ({ kind, id, rev })); }
+  async contentPiece(kind, id) { const p = this.d.content[`${kind}:${id}`]; return p ? structuredClone(p) : null; }
+  async publish(kind, id, data, solids = null) { const k = `${kind}:${id}`, p = this.d.content[k], same = p && JSON.stringify([p.data, p.solids]) === JSON.stringify([data, solids]); this.d.content[k] = { kind, id, rev: p ? p.rev + (same ? 0 : 1) : 1, live: true, data, solids }; return this.d.content[k].rev; }
+  async hide(kind, id) { const p = this.d.content[`${kind}:${id}`]; if (!p) return null; p.live = false; return id; }
 }
 // Vercel's Supabase connection, or the same two values typed in by hand.
 export function storeFrom(env) { const url = env.SUPABASE_URL, key = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY; return url && key ? new SupabaseStore(url, key) : null; }

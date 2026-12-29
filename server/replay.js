@@ -10,14 +10,16 @@ import { unpackInputs } from '../src/packing.js';
 export const BOARDS = ['rally', 'arcade', 'pro']; // Legacy keeps the frozen 3.3 code, whose maths differs between browsers
 const LONGEST = 10 * 60; // seconds
 const roads = new Map();
-function road(id) {
-  if (!roads.has(id)) { const s = STAGES.find((q) => q.id === id); if (!s) throw new Error('no such stage'); const solids = new Solids(SOLIDS[id]); roads.set(id, { track: new Track(s).prepare(), near: (x, z) => solids.near(x, z) }); }
+// extra: a road from the database, with its own list of things to hit.
+function road(id, extra) {
+  if (!roads.has(id)) { const s = extra ? extra.stage : STAGES.find((q) => q.id === id); if (!s) throw new Error('no such stage'); if (roads.size > 40) roads.clear(); const solids = new Solids((extra && extra.solids) || SOLIDS[id]); roads.set(id, { track: new Track(s).prepare(), near: (x, z) => solids.near(x, z) }); }
   return roads.get(id);
 }
 const whole = (v, lo, hi) => { if (!Number.isInteger(v) || v < lo || v > hi) throw new Error('not a run'); return v; };
-export function replay(r) {
+// extra: { road, car } for pieces that are not built in.
+export function replay(r, extra = {}) {
   if (!r || typeof r !== 'object' || r.rules !== RULES) throw new Error('other version'); if (!BOARDS.includes(r.preset) || typeof r.log !== 'string' || !Array.isArray(r.notes) || r.notes.length > 500) throw new Error('not a run');
-  const { track, near } = road(r.stage), { physics: P, how } = PRESETS[r.preset], car = new P.Vehicle(P.CARS[whole(r.car, 0, P.CARS.length - 1)], (x, z) => track.ground(x, z), whole(r.tune, 0, 2), how);
+  const { track, near } = road(r.stage, extra.road), { physics: P, how } = PRESETS[r.preset], car = new P.Vehicle(extra.car || P.CARS[whole(r.car, 0, P.CARS.length - 1)], (x, z) => track.ground(x, z), whole(r.tune, 0, 2), how);
   car.assist = whole(r.assist, 0, 10) / 10; const log = unpackInputs(r.log, LONGEST / STEP), run = new Run(track, car, P, near).begin(); let k = 0;
   for (const q of log) {
     for (; k < r.notes.length && r.notes[k][0] === run.tick; k++) { const [, what, v] = r.notes[k]; if (what === 'r') run.recover(); else if (what === 'h') run.help(whole(v, 0, 10) / 10); }

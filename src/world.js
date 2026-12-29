@@ -4,9 +4,10 @@ import { Exact as Math } from './exact.js';
 import { Solids } from './solids.js';
 import { rng, noise, fbm } from './noise.js';
 import { DS, smooth } from './track.js';
+import { SCENERY } from './scenery.js';
 
-const M4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), V = (x, y, z) => new THREE.Vector3(x, y, z);
-const cone = (r, h, n) => new THREE.ConeGeometry(r, h, n), cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n), ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d), dome = (r) => new THREE.SphereGeometry(r, 10, 5, 0, 6.3, 0, Math.PI / 2);
+export const M4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), V = (x, y, z) => new THREE.Vector3(x, y, z);
+export const cone = (r, h, n) => new THREE.ConeGeometry(r, h, n), cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n), ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d), dome = (r) => new THREE.SphereGeometry(r, 10, 5, 0, 6.3, 0, Math.PI / 2);
 const FLAGS = [0x2f6fc0, 0xf6f2e6, 0xd63a2f, 0x2f9a5a, 0xf5c22e];
 
 export class World {
@@ -18,7 +19,7 @@ export class World {
     const L = (this.sun = new THREE.DirectionalLight(0xffffff, Math.PI)); this.dir = V(...st.light).normalize();
     L.castShadow = true; L.shadow.mapSize.set(1024, 1024); Object.assign(L.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 160 }); L.shadow.bias = -0.0012; L.shadow.normalBias = 0.05;
     this.scene.add(L, L.target); this.R = rng(77 + st.id.length * 3);
-    this.sky(); this.terrain(); this.backdrop(); this.road(); this.common(); this[st.scenery](); this.gates(); this.weather();
+    this.sky(); this.terrain(); this.backdrop(); this.road(); this.common(); SCENERY[st.scenery] ? SCENERY[st.scenery](this) : this[st.scenery](); this.gates(); this.weather();
   }
   sky() {
     const c = this.stage.colors;
@@ -31,6 +32,7 @@ export class World {
 }` });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 16), m); this.dome.renderOrder = -1; this.dome.frustumCulled = false; this.scene.add(this.dome);
   }
+  has(scenery) { return !!SCENERY[scenery] || typeof this[scenery] === 'function'; }
   height(x, z) { const T = this.track; if (x > T.minX && z > T.minZ && x < T.minX + (T.nx - 1) * T.cell && z < T.minZ + (T.nz - 1) * T.cell) return T.farHeight(x, z); return T.dem(x, z) + this.stage.land(x, z, 400, fbm); }
   landY(x, z, q) { const T = this.track, t = T.landT(q.d); return q.h * (1 - t) + T.farHeight(x, z) * t - 0.4 * (1 - smooth(T.w + T.blend0 - 0.5, T.w + T.blend0 + 2.5, q.d)); }
   tone(h, slope, n, x, z) {
@@ -112,6 +114,7 @@ export class World {
   // Things parked beside the road, facing along it.
   beside(geo, places, off, r, turn = 0, up = -0.3) { const T = this.track, l = []; for (const [f, sd] of places) { const i = Math.round(f * T.n); let side = sd; if (T.wall[side > 0 ? 0 : 1][i]) side = -side; const o = side * (T.w + off), [x, , z] = this.at(i, o), q = T.nearest(x, z); if (q.d < T.w + off - 0.8) continue; l.push({ x, z, y: Math.max(this.landY(x, z, q), q.h - 0.35) + (up + 0.3), r: T.a[i] + (side > 0 ? turn : turn + Math.PI), s: 1 }); if (r) this.solid(x, z, r); } this.scatter(geo, l); return l; }
   board(text, sub, f, side, bg = '#1d6b4a', fg = '#fff') {
+    if (this.stage.signs) { const s = this.stage.signs[(this.signs = (this.signs ?? -1) + 1)]; if (!s) return; [text, sub, f, side, bg = '#1d6b4a', fg = '#fff'] = s; } // roads that share scenery bring their own words
     const T = this.track, i = Math.round(f * T.n), c = document.createElement('canvas'); c.width = 512; c.height = 224; const x = c.getContext('2d'); x.fillStyle = fg; x.fillRect(0, 0, 512, 224); x.fillStyle = bg; x.fillRect(9, 9, 494, 206); x.fillStyle = fg; x.textAlign = 'center'; let z = 92; do { x.font = `900 ${z}px "Big Shoulders Display", sans-serif`; z -= 4; } while (x.measureText(text).width > 460); x.fillText(text, 256, 112); x.font = '800 38px Overpass, sans-serif'; x.fillText(sub, 256, 178);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (T.wall[side > 0 ? 0 : 1][i]) side = -side; const [X, Y, Z] = this.at(i, side * (T.w + 2.6)), g = new THREE.Group(), b = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.5), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })); b.position.y = 2.4;
     const p = new THREE.Mesh(new Geo().box(0.12, 2.6, 0.12, 1.3, 1, -0.08, 0x3a3850).box(0.12, 2.6, 0.12, -1.3, 1, -0.08, 0x3a3850).build(), this.mat); p.castShadow = true; g.add(b, p); g.position.set(X, Y - 0.2, Z); g.rotation.y = T.a[i] + Math.PI + side * 0.25; this.scene.add(g); this.solid(X, Z, 0.8);
@@ -121,7 +124,7 @@ export class World {
     const T = this.track, st = this.stage, R = this.R;
     // Parapet blocks in black and white
     const wl = []; for (const s of [0, 1]) for (let i = 2; i < T.n - 2; i += 2) if (T.wall[s][i]) { const [x, y, z] = this.at(i, (s ? -1 : 1) * (T.w + 1.15), -0.25); wl.push({ x, y, z, r: T.a[i], s: 1 }); }
-    this.scatter(new Geo().box(0.42, 1, 2.7, 0, 0.4, 0, 0xf4f0e4).box(0.44, 1.01, 0.62, 0, 0.4, 0.68, 0x2a2838).box(0.44, 1.01, 0.62, 0, 0.4, -0.68, 0x2a2838).build(), wl, true, 600);
+    if (!st.walled) this.scatter(new Geo().box(0.42, 1, 2.7, 0, 0.4, 0, 0xf4f0e4).box(0.44, 1.01, 0.62, 0, 0.4, 0.68, 0x2a2838).box(0.44, 1.01, 0.62, 0, 0.4, -0.68, 0x2a2838).build(), wl, true, 600);
     // Kilometre stones: yellow cap, white base
     if (st.scenery !== 'circuit') { const stone = new Geo().box(0.5, 0.6, 0.26, 0, 0.3, 0, 0xf6f2e6).add(cyl(0.25, 0.25, 0.26, 10), 0xf5b81f, new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0.62, 0)).box(0.32, 0.07, 0.28, 0, 0.36, 0, 0x2a2838).box(0.22, 0.07, 0.28, 0, 0.22, 0, 0x2a2838).build(), l = []; for (let s = 100; s < T.length - 60; s += 200) l.push([s / T.length, 1]); this.beside(stone, l, 1.5, 0); }
     // Corner posts
@@ -139,6 +142,8 @@ export class World {
     const T = this.track; for (const f of fs) { const i = Math.round(f * T.n), g = new Geo(), W = T.w + 2.1, h = 5.6; for (const s of [1, -1]) g.box(0.14, h + 0.4, 0.14, s * W, h / 2 - 0.2, 0, 0x5a4a4a); const n = 22, p = (u) => [-W + 2 * W * u, h - Math.sin(Math.PI * u) * 1.1, 0]; for (let k = 0; k < n; k++) { const a = p(k / n), b = p((k + 0.82) / n), d = 0.55; for (const [q, r] of [[a, b], [b, a]]) g.quad(q, r, [r[0], r[1] - d, 0.12], [q[0], q[1] - d, 0.12], FLAGS[k % 5]); } const m = new THREE.Mesh(g.build(), this.mat); m.castShadow = true; const q = T.pose(i * DS); m.position.set(q.x, q.y, q.z); m.rotation.y = q.a; this.scene.add(m); } }
   stupa(places) { const g = new Geo().box(3, 0.6, 3, 0, 0.3, 0, 0xf6f2e6).box(2.4, 0.5, 2.4, 0, 0.85, 0, 0xd8452f).box(2, 0.4, 2, 0, 1.3, 0, 0xf6f2e6).add(dome(1.05), 0xf6f2e6, M4(0, 1.5, 0)).box(0.55, 0.45, 0.55, 0, 2.7, 0, 0xf5b81f).add(cone(0.3, 1.3, 8), 0xe8a21c, M4(0, 3.5, 0)).add(ico(0.16), 0xf5c22e, M4(0, 4.25, 0)).build(); this.beside(g, places, 5, 1.9); }
 
+  gopuram() { const g = new Geo().box(3.4, 2.2, 3.4, 0, 1, 0, 0xf3e3bf).box(1, 1.6, 0.1, 0, 0.8, 1.72, 0x3a2030); let y = 2.1; [[3, 0xe2502f], [2.5, 0xf5c22e], [2, 0x2b8c96], [1.5, 0xd84f8c]].forEach(([w, c]) => { g.box(w, 0.85, w * 0.8, 0, y + 0.42, 0, c); for (const x of [-0.35, 0, 0.35]) g.box(0.16 * w, 0.5, 0.06, x * w * 0.8, y + 0.42, w * 0.4 + 0.02, 0xf6f2e6); y += 0.85; }); g.add(cyl(0.45, 0.45, 1.5, 8), 0xf5b81f, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0, y + 0.3, 0)); return g.build(); }
+
   tea() {
     const T = this.track, R = this.R, rows = [];
     for (let i = 6; i < T.n - 6; i++) for (const s of [1, -1]) for (let r = 0; r < 7; r++) { if (noise(i * 0.03, s * 7 + 20) < 0.32 || (T.wall[s > 0 ? 0 : 1][i] && r < 1)) continue; const o = T.w + 3.6 + r * 2.5, [x, , z] = this.at(i, s * o), q = T.nearest(x, z); if (q.d < o - 0.5) continue; rows.push({ x, z, y: this.landY(x, z, q) - 0.12, r: T.a[i] + Math.PI / 2, s: 0.9 + R() * 0.2 }); }
@@ -147,7 +152,7 @@ export class World {
     this.scatter(new Geo().add(ico(1), 0x8b7f86, M4(0, 0.2, 0).scale(V(1.3, 0.9, 1))).build(), this.spots(130, 4, 60));
     const hut = new Geo().box(6, 2.4, 3, 0, 1, 0, 0xf1e6c8).box(6.05, 0.5, 3.05, 0, 0.3, 0, 0x2b8c96); for (const x of [-2, 0, 2]) hut.box(0.8, 1.5, 0.1, x, 0.75, 1.52, 0x7a2f3a); hut.quad([-3.4, 2.1, 2], [3.4, 2.1, 2], [3.4, 3.4, 0], [-3.4, 3.4, 0], 0xd9532f).quad([3.4, 2.1, -2], [-3.4, 2.1, -2], [-3.4, 3.4, 0], [3.4, 3.4, 0], 0xb83f2b); this.scatter(hut.build(), this.block(this.spots(26, 14, 60), 3), true, 700);
     // Hill shrine with a stepped, painted tower
-    const g = new Geo().box(3.4, 2.2, 3.4, 0, 1, 0, 0xf3e3bf).box(1, 1.6, 0.1, 0, 0.8, 1.72, 0x3a2030); let y = 2.1; [[3, 0xe2502f], [2.5, 0xf5c22e], [2, 0x2b8c96], [1.5, 0xd84f8c]].forEach(([w, c]) => { g.box(w, 0.85, w * 0.8, 0, y + 0.42, 0, c); for (const x of [-0.35, 0, 0.35]) g.box(0.16 * w, 0.5, 0.06, x * w * 0.8, y + 0.42, w * 0.4 + 0.02, 0xf6f2e6); y += 0.85; }); g.add(cyl(0.45, 0.45, 1.5, 8), 0xf5b81f, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0, y + 0.3, 0)); this.beside(g.build(), [[0.3, 1], [0.78, -1]], 7, 2.4, -Math.PI / 2);
+    this.beside(this.gopuram(), [[0.3, 1], [0.78, -1]], 7, 2.4, -Math.PI / 2);
     this.beside(this.truck(0xe2702f, 0x2f7fb0), [[0.17, 1], [0.62, -1]], 2.6, 1.8); this.beside(this.rickshaw(0x2f8f5a), [[0.09, -1], [0.45, 1], [0.86, 1]], 2.2, 1); this.beside(this.stall(0x2b8c96), [[0.12, -1], [0.55, 1]], 4, 1.6, -Math.PI / 2); this.board('MUNNAR', 'Kerala hills, 1,600 m', 0.03, -1);
   }
   ladakh() {

@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.5.0
+- **Current version:** 3.6.0
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -12,21 +12,30 @@ Dustline is an original rally drift game for Android. It has its own name, cars,
 ### Stages
 Road shapes and heights come from open map data. Each stage is one stretch of the real road, about 3 km long except where noted.
 
-| Stage | Route | Surface |
-|---|---|---|
-| Munnar Tea Hills | NH 85, Kerala | Good tarmac |
-| Khardung La | Leh road, Ladakh | Snow and ice |
-| Greater Noida Circuit | Buddh circuit, full 5.1 km lap | Race track |
-| Zuluk Loops | Old Silk Route, Sikkim | Broken tarmac, mud |
-| Sam Dunes | Near Jaisalmer, Rajasthan | Sand |
-| Gata Loops | Manali to Leh | Dusty tarmac, gravel |
-| Zoji La | Srinagar to Leh | Broken road, mud |
-| Sela Pass | Guwahati to Tawang | Wet road, snow |
-| Cherrapunji Road | Shillong to Cherrapunji | Wet tarmac |
-| Amboli Ghat | Pune to Goa | Good tarmac |
-| East Coast Road | Chennai to Pondicherry, 3.6 km | Smooth tarmac |
+| Stage | Route | Surface | Difficulty |
+|---|---|---|---|
+| Munnar Tea Hills | NH 85, Kerala | Good tarmac | Medium |
+| Khardung La | Leh road, Ladakh | Snow and ice | Expert |
+| Greater Noida Circuit | Buddh circuit, full 5.1 km lap | Race track | Medium |
+| Zuluk Loops | Old Silk Route, Sikkim | Broken tarmac, mud | Expert |
+| Sam Dunes | Near Jaisalmer, Rajasthan | Sand | Easy |
+| Gata Loops | Manali to Leh | Dusty tarmac, gravel | Hard |
+| Zoji La | Srinagar to Leh | Broken road, mud | Hard |
+| Sela Pass | Guwahati to Tawang | Wet road, snow | Hard |
+| Cherrapunji Road | Shillong to Cherrapunji | Wet tarmac | Medium |
+| Amboli Ghat | Pune to Goa | Good tarmac | Medium |
+| East Coast Road | Chennai to Pondicherry, 3.6 km | Smooth tarmac | Easy |
+| Mumbai Sea Face | Marine Drive to Walkeshwar | Wide city road | Easy |
+| New Delhi Avenues | Ashoka Road to Shahjahan Road | Wide city road | Easy |
+| Valparai Ghat | Pollachi to Valparai, Tamil Nadu | Good tarmac | Medium |
+| Kolkata Lanes | Rabindra Sarani to Dani Ghosh Street | Narrow streets | Hard |
+| Penukonda Fort Road | Fort hill, Andhra Pradesh | New tarmac | Hard |
+| Nandi Hills | Nandi Hill Road, Karnataka | Good tarmac | Hard |
+| Mandalpatti Trail | Jeep track, Coorg, Karnataka | Dirt, mud | Hard |
+| Kolli Hills | Kolli Hills Ghat Road, Tamil Nadu | Good tarmac | Expert |
+| Kibber High Road | Kibber to Tashigang, Spiti | Gravel | Expert |
 
-Zuluk and Gata are enlarged 1.6 times so the hairpins fit a car at speed. The tightest mountain bends are opened up on most hill stages.
+Zuluk, Gata, Kolli Hills, Valparai and Kibber are enlarged 1.6 times, Kolkata 1.5 and Nandi 1.4, so the hairpins fit a car at speed. The tightest mountain bends are opened up on most hill stages.
 
 ### Cars
 Made-up names and original shapes, each a common type of car in India. Power can be set to Stock, Tuned or Rally in the garage.
@@ -58,6 +67,7 @@ Made-up names and original shapes, each a common type of car in India. Power can
 - Drift points reward angle, speed and time. Linked slides and streaks (up to x6) multiply them. A crash, a spin, leaving the road or a reset ends the streak.
 - A ghost of your best run on every stage.
 - Friend groups with leaderboards and friends' ghosts. See [ONLINE.md](ONLINE.md).
+- More roads and cars can be added from the database. See [CONTENT.md](CONTENT.md).
 
 ### Look, sound and feel
 - Printed-poster look: hard ink shadows, halftone dots and paper grain.

@@ -14,3 +14,5 @@ tools/raw/sounds/76805.mp3
 tools/raw/sounds/877159.mp3
 tools/raw/sounds/487827.mp3
 tools/raw/sounds/496171.mp3
+# The database's secret key, for tools/publish.mjs
+.env.local
