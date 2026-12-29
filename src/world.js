@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { inkMat, ink, Geo } from './ink.js';
+import { Exact as Math } from './exact.js';
+import { Solids } from './solids.js';
 import { rng, noise, fbm } from './noise.js';
 import { DS, smooth } from './track.js';
 
@@ -10,7 +12,7 @@ const FLAGS = [0x2f6fc0, 0xf6f2e6, 0xd63a2f, 0x2f9a5a, 0xf5c22e];
 export class World {
   constructor(track) {
     this.track = track; const st = (this.stage = track.stage), c = st.colors;
-    this.scene = new THREE.Scene(); this.solids = new Map(); this.mat = inkMat(); this.tick = []; this.cull = []; this.n = 0;
+    this.scene = new THREE.Scene(); this.solids = new Solids(); this.mat = inkMat(); this.tick = []; this.cull = []; this.n = 0;
     ink.uInk.value.set(c.ink); ink.uTint.value.set(st.tint); ink.uNight.value = 0;
     this.scene.fog = new THREE.Fog(c.sky2, st.fog[0], st.fog[1]); this.scene.background = new THREE.Color(c.sky);
     const L = (this.sun = new THREE.DirectionalLight(0xffffff, Math.PI)); this.dir = V(...st.light).normalize();
@@ -94,8 +96,8 @@ export class World {
       const m = new THREE.Mesh(g.build(), this.mat); m.receiveShadow = true; this.scene.add(m);
     }
   }
-  solid(x, z, r) { const k = (Math.floor(x / 12) + 5000) * 10007 + Math.floor(z / 12) + 5000; (this.solids.get(k) || this.solids.set(k, []).get(k)).push([x, z, r]); }
-  near(x, z) { const o = [], a = Math.floor(x / 12) + 5000, b = Math.floor(z / 12) + 5000; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = this.solids.get((a + i) * 10007 + b + j); if (l) o.push(...l); } return o; }
+  solid(x, z, r) { this.solids.add(x, z, r); }
+  near(x, z) { return this.solids.near(x, z); }
   // Instances grouped by area; far or off-screen groups are skipped.
   scatter(geo, list, shadow = true, far = 420) {
     const cells = new Map(), o = new THREE.Object3D(); for (const t of list) { const k = Math.floor(t.x / 90) + ':' + Math.floor(t.z / 90); (cells.get(k) || cells.set(k, []).get(k)).push(t); }
@@ -103,7 +105,7 @@ export class World {
   }
   spots(n, min, max, test) {
     const T = this.track, R = this.R, out = [];
-    for (let i = 0; i < n; i++) { const id = Math.floor(R() * T.n), side = R() < 0.5 ? -1 : 1, off = T.w + min + R() ** 1.4 * (max - min), [x, , z] = this.at(id, side * off), q = T.nearest(x, z); if (q.d < T.w + min * 0.95 || (test && !test(x, z, q))) continue; out.push({ x, z, y: this.landY(x, z, q) - 0.12, r: R() * 6.28, s: 0.75 + R() * 0.6, d: q.d }); }
+    for (let i = 0; i < n; i++) { const id = Math.floor(R() * T.n), side = R() < 0.5 ? -1 : 1, off = T.w + min + Math.pow(R(), 1.4) * (max - min), [x, , z] = this.at(id, side * off), q = T.nearest(x, z); if (q.d < T.w + min * 0.95 || (test && !test(x, z, q))) continue; out.push({ x, z, y: this.landY(x, z, q) - 0.12, r: R() * 6.28, s: 0.75 + R() * 0.6, d: q.d }); }
     return out;
   }
   block(l, r) { l.forEach((t) => this.solid(t.x, t.z, r * t.s)); return l; }

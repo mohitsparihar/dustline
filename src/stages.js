@@ -1,3 +1,4 @@
+import { Exact as Math } from './exact.js';
 // Eleven real places. Road lines: OpenStreetMap contributors (ODbL). Heights: open elevation tiles.
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const STAGES = [
@@ -14,7 +15,7 @@ export const STAGES = [
     land: (x, z, d, f) => f(x * 0.05, z * 0.05) * 1.2 * ss(3, 20, d),
     colors: { sky: 0xa9c3c4, sky2: 0xe3e9dc, sun: 0xf7f3d6, ink: 0x1c3d47, road: 0x77787c, rut: 0x6d6e74, edge: 0x9b8a6e, patch: 0x8a6243, lands: [0x5f9150, 0x4a7d4b, 0x85a855, 0x7a6b58], dust: 0xcdbb9c }, light: [-0.4, 0.75, 0.4], tint: 0xf4f4e2, fog: [70, 1000], tight: true, scenery: 'sikkim', weather: 'rain' },
   { id: 'sam', route: 'sam', name: 'Sam Dunes', road: 'Desert track', region: 'Rajasthan', place: 'Fast, loose and golden, over the sands near Jaisalmer.', surface: 'sand', off: 'dune', surfaceName: 'Sand', width: 9.6, bumps: 0.1, waves: 1.5, patch: { surface: 'tarmac', freq: 0.03, over: 0.68 },
-    land: (x, z, d, f) => { const r = 1 - Math.abs(f(x * 0.007 + 3, z * 0.012)); return r ** 4 * 11 * ss(8, 55, d) - 2 * ss(8, 40, d); },
+    land: (x, z, d, f) => { const r = 1 - Math.abs(f(x * 0.007 + 3, z * 0.012)); return Math.pow(r, 4) * 11 * ss(8, 55, d) - 2 * ss(8, 40, d); },
     colors: { sky: 0xf0a868, sky2: 0xffe2a4, sun: 0xfff6d8, ink: 0x6a2c50, road: 0xe2a557, rut: 0xcc8a42, edge: 0xf0c274, patch: 0x8f8078, lands: [0xf2c06a, 0xeab258, 0xf8d084, 0xd9963f], dust: 0xf6cf8c }, light: [-0.72, 0.42, 0.3], tint: 0xffeccb, fog: [160, 2600], scenery: 'desert' },
   { id: 'gata', route: 'gata', name: 'Gata Loops', road: 'Manali to Leh', region: 'Himachal Pradesh', place: 'Hairpins stacked up a bare, high-altitude desert wall.', surface: 'tarmac', off: 'rough', surfaceName: 'Dusty tarmac', width: 8, bumps: 0.08, walls: 2.4, blend0: 2.2, blend: 6, mesh: 3.5, reach: 90, tight: true, patch: { surface: 'gravel', freq: 0.045, over: 0.64 },
     land: (x, z, d, f) => f(x * 0.04, z * 0.04) * 1.6 * ss(3, 22, d),

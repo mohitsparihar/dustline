@@ -1,3 +1,4 @@
+import { Exact as Math } from './exact.js';
 import { fbm, noise } from './noise.js';
 import { SURFACES, GRIP } from './legacy/physics33.js';
 import ROUTES from './routes.json' with { type: 'json' };
@@ -44,7 +45,7 @@ export class Track {
     const N = this.nx * this.nz; this.far = new Float32Array(N); this.dist = new Float32Array(N).fill(1e9); const sw = new Float32Array(N), sh = new Float32Array(N), R = 25, st = this.stage;
     for (let q = 0; q < this.n; q += 2) {
       const cx = (this.x[q] - this.minX) / C, cz = (this.z[q] - this.minZ) / C, df = this.y[q] - this.dem(this.x[q], this.z[q]), i0 = Math.max(0, Math.ceil(cx - R)), i1 = Math.min(this.nx - 1, Math.floor(cx + R));
-      for (let j = Math.max(0, Math.ceil(cz - R)); j <= Math.min(this.nz - 1, Math.floor(cz + R)); j++) for (let i = i0; i <= i1; i++) { const d2 = ((i - cx) ** 2 + (j - cz) ** 2) * C * C, id = j * this.nx + i, w = 1 / ((d2 + 60) * (d2 + 60)); sw[id] += w; sh[id] += w * df; if (d2 < this.dist[id]) this.dist[id] = d2; }
+      for (let j = Math.max(0, Math.ceil(cz - R)); j <= Math.min(this.nz - 1, Math.floor(cz + R)); j++) for (let i = i0; i <= i1; i++) { const d2 = ((i - cx) * (i - cx) + (j - cz) * (j - cz)) * C * C, id = j * this.nx + i, w = 1 / ((d2 + 60) * (d2 + 60)); sw[id] += w; sh[id] += w * df; if (d2 < this.dist[id]) this.dist[id] = d2; }
     }
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) { const id = j * this.nx + i, x = this.minX + i * C, z = this.minZ + j * C, ds = (this.dist[id] = Math.sqrt(this.dist[id])); this.far[id] = this.dem(x, z) + (sw[id] ? (sh[id] / sw[id]) * (1 - smooth(50, 145, ds)) : 0) + st.land(x, z, ds - this.w, fbm); }
     this.ready = true;
@@ -59,7 +60,7 @@ export class Track {
 
   nearest(x, z, hint = -1, span = 14) {
     let lo = 0, hi = this.n - 1, step = 1; if (hint >= 0) { lo = Math.max(0, hint - span); hi = Math.min(this.n - 1, hint + span); } else step = 6;
-    let bi = lo, bd = 1e18; const scan = (a, b, s) => { for (let i = a; i <= b; i += s) { const d = (x - this.x[i]) ** 2 + (z - this.z[i]) ** 2; if (d < bd) { bd = d; bi = i; } } };
+    let bi = lo, bd = 1e18; const scan = (a, b, s) => { for (let i = a; i <= b; i += s) { const u = x - this.x[i], v = z - this.z[i], d = u * u + v * v; if (d < bd) { bd = d; bi = i; } } };
     scan(lo, hi, step); if (step > 1) scan(Math.max(0, bi - 6), Math.min(this.n - 1, bi + 6), 1);
     const sa = Math.sin(this.a[bi]), ca = Math.cos(this.a[bi]), dx = x - this.x[bi], dz = z - this.z[bi], along = Math.min(DS, Math.max(-DS, dx * sa + dz * ca)), left = dx * ca - dz * sa, o = Math.min(this.n - 1, Math.max(0, bi + (along >= 0 ? 1 : -1)));
     return { i: bi, s: bi * DS + along, left, d: Math.sqrt(bd), h: this.y[bi] + ((this.y[o] - this.y[bi]) * Math.abs(along)) / DS };

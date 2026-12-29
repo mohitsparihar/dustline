@@ -1,3 +1,4 @@
+import { Exact as Math } from './exact.js';
 // Drift points. A slide earns by angle, speed and time; it is banked when it ends cleanly and multiplied by the streak.
 export const LINK = 0.7; // seconds allowed between slides that count as one
 export const MAX_STREAK = 6;
