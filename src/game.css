@@ -185,3 +185,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 /* Difficulty */
 .lv{font:800 12px/1 Overpass;font-style:normal;display:inline-block;padding:4px 6px 2px;margin-right:6px;border-radius:3px;background:#2f8f5a;color:#fff}
 .lv[data-l="2"]{background:var(--sun);color:var(--ink)}.lv[data-l="3"]{background:var(--road)}.lv[data-l="4"]{background:var(--ink)}
+
+/* Name of a real place going by */
+#place{position:absolute;left:var(--l);top:92px;background:#23204ad9;color:#fff;font-weight:800;padding:7px 12px 5px;border-radius:3px;white-space:nowrap;opacity:0;transition:opacity .35s}
+#place.show{opacity:1}
+/* Older phone browsers squeezed the two rows of stamps into each other */
+.both .stamps{flex:none}.both .stamps:not(.tickets) .stamp{width:72px}.both .tickets .stamp{width:78px}

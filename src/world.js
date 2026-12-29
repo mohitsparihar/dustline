@@ -5,6 +5,7 @@ import { Solids } from './solids.js';
 import { rng, noise, fbm } from './noise.js';
 import { DS, smooth } from './track.js';
 import { SCENERY } from './scenery.js';
+import { landmarks } from './landmarks.js';
 
 export const M4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const cone = (r, h, n) => new THREE.ConeGeometry(r, h, n), cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n), ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d), dome = (r) => new THREE.SphereGeometry(r, 10, 5, 0, 6.3, 0, Math.PI / 2);
@@ -19,7 +20,7 @@ export class World {
     const L = (this.sun = new THREE.DirectionalLight(0xffffff, Math.PI)); this.dir = V(...st.light).normalize();
     L.castShadow = true; L.shadow.mapSize.set(1024, 1024); Object.assign(L.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 160 }); L.shadow.bias = -0.0012; L.shadow.normalBias = 0.05;
     this.scene.add(L, L.target); this.R = rng(77 + st.id.length * 3);
-    this.sky(); this.terrain(); this.backdrop(); this.road(); this.common(); SCENERY[st.scenery] ? SCENERY[st.scenery](this) : this[st.scenery](); this.gates(); this.weather();
+    this.sky(); this.terrain(); this.backdrop(); this.road(); this.common(); SCENERY[st.scenery] ? SCENERY[st.scenery](this) : this[st.scenery](); this.gates(); this.weather(); if (!st.lab) landmarks(this);
   }
   sky() {
     const c = this.stage.colors;
