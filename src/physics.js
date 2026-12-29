@@ -1,3 +1,4 @@
+import { Exact as Math } from './exact.js';
 import { noise } from './noise.js';
 // Vehicle model. Pure JS, no rendering. Units: SI.
 // Axes: Y up, yaw 0 faces +Z, positive yaw turns LEFT. "L" is the car's left.
@@ -87,7 +88,7 @@ export class Vehicle {
     this.k = (spec.mass / 4) * spec.stiff;
     this.c = 2 * spec.damp * Math.sqrt((this.k * spec.mass) / 4);
     this.sag = (spec.mass * G) / (4 * this.k);
-    this.Iy = ((spec.mass * (spec.wheelbase * 1.55) ** 2) / 12) * 1.2 * spec.inertia;
+    this.Iy = ((spec.mass * Math.pow(spec.wheelbase * 1.55, 2)) / 12) * 1.2 * spec.inertia;
     this.Ip = this.Iy * 0.95;
     this.Ir = spec.mass * 0.34;
     this.assist = 0.5;
@@ -98,7 +99,7 @@ export class Vehicle {
     const g = this.ground(x, z);
     Object.assign(this, { x, z, yaw, y: g.h + this.spec.cg, vx: 0, vz: 0, vy: 0, yawRate: 0, spinUp: 0, pitch: 0, roll: 0,
       pitchRate: 0, rollRate: 0, steer: 0, gear: 0, shift: 0, rpm: 900, vf: 0, vl: 0, speed: 0, air: 0, landed: 0, slipAngle: 0, lastAngle: 0, slideRate: 0, helpYaw: 0, tyreYaw: 0, lastHit: null, throttle: 0, boost: 0 });
-    for (const w of this.wheels) { w.w = 0; w.prev = null; w.slip = 0; w.slide = 0; w.side = 0; w.fore = 0; }
+    for (const w of this.wheels) { w.w = 0; w.prev = null; w.slip = 0; w.slide = 0; w.side = 0; w.fore = 0; w.load = 0; w.comp = 0; w.h = 0; w.surface = 'gravel'; w.grounded = true; } // nothing may carry over from the last run
   }
 
   // Grip at the limit on a surface, for the car's weaker axle.
@@ -227,7 +228,7 @@ export class Vehicle {
       w.w += (dt * (Td - fx * R)) / J;
       // Full pedal is a little beyond what dry tarmac can hold. Brake help lets go of a wheel that is about to lock.
       const full = 1.3 * S.mass * G * R * (w.front ? S.bias : 1 - S.bias) * 0.5 * 1.15 * H.grip, ease = nx < -1 ? 1 - help(H.brakes) * clamp((-nx - 1) / 0.7, 0, 1) : 1;
-      const Tb = brake ** 1.2 * full * ease + (w.front ? 0 : input.hand * S.hand) + sur.roll * (1 - 0.7 * S.loose * sur.loose) * w.load * R;
+      const Tb = Math.pow(brake, 1.2) * full * ease + (w.front ? 0 : input.hand * S.hand) + sur.roll * (1 - 0.7 * S.loose * sur.loose) * w.load * R;
       w.w = Math.sign(w.w) * Math.max(0, Math.abs(w.w) - (dt * Tb) / J);
       w.spin += w.w * dt;
       const bf = fx * cd - fy * sd, bl = fx * sd + fy * cd;
