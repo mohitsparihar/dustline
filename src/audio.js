@@ -1,6 +1,6 @@
 // Car sounds come from real public-domain recordings (see README); the menu loop is original and synthesised.
 import { ENGINES, COAST } from './sounds/engines.js';
-import squeal from './sounds/squeal.wav'; import squeal2 from './sounds/squeal2.wav'; import gravel from './sounds/gravel.wav';
+import squeal from './sounds/squeal.mp3'; import squeal2 from './sounds/squeal2.mp3'; import gravel from './sounds/gravel.mp3';
 // Each car has its own recorded engine. idle/top: engine speed played at rest and at the redline. warm and bite: clean low and high lift in dB.
 const VOICE = {
   titli: { idle: 850, top: 6100, warmHz: 160, warm: 1, bite: 0, air: 1, whistle: 0, level: 0.85 }, nawab: { idle: 1000, top: 4100, warmHz: 110, warm: 0, bite: 9, air: 0.9, whistle: 0, level: 1 },
@@ -55,7 +55,7 @@ class Stretch {
 export class Audio {
   constructor(save) { this.save = save; this.ctx = null; }
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended' && !this.paused) this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running' && !this.paused) this.ctx.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     const c = (this.ctx = new A()), G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (type, f, q, to) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(c.destination);

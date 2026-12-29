@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { CARS } from './physics.js';
 import { PRESETS, preset } from './handling.js';
+import * as web from './web.js';
+import { shadowsWork } from './shadowcheck.js';
 import { upgrade, book } from './saves.js';
 import { snapshot, blend } from './smooth.js';
 import { Chase } from './camera.js';
@@ -20,7 +22,7 @@ import { drawMap } from './map.js';
 
 const $ = (s) => document.querySelector(s), B = document.body, Q = new URLSearchParams(location.search);
 const KEY = 'dustline.v2';
-const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0, 0], assist: 5, tilt: true, tiltSens: 5, tiltDead: 2, tiltSmooth: 4, tiltCentre: 0, wheelSens: 5, pedal: 7, analog: true, view: 0, buzz: true, buzzAmt: 6, sound: true, music: true, ghost: true, quality: 1, best: {}, points: true, drift: {}, dev: false, tele: false, labSurface: 'tarmac' }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0, 0], assist: 5, tilt: true, tiltSens: 5, tiltDead: 2, tiltSmooth: 4, tiltCentre: 0, wheelSens: 5, pedal: 7, analog: true, view: 0, buzz: true, buzzAmt: 6, sound: true, music: true, ghost: true, fill: true, quality: 1, best: {}, points: true, drift: {}, dev: false, tele: false, labSurface: 'tarmac' }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Move untouched old steering defaults to the calmer ones; keep anything the player changed.
 if (save.tune !== 2) { if (save.tiltSens === 6) save.tiltSens = 5; if (save.tiltSmooth === 3) save.tiltSmooth = 4; save.tune = 2; }
 // These roads were reshaped, so runs recorded on the old shape no longer fit.
@@ -37,6 +39,7 @@ const fmt = (t, d = 1) => { const u = 10 ** d, n = Math.round(t * u), m = Math.f
 
 const gl = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
 gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
+if (!shadowsWork(gl)) gl.shadowMap.type = THREE.BasicShadowMap;
 const cam = new THREE.PerspectiveCamera(46, 1, 0.4, 6500);
 // Drops render resolution when the phone cannot hold the frame rate (not on Sharp).
 let scale = 1, ema = 16, held = 0;
@@ -51,7 +54,8 @@ function resize() {
 }
 const audio = new Audio(save), haptics = new Haptics(save), input = new Input(save), tracks = STAGES.map((s) => new Track(s));
 let screen = 'map', sel = -1, show = null, sheet = null, resume = null;
-addEventListener('pointerdown', () => { audio.unlock(); B.classList.remove('keys'); }, true); addEventListener('keydown', (e) => { audio.unlock(); if (screen === 'race' && /Arrow|Key[WASD]|Space/.test(e.code)) { e.preventDefault(); B.classList.add('keys'); } if (e.code === 'Escape') back(); if (e.code === 'KeyR' && race && !sheet) restart(); if (e.code === 'KeyT' && !sheet) recover(); });
+addEventListener('pointerdown', () => { audio.unlock(); B.classList.remove('keys'); }, true); for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => audio.unlock(), true); // iPhones allow sound only when a finger lifts
+ addEventListener('keydown', (e) => { audio.unlock(); if (screen === 'race' && /Arrow|Key[WASD]|Space/.test(e.code)) { e.preventDefault(); B.classList.add('keys'); } if (e.code === 'Escape') back(); if (e.code === 'KeyR' && race && !sheet) restart(); if (e.code === 'KeyT' && !sheet) recover(); });
 document.addEventListener('click', (e) => { if (e.target.closest('button') && !e.target.closest('#pedals')) audio.click(); });
 
 function go(s) { screen = B.dataset.screen = s; audio.wantMusic = s !== 'race'; if (s !== 'race') audio.drive(null); }
@@ -74,7 +78,7 @@ function pick(i) {
   const s = STAGES[i], b = records().best[s.id];
   $('#flap').innerHTML = `<h2>${s.name}</h2><p>${s.road}, ${s.region}. ${s.place}</p><dl><dt>${s.surfaceName}</dt><dd>${((tracks[i].finish - tracks[i].start) / 1000).toFixed(1)} km</dd><dt>Best time</dt><dd>${b ? fmt(b.t, 2) : 'Not driven yet'}</dd><dt>Best drift</dt><dd>${records().drift[s.id] ? num(records().drift[s.id]) : 'No points yet'}</dd></dl>${stampsHTML(s.id, b && b.t)}${driftHTML(s.id, records().drift[s.id] || 0)}<button class="go" data-act="garage">Choose a car</button>`;
 }
-$('#map').addEventListener('click', (e) => { const p = e.target.closest('[data-stage]'); if (p) pick(sel === +p.dataset.stage ? -1 : +p.dataset.stage); else if (e.target.closest('[data-act=garage]')) garage(); else if (e.target.closest('#settings-open')) settings(); else if (e.target.id === 'paper' || e.target.id === 'pins' || e.target.id === 'wide') pick(-1); });
+$('#map').addEventListener('click', (e) => { const p = e.target.closest('[data-stage]'); if (p) pick(sel === +p.dataset.stage ? -1 : +p.dataset.stage); else if (e.target.closest('[data-act=garage]')) garage(); else if (e.target.closest('#settings-open')) settings(); else if (e.target.closest('#fill')) bigger(); else if (e.target.id === 'paper' || e.target.id === 'pins' || e.target.id === 'wide') pick(-1); });
 
 // ---- Garage
 function garage() {
@@ -97,7 +101,7 @@ function card() {
 const free = (r) => r.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
 $('#garage').addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.car) { save.car = +t.dataset.car; store(); card(); } else if (t.dataset.paint) { save.paint[save.car] = +t.dataset.paint; store(); card(); } else if (t.dataset.tune) { save.setup[save.car] = +t.dataset.tune; store(); card(); } else if ('back' in t.dataset) back(); else if (t.dataset.act === 'drive') load();
+  if (t.dataset.car) { save.car = +t.dataset.car; store(); card(); } else if (t.dataset.paint) { save.paint[save.car] = +t.dataset.paint; store(); card(); } else if (t.dataset.tune) { save.setup[save.car] = +t.dataset.tune; store(); card(); } else if ('back' in t.dataset) back(); else if (t.dataset.act === 'drive') { if (web.phone() && save.fill !== false) web.fill(); if (save.tilt && web.mustAsk() && web.tilt.state === 'unknown') web.allowTilt().then(load); else { if (save.tilt && web.phone()) web.allowTilt(); load(); } }
 });
 $('#garage').addEventListener('pointerdown', (e) => { if (e.target.id === 'garage') show.drag = e.clientX; });
 addEventListener('pointermove', (e) => { if (show && show.drag !== null) { show.spin += (e.clientX - show.drag) * 0.01; show.drag = e.clientX; } });
@@ -110,10 +114,10 @@ let tab = 'steer';
 function settings() {
   const y = $('#card').scrollTop, on = [[false, 'Off'], [true, 'On']], from = sheet === 'settings' ? resume : sheet; resume = from; const has = input.hasTilt;
   const body = tab === 'steer'
-    ? `<div class="meter"><i id="meter"></i></div>${seg('tilt', 'Tilt the phone to steer', on)}${save.tilt ? (has ? `<div class="set"><span>Hold the phone how you like to play</span><button class="plain" data-act="centre">Set as straight</button></div>` : '<p class="hint">No motion sensor found here, so the wheel does the steering.</p>') + slide('tiltSens', 'Tilt sensitivity', 'Calm', 'Quick') + slide('tiltDead', 'Dead zone in the middle', 'None', 'Wide', 0, 8) + slide('tiltSmooth', 'Steadiness', 'Raw', 'Smooth', 0, 10) : ''}${slide('wheelSens', 'Wheel sensitivity', 'Calm', 'Quick')}`
+    ? `<div class="meter"><i id="meter"></i></div>${seg('tilt', 'Tilt the phone to steer', on)}${save.tilt ? (web.mustAsk() ? `<div class="set"><span>${web.tilt.state === 'denied' ? 'Tilt was not allowed. Close this tab, open it again and choose Allow.' : 'This phone asks before it shares tilt'}</span><button class="plain" data-act="tilt">Allow tilt</button></div>` : has ? `<div class="set"><span>Hold the phone how you like to play</span><button class="plain" data-act="centre">Set as straight</button></div>` : '<p class="hint">No motion sensor found here, so the wheel does the steering.</p>') + slide('tiltSens', 'Tilt sensitivity', 'Calm', 'Quick') + slide('tiltDead', 'Dead zone in the middle', 'None', 'Wide', 0, 8) + slide('tiltSmooth', 'Steadiness', 'Raw', 'Smooth', 0, 10) : ''}${slide('wheelSens', 'Wheel sensitivity', 'Calm', 'Quick')}`
     : tab === 'drive' ? `${seg('handling', 'Handling', Object.entries(PRESETS).map(([k, v]) => [k, v.name]))}<p class="hint">${PRESETS[preset(save.handling)].about}${race && race.preset !== preset(save.handling) ? ' Starts with your next run.' : ' Each has its own records.'}</p>${slide('assist', 'Driving help', 'None', 'Strong', 0, 10)}${seg('analog', 'Gas and brake', [[true, 'Slide to press'], [false, 'On or off']])}${slide('pedal', 'Pedal response', 'Gentle', 'Instant')}${seg('view', 'Camera', [[0, 'Chase'], [1, 'High']])}${seg('points', 'Drift points', on)}${seg('ghost', 'Ghost of your best run', on)}${seg('buzz', 'Vibration', on)}${save.buzz ? slide('buzzAmt', 'Vibration strength', 'Light', 'Strong') + '<div class="set"><span>Feel it now</span><button class="plain" data-act="buzztest">Test vibration</button></div>' : ''}`
     : tab === 'dev' ? `${seg('tele', 'Live telemetry while driving', on)}${seg('labSurface', 'Course surface', LAB_SURFACES.map((n) => [n, n[0].toUpperCase() + n.slice(1)]))}<div class="courses">${COURSES.map((c) => `<button class="plain" data-lab="${c.id}">${c.name}<small>${c.about}</small></button>`).join('')}</div>`
-    : `${seg('quality', 'Picture', [[0, 'Fast'], [1, 'Balanced'], [2, 'Sharp']])}${seg('sound', 'Engine and tyres', on)}${seg('music', 'Menu music', on)}${seg('dev', 'Developer tools', on)}<p class="hint">Road lines © OpenStreetMap contributors, under the Open Database Licence. Heights from open Terrain Tiles (SRTM and others). Zuluk and Gata are enlarged 1.6 times, and the tightest mountain bends are opened up, so they flow at speed. Engine, tyre and gravel recordings are public domain, from lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles on freesound.org.</p>`;
+    : `${seg('quality', 'Picture', [[0, 'Fast'], [1, 'Balanced'], [2, 'Sharp']])}${web.phone() && web.canFill() ? seg('fill', 'Full screen when driving', on) : ''}${seg('sound', 'Engine and tyres', on)}${seg('music', 'Menu music', on)}${seg('dev', 'Developer tools', on)}<p class="hint">Road lines © OpenStreetMap contributors, under the Open Database Licence. Heights from open Terrain Tiles (SRTM and others). Zuluk and Gata are enlarged 1.6 times, and the tightest mountain bends are opened up, so they flow at speed. Engine, tyre and gravel recordings are public domain, from lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles on freesound.org.</p>`;
   openSheet('settings', `<div class="tabs">${[['steer', 'Steering'], ['drive', 'Driving'], ['more', 'Picture and sound'], ...(save.dev ? [['dev', 'Developer']] : [])].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}<button class="go" data-act="close">Done</button></div>${body}`);
   $('#card').scrollTop = y;
 }
@@ -122,10 +126,14 @@ function pause() { if (!race || sheet || race.state === 'done') return; audio.dr
 $('#pause').addEventListener('click', pause);
 $('#card').addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return; const a = t.dataset.act;
-  if (t.dataset.tab) { tab = t.dataset.tab; $('#card').scrollTop = 0; return settings(); } if (t.dataset.lab) return loadLab(t.dataset.lab); if (a === 'buzztest') { t.textContent = haptics.test() ? 'Buzzing' : 'Not available'; setTimeout(() => (t.textContent = 'Test vibration'), 1200); return; } if (a === 'centre') { input.centre(); store(); t.textContent = 'Set'; return; }
+  if (t.dataset.tab) { tab = t.dataset.tab; $('#card').scrollTop = 0; return settings(); } if (t.dataset.lab) return loadLab(t.dataset.lab); if (a === 'buzztest') { t.textContent = haptics.test() ? 'Buzzing' : 'Not available'; setTimeout(() => (t.textContent = 'Test vibration'), 1200); return; } if (a === 'tilt') { web.allowTilt().then(() => setTimeout(settings, 250)); return; } if (a === 'centre') { input.centre(); store(); t.textContent = 'Set'; return; }
   if (t.dataset.set) { save[t.dataset.set] = JSON.parse(t.dataset.v); store(); scale = 1; audio.levels(); if (race) { race.car.assist = save.assist / 10; if (race.ghost) race.ghost.root.visible = save.ghost; } resize(); settings(); }
   else if (a === 'close') shut(); else if (a === 'restart') { closeSheet(); restart(); } else if (a === 'settings') settings(); else if (a === 'quit') { closeSheet(); toMap(); } else if (a === 'car') { closeSheet(); garage(); }
 });
+// Full screen. iPhone Safari cannot do it from a page, but a game opened from the home screen has no address bar.
+function bigger() { if (web.canFill()) web.fill(); else openSheet('fill', `<h2>Play without the address bar</h2><p>In Safari, tap Share, then Add to Home Screen. Open Dustline from its new icon. Your times in this tab stay here, so do this before you set records.</p><div class="row"><button class="go" data-act="close">Got it</button></div>`); }
+document.addEventListener('click', () => { if (web.phone() && web.canFill() && innerHeight > innerWidth) web.fill(); }); // held upright: a tap turns the game sideways
+web.setup();
 function shut() { if (sheet === 'settings' && resume === 'pause') { closeSheet(); resume = null; pause(); } else closeSheet(); }
 function toMap() { dropRace(); go('map'); pick(sel); }
 function back() { if (sheet === 'result') { closeSheet(); toMap(); } else if (sheet) shut(); else if (screen === 'race') pause(); else if (screen === 'garage') toMap(); else if (sel >= 0) pick(-1); else return false; return true; }

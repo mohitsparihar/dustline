@@ -2,8 +2,8 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.4
-- **Runs on:** Android 8 or newer, landscape, fully offline
+- **Current version:** 3.4.1
+- **Runs on:** Android 8 or newer as an app, fully offline. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
 
@@ -85,6 +85,7 @@ Made-up names and original shapes, each a common type of car in India. Power can
 | 3.2 | Wheels stay attached to the car off-road and on steep slopes |
 | 3.3 | Vibration marked as game output and made stronger, with a test button |
 | 3.4 | New driving physics with Rally, Arcade and Pro, linked drifts, engine curves, differentials, real collisions, new camera, calmer vibration |
+| 3.4.1 | Longer engine and tyre recordings, stored compressed. Browser version: iPhone tilt, full screen, home-screen icon, layout for short screens |
 
 ## How it is built
 
@@ -101,6 +102,7 @@ The game is written in JavaScript with Three.js, bundled into one offline page, 
 | `src/cars.js`, `src/pose.js` | Car models, and how body and wheels move together |
 | `src/score.js` | Drift points and stamps |
 | `src/audio.js`, `src/haptics.js` | Sound and vibration |
+| `src/web.js`, `src/web/`, `vercel.json` | Phone browsers, home-screen icon and the website build |
 | `src/input.js`, `src/main.js` | Controls, menus and the race itself |
 | `tools/` | Turns map data and recordings into game files |
 | `android/` | The Android app and the APK build script |

@@ -1,10 +1,11 @@
 // Steering wheel, phone tilt, pedals and keyboard, all shaped by the player's settings.
+import { watchTilt } from './web.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export class Input {
   constructor(save) {
     this.save = save; this.keys = {}; this.want = { gas: 0, brake: 0, hand: 0 }; this.ped = { gas: 0, brake: 0, hand: 0 }; this.steerKey = 0; this.ids = new Map(); this.raw = null; this.flt = 0; this.ang = 0; this.steer = 0;
     addEventListener('keydown', (e) => { this.keys[e.code] = 1; }); addEventListener('keyup', (e) => { this.keys[e.code] = 0; }); addEventListener('blur', () => this.release());
-    addEventListener('devicemotion', (e) => { const g = e.accelerationIncludingGravity; if (!g || g.x === null) return; const o = (screen.orientation && screen.orientation.angle) || 0, sx = o === 90 ? -g.y : o === 270 ? g.y : g.x, m = Math.hypot(g.x, g.y, g.z) || 9.8; this.web = (Math.asin(clamp(-sx / m, -1, 1)) * 180) / Math.PI; });
+    watchTilt((v) => { this.web = v; });
     const pad = document.getElementById('steer'); this.art = document.getElementById('wheelart'); this.pad = pad;
     const at = (e) => { const r = document.getElementById('wheel').getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; return Math.hypot(x, y) < 16 ? null : Math.atan2(x, -y); };
     pad.addEventListener('pointerdown', (e) => { e.preventDefault(); if (this.st) return; this.st = { id: e.pointerId, a: at(e) }; this.ang = this.steer * this.lock(); try { pad.setPointerCapture(e.pointerId); } catch {} pad.classList.add('on'); });
