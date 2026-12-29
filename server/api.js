@@ -3,6 +3,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { replay, BOARDS } from './replay.js';
 import { RULES } from '../src/run.js';
+import { CARS } from '../src/physics.js';
 import { Library } from './content.js';
 import { packGhost } from '../src/packing.js';
 const ROOM = 50, GROUPS = 10, BIG = 400_000, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0 or 1: they are easy to misread
@@ -20,6 +21,9 @@ export async function contentAnswer(library, q) {
     const p = await library.piece(kind, id, rev); return p ? [200, p.data, 'public, max-age=31536000, s-maxage=31536000, immutable'] : [404, { error: 'gone' }, never];
   } catch (e) { console.error(e); return [500, { error: 'server' }, never]; }
 }
+// The game says how many built-in cars it has. App 3.5 breaks on a car it has never heard of, so games that know fewer
+// are told the car whose engine the new one borrows. Games before 3.9 say nothing and have five.
+const known = (o, cars) => { const n = Number.isInteger(cars) && cars > 0 ? cars : 5, c = o.car; return Number.isInteger(c) && c >= n ? { ...o, car: Math.max(0, CARS.findIndex((q) => q.id === (CARS[c] || {}).voice)) } : o; };
 export function makeApi(store, library = store && new Library(store)) {
   // At most `most` calls an hour for one visitor or player.
   async function limit(what, who, most) { if ((await store.count(`${what}:${hash(who).slice(0, 20)}`, 3600)) > most) throw new No(429, 'slow down'); }
@@ -46,8 +50,8 @@ export function makeApi(store, library = store && new Library(store)) {
       let r; try { r = replay(m.run, { road, car }); } catch (e) { throw new No(422, e.message); }
       return { t: r.t, points: r.points, best: await store.run(id, at, { t: r.t, points: r.points, car: m.run.car, tune: m.run.tune, splits: r.splits, ghost: packGhost(r.ghost) }) };
     },
-    async board(m) { const id = await who(m), b = await store.board(id, coded(m.code), (await where(m))[0]); if (!b) throw new No(403, 'group'); return b; },
-    async ghost(m) { const id = await who(m); if (typeof m.player !== 'string' || !/^[a-f0-9]{16}$/.test(m.player)) throw new No(400, 'player'); const g = await store.ghost(id, coded(m.code), m.player, (await where(m))[0]); if (!g) throw new No(404, 'ghost'); return g; },
+    async board(m) { const id = await who(m), b = await store.board(id, coded(m.code), (await where(m))[0]); if (!b) throw new No(403, 'group'); return { ...b, times: b.times.map((o) => known(o, m.cars)), drifts: b.drifts.map((o) => known(o, m.cars)) }; },
+    async ghost(m) { const id = await who(m); if (typeof m.player !== 'string' || !/^[a-f0-9]{16}$/.test(m.player)) throw new No(400, 'player'); const g = await store.ghost(id, coded(m.code), m.player, (await where(m))[0]); if (!g) throw new No(404, 'ghost'); return known(g, m.cars); },
     async forget(m) { await store.forget(await who(m)); return {}; },
   };
   // text: the message as it arrived. Returns [status, answer].

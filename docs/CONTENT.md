@@ -1,6 +1,6 @@
 # Adding roads and cars from the database
 
-New roads and cars can reach players without a new version of the game. The game always has its 20 built-in roads and 5 cars, so it starts at once and works offline.
+New roads and cars can reach players without a new version of the game. The game always has its 20 built-in roads and 8 cars, so it starts at once and works offline.
 
 ## What happens in the browser
 1. The game opens with what it has, plus anything it kept from last time.
@@ -20,7 +20,7 @@ node --env-file=.env.local tools/publish.mjs list
 node --env-file=.env.local tools/publish.mjs hide car mycar             # take it down
 ```
 
-Roads work the same way with `road`. The file's name becomes the id. Every road is driven by all five cars before it is accepted, and every car is tried on four roads, so a broken one cannot be published this way. Do not edit the table by hand in Supabase: that skips the checks.
+Roads work the same way with `road`. The file's name becomes the id. Every road is driven by all eight cars before it is accepted, and every car is tried on four roads, so a broken one cannot be published this way. Do not edit the table by hand in Supabase: that skips the checks.
 
 ## Good to know
 - **A car** names a built-in car it is `like`, and takes that car's body, size and engine sound. Its own power, weight, grip, gears, name and colours can differ. Once out, how it drives cannot be changed; publish a new id instead, so old times stay fair.

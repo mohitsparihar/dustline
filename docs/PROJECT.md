@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.8.0
+- **Current version:** 3.9.0
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -47,6 +47,11 @@ Made-up names and original shapes, each a common type of car in India. Power can
 | Pahadi 4x4 | Off-roader, four-wheel drive | 140 / 175 / 215 | 1,420 kg | Best on rough ground |
 | Raftaar GT | Turbo hatch, front-wheel drive | 180 / 220 / 265 | 1,090 kg | Flat and sharp on tarmac |
 | Garuda R4 | Rally car, four-wheel drive | 300 / 360 / 420 | 1,160 kg | Late turbo punch, lively tail |
+| Mayur S4 | Modern sports sedan, rear-wheel drive | 190 / 235 / 285 | 1,340 kg | Calm and planted, slides on the gas |
+| Cheetal RS | Low sports coupe, rear-wheel drive | 205 / 245 / 290 | 1,180 kg | Sharp nose, willing tail |
+| Gajraj 4x4 | Double-cab pickup, four-wheel drive | 185 / 230 / 280 | 1,950 kg | Heavy, tall, at home on rough roads |
+
+Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi. They are not in Legacy 3.3, which only knows the first five. New built-in cars go at the end of the list, because saves and leaderboards know a car by its place.
 
 ### Driving
 - Four handling modes, each with its own records: **Rally** (the default), **Arcade** (high grip, strong help), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
