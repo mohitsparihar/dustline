@@ -1,11 +1,57 @@
 // Car sounds come from real public-domain recordings (see README); the menu loop is original and synthesised.
-import { ENGINES } from './sounds/engines.js';
+import { ENGINES, COAST } from './sounds/engines.js';
 import squeal from './sounds/squeal.wav'; import squeal2 from './sounds/squeal2.wav'; import gravel from './sounds/gravel.wav';
 // Each car has its own recorded engine. idle/top: engine speed played at rest and at the redline. warm and bite: clean low and high lift in dB.
 const VOICE = {
   titli: { idle: 850, top: 6100, warmHz: 160, warm: 1, bite: 0, air: 1, whistle: 0, level: 0.85 }, nawab: { idle: 1000, top: 4100, warmHz: 110, warm: 0, bite: 9, air: 0.9, whistle: 0, level: 1 },
   pahadi: { idle: 740, top: 2600, warmHz: 85, warm: 1, bite: 5, air: 0.8, whistle: 0.12, level: 1.05 }, raftaar: { idle: 1150, top: 6700, warmHz: 130, warm: 2, bite: 0, air: 1, whistle: 0.3, level: 0.95 }, garuda: { idle: 850, top: 6400, warmHz: 100, warm: 0, bite: 15, air: 1.15, whistle: 0.5, level: 1.1 },
 };
+
+// Plays a long recorded stretch as overlapping grains. A held note lasts several seconds before the next crossfade.
+class Stretch {
+  constructor(ctx, dest) {
+    this.ctx = ctx; this.gain = ctx.createGain(); this.gain.gain.value = 1; this.gain.connect(dest);
+    this.buf = null; this.rate = 1; this.voices = []; this.next = 0;
+  }
+  setBuffer(buf) { this.buf = buf; this.next = 0; }
+  grain() {
+    const fade = Math.min(0.55, this.buf.duration * 0.16);
+    const span = Math.min(6.4, Math.max(2.1, this.buf.duration * 0.78));
+    return { fade, span };
+  }
+  spawn(now) {
+    if (!this.buf) return;
+    const { fade, span } = this.grain();
+    const rate = Math.max(0.35, this.rate);
+    const need = Math.min(this.buf.duration - 0.04, (span + 0.15) * rate);
+    const maxOff = Math.max(0, this.buf.duration - need);
+    const offset = Math.random() * maxOff;
+    const dur = Math.min(span, Math.max(fade * 2 + 0.25, (this.buf.duration - offset) / rate - 0.03));
+    const src = this.ctx.createBufferSource(); src.buffer = this.buf; src.playbackRate.value = this.rate;
+    const g = this.ctx.createGain();
+    const inn = Math.min(fade, dur * 0.35);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(1, now + inn);
+    g.gain.setValueAtTime(1, now + Math.max(inn, dur - fade));
+    g.gain.linearRampToValueAtTime(0.0001, now + dur);
+    src.connect(g); g.connect(this.gain);
+    src.start(now, offset); src.stop(now + dur + 0.02);
+    this.voices.push({ src, g, end: now + dur });
+    this.next = now + Math.max(0.35, dur - fade);
+  }
+  tick(now) {
+    if (!this.buf) return;
+    this.voices = this.voices.filter((v) => v.end > now - 0.05);
+    if (!this.voices.length || now + 0.12 >= this.next) this.spawn(now);
+  }
+  setRate(rate, t) {
+    const prev = this.rate || rate;
+    this.rate = rate;
+    for (const v of this.voices) v.src.playbackRate.setTargetAtTime(rate, t, 0.05);
+    if (rate > prev * 1.08) this.next = Math.min(this.next, t + 0.18);
+  }
+}
+
 export class Audio {
   constructor(save) { this.save = save; this.ctx = null; }
   unlock() {
@@ -14,12 +60,20 @@ export class Audio {
     const c = (this.ctx = new A()), G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (type, f, q, to) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(c.destination);
     this.master = G(0.9, comp); this.sfx = G(0, this.master); this.music = G(0, this.master);
-    // Engine: real loops crossfaded by revs, then only a gentle tone control. No distortion.
-    this.engG = G(0, this.sfx); this.engLP = F('lowpass', 3000, 0.3, this.engG); this.engBite = F('highshelf', 420, 0.7, this.engLP); this.engWarm = F('lowshelf', 120, 0.7, this.engBite); this.engIn = G(1, this.engWarm); this.sets = {}; this.wob = 0;
+    // Engine: longer recorded stretches, crossfaded by revs. Pitch follows the recording.
+    this.engG = G(0, this.sfx); this.engLP = F('lowpass', 3000, 0.3, this.engG); this.engBite = F('highshelf', 420, 0.7, this.engLP); this.engWarm = F('lowshelf', 120, 0.7, this.engBite); this.engIn = G(1, this.engWarm); this.sets = {}; this.coasts = {}; this.wob = 0;
+    this.coastG = G(0, this.engIn);
     this.sqG = G(0, this.sfx); this.sq2G = G(0, this.sfx); this.grG = G(0, this.sfx); this.grF = F('lowpass', 2600, 0.4, this.grG); this.skG = G(0, this.sfx); this.skF = F('highpass', 900, 0.4, this.skG);
-    const loop = (data, to, done) => c.decodeAudioData(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)).then((b) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(to); s.start(0, Math.random() * b.duration); done(s); }, () => {});
-    for (const [car, list] of Object.entries(ENGINES)) { const set = (this.sets[car] = list.map(([rpm]) => ({ rpm, g: G(0, this.engIn), s: null }))); list.forEach(([, data], i) => loop(data, set[i].g, (n) => (set[i].s = n))); }
-    loop(squeal, this.sqG, (s) => (this.sq = s)); loop(squeal2, this.sq2G, (s) => (this.sq2 = s)); loop(gravel, this.grF, (s) => { this.gr = s; s.connect(this.skF); });
+    const decode = (data) => c.decodeAudioData(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
+    for (const [car, list] of Object.entries(ENGINES)) {
+      const set = (this.sets[car] = list.map(([rpm]) => ({ rpm, g: G(0, this.engIn), stretch: null })));
+      list.forEach(([, data], i) => decode(data).then((b) => { const st = new Stretch(c, set[i].g); st.setBuffer(b); set[i].stretch = st; }, () => {}));
+      const coast = COAST[car];
+      if (coast) decode(coast[1]).then((b) => { const st = new Stretch(c, this.coastG); st.setBuffer(b); this.coasts[car] = { rpm: coast[0], stretch: st }; }, () => {});
+    }
+    const tyre = (data, dest, done) => decode(data).then((b) => { const st = new Stretch(c, dest); st.setBuffer(b); done(st); }, () => {});
+    tyre(squeal, this.sqG, (s) => (this.sq = s)); tyre(squeal2, this.sq2G, (s) => (this.sq2 = s));
+    tyre(gravel, this.grF, (s) => { this.gr = s; this.gr.gain.connect(this.skF); });
     // Wind and turbo are simple filtered air
     const b = (this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const n = c.createBufferSource(); n.buffer = b; n.loop = true; n.start(); this.wiG = G(0, this.sfx); this.wiF = F('bandpass', 500, 0.5, this.wiG); n.connect(this.wiF); this.tuG = G(0, this.sfx); this.tuF = F('bandpass', 3000, 9, this.tuG); n.connect(this.tuF);
@@ -30,12 +84,22 @@ export class Audio {
   voice(id) { const v = VOICE[id]; if (this.vid !== id) { this.vid = id; this.engWarm.frequency.value = v.warmHz * 1.6; this.engWarm.gain.value = v.warm; this.engBite.gain.value = v.bite; for (const [k, set] of Object.entries(this.sets)) if (k !== id) for (const l of set) l.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05); } return v; }
   drive(car) {
     if (!this.ctx) return; const t = this.ctx.currentTime, s = (p, v, k = 0.04) => p.setTargetAtTime(v, t, k);
-    if (!car) { for (const g of [this.engG, this.sqG, this.sq2G, this.grG, this.skG, this.wiG, this.tuG]) s(g.gain, 0, 0.06); return; }
+    if (!car) { for (const g of [this.engG, this.sqG, this.sq2G, this.grG, this.skG, this.wiG, this.tuG, this.coastG]) s(g.gain, 0, 0.06); return; }
     const v = this.voice(car.spec.id), gas = car.throttle, red = car.rpm / car.spec.redline;
     // Real engines never hold a perfectly even note, so the speed wanders very slightly.
     this.wob += (Math.random() - 0.5) * 0.004 - this.wob * 0.12; const rpm = (v.idle + (v.top - v.idle) * Math.max(0, Math.min(1.03, (red - 0.13) / 0.87))) * (1 + this.wob), x = Math.log(rpm), set = this.sets[car.spec.id];
-    set.forEach((l, i) => { if (!l.s) return; const m = Math.log(l.rpm), a = i ? Math.log(set[i - 1].rpm) : null, b = i < set.length - 1 ? Math.log(set[i + 1].rpm) : null; const w = x < m ? (a === null ? 1 : (x - a) / (m - a)) : b === null ? 1 : (b - x) / (b - m); s(l.g.gain, Math.sin((Math.max(0, Math.min(1, w)) * Math.PI) / 2), 0.035); s(l.s.playbackRate, Math.max(0.35, Math.min(2.2, rpm / l.rpm)), 0.03); });
-    // Pressing the gas opens the sound up; lifting off makes it duller and quieter, as from inside a real car.
+    const lift = Math.max(0, Math.min(1, (0.42 - gas) / 0.42)) * Math.max(0, Math.min(1, (red - 0.18) / 0.35));
+    set.forEach((l, i) => {
+      if (!l.stretch) return;
+      l.stretch.tick(t);
+      const m = Math.log(l.rpm), a = i ? Math.log(set[i - 1].rpm) : null, b = i < set.length - 1 ? Math.log(set[i + 1].rpm) : null; const w = x < m ? (a === null ? 1 : (x - a) / (m - a)) : b === null ? 1 : (b - x) / (b - m);
+      s(l.g.gain, Math.sin((Math.max(0, Math.min(1, w)) * Math.PI) / 2) * (1 - 0.45 * lift), 0.035);
+      l.stretch.setRate(Math.max(0.35, Math.min(2.2, rpm / l.rpm)), t);
+    });
+    const coast = this.coasts[car.spec.id];
+    if (coast && coast.stretch) { coast.stretch.tick(t); coast.stretch.setRate(Math.max(0.45, Math.min(1.8, rpm / coast.rpm)), t); }
+    s(this.coastG.gain, lift * 0.85, 0.06);
+    // Pressing the gas opens the sound up; lifting off brings in the recorded coast and a duller note.
     s(this.engLP.frequency, (1500 + red * 2200 + gas * (2600 + red * 5200)) * v.air, 0.07); s(this.engG.gain, (0.46 + gas * 0.46 + red * 0.16) * v.level * (car.shift > 0 ? 0.6 : 1), 0.04);
     s(this.tuG.gain, v.whistle * car.boost * red * 0.12, 0.12); s(this.tuF.frequency, 1800 + car.boost * red * 4200, 0.1);
     // Lifting off at high revs lets the exhaust pop
@@ -43,8 +107,11 @@ export class Audio {
     // Tyres: hard ground screeches, loose ground rumbles and sprays
     let hard = 0, soft = 0, wet = 0; for (const w of car.wheels) if (w.grounded) { const L = w.surface, sl = w.slide || 0; if (L === 'track' || L === 'tarmac') hard += sl; else if (L === 'wet' || L === 'broken') { hard += sl * 0.45; soft += sl * 0.4; wet = 1; } else if (L !== 'ice') soft += sl; else hard += sl * 0.2; }
     hard /= 4; soft /= 4; const cry = Math.min(1, Math.max(0, (hard - 2.2) / 6)), on = car.wheels[2].grounded ? 1 : 0, L = car.wheels[2].surface, loose = L === 'track' || L === 'tarmac' ? 0.12 : L === 'wet' ? 0.25 : L === 'ice' ? 0.15 : L === 'snow' ? 0.5 : 1;
-    s(this.sqG.gain, cry ** 1.2 * 1.5, 0.05); s(this.sq2G.gain, Math.min(1, Math.max(0, (hard - 5) / 7)) * 1.1, 0.06); if (this.sq) s(this.sq.playbackRate, 0.86 + Math.min(0.3, car.speed * 0.006) + 0.04, 0.08); if (this.sq2) s(this.sq2.playbackRate, 0.9 + Math.min(0.22, hard * 0.012), 0.08);
-    s(this.grG.gain, on * loose * Math.min(0.55, car.speed * 0.018), 0.08); s(this.grF.frequency, L === 'snow' ? 900 : 1300 + car.speed * 60, 0.1); if (this.gr) s(this.gr.playbackRate, 0.75 + Math.min(0.55, car.speed * 0.013), 0.1);
+    if (this.sq) { this.sq.tick(t); this.sq.setRate(0.86 + Math.min(0.3, car.speed * 0.006) + 0.04, t); }
+    if (this.sq2) { this.sq2.tick(t); this.sq2.setRate(0.9 + Math.min(0.22, hard * 0.012), t); }
+    if (this.gr) { this.gr.tick(t); this.gr.setRate(0.75 + Math.min(0.55, car.speed * 0.013), t); }
+    s(this.sqG.gain, cry ** 1.2 * 1.5, 0.05); s(this.sq2G.gain, Math.min(1, Math.max(0, (hard - 5) / 7)) * 1.1, 0.06);
+    s(this.grG.gain, on * loose * Math.min(0.55, car.speed * 0.018), 0.08); s(this.grF.frequency, L === 'snow' ? 900 : 1300 + car.speed * 60, 0.1);
     s(this.engIn.gain, 1 - 0.3 * cry, 0.06); // the engine dips a little while the tyres cry
     s(this.skG.gain, Math.min(0.5, soft * 0.05), 0.05); s(this.wiG.gain, Math.min(0.16, (car.speed / 60) ** 2 * 0.16), 0.2); s(this.wiF.frequency, 350 + car.speed * 14, 0.2);
   }
