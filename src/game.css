@@ -202,13 +202,19 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 @media (max-width:640px){#speed{width:92px;height:49px;right:calc(var(--r) + 54px)}#speed b{font-size:23px;bottom:10px}#speed span{font-size:8px}#note{font-size:28px}}
 
 /* Reading the road: smaller, higher countdown, lighter controls, and warnings */
-#count{top:70px;font-size:min(96px,22vh)}#msg{top:24%}
+#count{top:52px;font-size:min(64px,16vh);opacity:.78}#msg{top:18%}
 /* On phones the split and chase label goes under the clock, clear of the corner sign */
 @media (max-width:1000px){#delta{position:absolute;left:0;top:76px;margin:0;white-space:nowrap}#place{top:122px}}
-#pedals button{background:#23204a40;border:2px solid #ffffffb0}#pedals [data-p=gas],#pedals [data-p=brake]{background:linear-gradient(0deg,#ffc52ed9 var(--f,0%),#23204a40 var(--f,0%))}#wheelart{opacity:.66}
+#pedals button{background:#23204a33;border:2px solid #ffffff88}#pedals [data-p=gas],#pedals [data-p=brake]{background:linear-gradient(0deg,#ffc52eb8 var(--f,0%),#23204a33 var(--f,0%))}#wheelart{opacity:.46}
+#wheel{width:min(128px,32vh);width:min(128px,32dvh)}
+#pedals{gap:8px;padding:8px 0 4px 8px}#pedals button{width:72px;height:76px;border-radius:12px}
+#pedals [data-p=gas]{height:min(148px,38vh);height:min(148px,38dvh,100dvh - 140px);width:80px}
+#pedals [data-p=brake]{height:min(118px,32vh);height:min(118px,32dvh);width:74px}
+#pedals [data-p=hand]{height:56px;width:68px;font-size:12px}
 #note.brake{background:var(--road);border-radius:3px;padding:0 12px 0 4px}#note.brake small{font-size:19px}
 #wayback{position:absolute;left:50%;top:30%;transform:translateX(-50%);text-align:center;font-weight:800;opacity:0;transition:opacity .2s;text-shadow:0 0 3px var(--ink),0 0 3px var(--ink)}#wayback.show{opacity:1}#wayback svg{display:block;width:64px;height:64px}#wayback path{fill:var(--sun);stroke:var(--ink);stroke-width:4;stroke-linejoin:round}
-#keyhelp{display:none;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);white-space:nowrap;background:#23204ad9;padding:9px 14px 7px;border-radius:3px;font-weight:600;opacity:0;transition:opacity .4s}.keys #keyhelp{display:block}#keyhelp.show{opacity:1}
+#keyhelp{display:none;position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:96vw;white-space:nowrap;text-align:center;background:#23204ad9;padding:6px 10px 5px;border-radius:3px;font-weight:600;font-size:12px;line-height:1.3;opacity:0;transition:opacity .4s}.keys #keyhelp{display:block}#keyhelp.show{opacity:.9}
+#keyhelp kbd{font-size:12px;padding:3px 5px 2px;margin:0 1px 0 6px}
 kbd{display:inline-block;font:800 14px/1 Overpass;background:#fff;color:var(--ink);border-radius:3px;padding:5px 7px 3px;margin:0 2px 0 9px}kbd+kbd{margin-left:0}
 /* Where to begin */
 .pin.first::before{content:"Start here";position:absolute;left:-2px;bottom:100%;background:var(--ink);color:#fff;font:800 13px/1 Overpass;padding:6px 9px 4px;border-radius:3px 3px 0 0}

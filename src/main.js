@@ -74,7 +74,7 @@ function addPiece(kind, id, rev, data) {
 }
 let screen = 'map', sel = -1, show = null, sheet = null, resume = null;
 addEventListener('pointerdown', (e) => { audio.unlock(); if (e.pointerType !== 'mouse') B.classList.remove('keys'); }, true); for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => audio.unlock(), true); // iPhones allow sound only when a finger lifts
- addEventListener('keydown', (e) => { audio.unlock(); if (screen === 'race' && /Arrow|Key[WASD]|Space/.test(e.code)) { e.preventDefault(); B.classList.add('keys'); } if (e.code === 'Escape') back(); if (e.code === 'KeyR' && race && !sheet) restart(); if (e.code === 'KeyT' && !sheet) recover(); });
+ addEventListener('keydown', (e) => { audio.unlock(); if (screen === 'race' && /Arrow|Key[WASD]|Space/.test(e.code)) { e.preventDefault(); B.classList.add('keys'); $('#keyhelp').classList.add('show'); } if (e.code === 'Escape') back(); if (e.code === 'KeyR' && race && !sheet) restart(); if (e.code === 'KeyT' && !sheet) recover(); });
 document.addEventListener('click', (e) => { if (e.target.closest('button') && !e.target.closest('#pedals')) audio.click(); });
 
 function go(s) { screen = B.dataset.screen = s; audio.wantMusic = s !== 'race'; if (s !== 'race') audio.drive(null); }
@@ -194,11 +194,11 @@ function restart() {
   Object.assign(r, { dir: r.car.yaw, msgT: 0, lastNote: null, shake: 0, thudT: 0, driftT: 0, shown: -1, tried: !!r.auto }); $('#drift').className = $('#points').className = ''; r.fx.clear(); r.snap = true; r.cp.set(0, -999, 0);
   haptics.stop(); r.a = r.b = r.view = null; r.chase = new Chase().reset(r.car); r.telePrev = null; pace = new tele.Pace(); // forget the loading pause
   if (r.lab) { $('#count').textContent = ''; if (save.tilt) input.centre(); }
-  $('#delta').className = ''; $('#msg').textContent = ''; input.release(); if (LAPTOP) { const e = $('#keyhelp'); e.classList.add('show'); clearTimeout(helpT); helpT = setTimeout(() => e.classList.remove('show'), 9000); }
+  $('#delta').className = ''; $('#msg').textContent = ''; input.release(); if (LAPTOP) $('#keyhelp').classList.add('show');
   const ch = r.friend || (save.ghost && r.chase0 && r.chase0.pace ? r.chase0 : null); if (ch) { const e = $('#delta'); e.textContent = ch.pace ? `Chase the ${ch.pace} car, ${fmt(ch.t, 0)}` : `Racing ${ch.name}, ${fmt(ch.t, 2)}`; e.style.cssText = 'background:#ffc52e;color:#23204a'; e.className = 'show'; clearTimeout(tagT); tagT = setTimeout(() => (e.className = ''), 7000); }
 }
 function recover() { const r = race; if (r && r.lab) return restart(); if (r) r.recover(true); }
-let tagT = 0, helpT = 0;
+let tagT = 0;
 // What a run tells the game. The run itself knows nothing about screens, sound or vibration.
 const ON = {
   count(n) { $('#count').textContent = n > 0 ? n : 'Go'; audio.count(n <= 0); if (n === 1 && save.tilt && !race.centred) { input.centre(); store(); race.centred = true; } if (n <= 0) race.msgT = 0.8; },
@@ -263,16 +263,19 @@ function present(dt, now, part = 1) {
   if (r.preset === 'legacy') { // the 3.3 camera, kept with the 3.3 handling
     const mv = c.speed > 4 && c.vf > 0 ? c.yaw + c.driftAngle * 0.72 : c.yaw; r.dir += angle(mv - r.dir) * (1 - Math.exp(-dt * 3.6));
     const hi = save.view, v = Math.min(1, c.speed / 36), D = hi ? 12 + v * 4.5 : 8.6 + v * 3, H = hi ? 6.6 + v * 1.6 : 3.5 + v * 0.9, g = c.y; sx = Math.sin(r.dir); cz = Math.cos(r.dir);
-    const tx = c.x - sx * D, tz = c.z - cz * D, ty = Math.max(g + H, r.track.ground(tx, tz).h + (hi ? 2.4 : 1.7)); r.track.hint = hint; // drawing must leave the physics untouched
+    const tx = c.x - sx * D, tz = c.z - cz * D, ty = Math.max(g + H, r.track.ground(tx, tz).h + (hi ? 2.4 : 1.7));
+    const q = r.track.nearest(c.x, c.z, hint, 45), away = Math.max(0, q.d - r.track.w), home = r.track.pose(q.s + 10), see = away > 3 ? Math.min(0.88, (away - 3) / 14) : 0; r.track.hint = hint; // drawing must leave the physics untouched
     if (r.cp.y < -900) r.cp.set(tx, ty, tz); else { r.cp.x = tx; r.cp.z = tz; r.cp.y += (ty - r.cp.y) * (1 - Math.exp(-dt * 5)); }
-    r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(r.cp.x + Math.sin(now * 61) * k, r.cp.y + Math.sin(now * 77) * k, r.cp.z);
-    const ah = hi ? 1.6 + v * 3.6 : 7 + v * 6; const sl = r.track.y[Math.min(r.track.n - 1, Math.round((r.s + ah + 8) / DS))] - r.track.pose(r.s).y; r.slope = (r.slope || 0) + (sl * 0.6 - (r.slope || 0)) * (1 - Math.exp(-dt * 3)); cam.lookAt(c.x + sx * ah, g + (hi ? 0.5 : 0.9 + r.slope), c.z + cz * ah);
+    r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(r.cp.x + Math.sin(now * 61) * k, r.cp.y + Math.sin(now * 77) * k + see * 1.6, r.cp.z);
+    const ah = hi ? 1.6 + v * 3.6 : 7 + v * 6; const sl = r.track.y[Math.min(r.track.n - 1, Math.round((r.s + ah + 8) / DS))] - r.track.pose(r.s).y; r.slope = (r.slope || 0) + (sl * 0.6 - (r.slope || 0)) * (1 - Math.exp(-dt * 3));
+    cam.lookAt(c.x + sx * ah + (home.x - (c.x + sx * ah)) * see, g + (hi ? 0.5 : 0.9 + r.slope), c.z + cz * ah + (home.z - (c.z + cz * ah)) * see);
     // Speed widens the view; cornering load tips it slightly.
     const fov = (hi ? 44 : 46) + 11 * Math.min(1, Math.max(0, c.speed - 10) / 45); cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 3)); cam.updateProjectionMatrix();
     r.tip = (r.tip || 0) + ((calmView ? 0 : Math.max(-0.035, Math.min(0.035, c.yawRate * c.speed * 0.0022))) - (r.tip || 0)) * (1 - Math.exp(-dt * 4)); cam.rotateZ(r.tip);
   } else {
     const T = r.track, travel = c.speed > 3 ? c.yaw + Math.atan2(c.vl, c.vf) : c.yaw, see = 10 + c.speed * 0.8, at = (d) => T.y[Math.min(T.n - 1, Math.max(0, Math.round((r.s + d) / DS)))];
-    const o = r.chase.update(c, { ahead: angle(T.pose(r.s + see).a - travel), rise: at(16 + c.speed * 0.16) - at(0), ground: (x, z) => T.ground(x, z).h }, dt, { high: !!save.view, calm: calmView }); T.hint = hint;
+    const q = T.nearest(c.x, c.z, hint, 45), away = Math.max(0, q.d - T.w), home = T.pose(q.s + 18), look = away > 2 ? { see: { x: home.x, y: home.y + 1.4, z: home.z, w: Math.min(0.96, (away - 2) / 10) } } : {};
+    const o = r.chase.update(c, { ahead: angle(T.pose(r.s + see).a - travel), rise: at(16 + c.speed * 0.16) - at(0), ground: (x, z) => T.ground(x, z).h, ...look }, dt, { high: !!save.view, calm: calmView }); T.hint = hint;
     r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(o.x + Math.sin(now * 61) * k, o.y + Math.sin(now * 77) * k, o.z); cam.lookAt(o.lx, o.ly, o.lz); cam.rotateZ(o.tip);
     cam.fov = o.fov; cam.updateProjectionMatrix(); r.dir = o.dir; sx = Math.sin(o.dir); cz = Math.cos(o.dir);
   }

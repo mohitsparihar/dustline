@@ -54,7 +54,7 @@ Made-up names and original shapes, each a common type of car in India. Power can
 Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi. They are not in Legacy 3.3, which only knows the first five. New built-in cars go at the end of the list, because saves and leaderboards know a car by its place.
 
 ### Driving
-- Four handling modes, each with its own records: **Rally** (the default), **Arcade** (high grip, strong help), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
+- Four handling modes, each with its own records: **Arcade** (the default for a new player: high grip, strong help), **Rally** (the tyres do the work), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
 - Every tyre has its own grip, and weight shifts as you brake, turn and lift off.
 - In Rally and Pro only the tyres turn the car. Help works through the steering, gas and brakes, and has its own slider.
 - Drifts can be started with steering, a lift, the brakes, the handbrake or power, and linked from bend to bend.
@@ -66,7 +66,7 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 - Gas and brake respond to how far up the pedal your thumb is. The handbrake is on or off.
 - Sliders for tilt sensitivity, dead zone, steadiness, wheel sensitivity, steering help, pedal response and vibration strength.
 
-- Arrow keys or WASD on a laptop, with help that softens a held arrow at speed. It can be switched off, and the handbrake suspends it.
+- Arrow keys or WASD on a laptop, with help that softens a held arrow at speed. It can be switched off, and the handbrake suspends it. The race screen names the keys.
 - The corner sign turns red and says Brake when the car is too fast for the next bend. Off the road, an arrow points the way back.
 
 ### Scoring
