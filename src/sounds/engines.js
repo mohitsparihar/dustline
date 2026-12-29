@@ -1,4 +1,4 @@
-// Written by tools/build-sounds.mjs: longer recorded stretches, pitch left as recorded.
+// Written by tools/build-sounds.mjs: steady recorded holds, pitch left as recorded.
 import titli0 from './titli0.mp3';
 import titli1 from './titli1.mp3';
 import titli2 from './titli2.mp3';
@@ -21,17 +21,21 @@ import nawabc from './nawabc.mp3';
 import pahadic from './pahadic.mp3';
 import raftaarc from './raftaarc.mp3';
 import garudac from './garudac.mp3';
+import titlis from './titlis.mp3';
 export const ENGINES = {
-  titli: [[820, titli0], [2420, titli1], [4200, titli2], [5300, titli3]],
-  nawab: [[1430, nawab0], [2300, nawab1], [2750, nawab2]],
-  pahadi: [[740, pahadi0], [1350, pahadi1], [1650, pahadi2]],
-  raftaar: [[2100, raftaar0], [4000, raftaar1], [5000, raftaar2], [5600, raftaar3]],
-  garuda: [[830, garuda0], [2800, garuda1], [3700, garuda2]],
+  titli: [[790, titli0], [2490, titli1], [4030, titli2], [6320, titli3]],
+  nawab: [[800, nawab0], [1430, nawab1], [2790, nawab2]],
+  pahadi: [[730, pahadi0], [1520, pahadi1], [2740, pahadi2]],
+  raftaar: [[960, raftaar0], [2000, raftaar1], [4710, raftaar2], [5780, raftaar3]],
+  garuda: [[730, garuda0], [2910, garuda1], [3750, garuda2]],
 };
 export const COAST = {
   titli: [3600, titlic],
   nawab: [1500, nawabc],
   pahadi: [1100, pahadic],
-  raftaar: [2800, raftaarc],
-  garuda: [1600, garudac],
+  raftaar: [1400, raftaarc],
+  garuda: [2100, garudac],
+};
+export const SHIFT = {
+  titli: [3600, titlis],
 };

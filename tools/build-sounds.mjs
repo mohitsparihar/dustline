@@ -1,4 +1,4 @@
-// Cuts longer stretches from the existing CC0 recordings (freesound.org, see README).
+// Cuts steady holds from the existing CC0 recordings (freesound.org, see README).
 // Pitch is left as recorded. Playback crossfades overlapping stretches instead of short loops.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -47,14 +47,14 @@ function cut(a, t0, t1) {
   return a.slice(s, e);
 }
 
-// Longer unflattened stretches. Times are seconds in the source recording.
-// rpm tags follow the earlier measured engine notes for the same regions.
+// Steady recorded holds, pitch left as recorded. rpm is the measured note of that hold.
+// A layer is only as long as the recording holds that note, so a short high rev stays a short stretch.
 const ENGINES = {
-  titli: { file: '141240', layers: [[0.40, 3.55, 820], [56.0, 70.0, 2420], [33.2, 42.4, 4200], [44.4, 49.9, 5300]], coast: [50.0, 56.0, 3600] },
-  nawab: { file: '433584', layers: [[3.0, 10.6, 1430], [12.4, 15.4, 2300], [15.2, 18.0, 2750]], coast: [18.0, 20.6, 1500] },
-  pahadi: { file: '379914', layers: [[23.0, 25.4, 740], [25.4, 33.6, 1350], [47.0, 65.4, 1650]], coast: [33.4, 35.4, 1100] },
-  raftaar: { file: '18620', layers: [[3.2, 6.4, 2100], [9.0, 12.6, 4000], [25.0, 29.4, 5000], [19.0, 22.6, 5600]], coast: [29.6, 32.4, 2800] },
-  garuda: { file: '273334', layers: [[0.8, 7.2, 830], [15.0, 18.6, 2800], [22.4, 27.0, 3700]], coast: [18.4, 20.8, 1600] },
+  titli: { file: '141240', layers: [[0.40, 3.40, 790], [56.2, 70.4, 2490], [40.20, 41.40, 4030], [7.15, 8.35, 6320]], coast: [50.0, 56.0, 3600], shift: [4.62, 5.18, 3600] },
+  nawab: { file: '433584', layers: [[18.20, 19.15, 800], [2.40, 10.20, 1430], [13.55, 15.05, 2790]], coast: [16.90, 18.35, 1500] },
+  pahadi: { file: '379914', layers: [[29.50, 31.85, 730], [27.00, 28.85, 1520], [47.50, 65.40, 2740]], coast: [32.05, 34.10, 1100] },
+  raftaar: { file: '18620', layers: [[1.10, 2.55, 960], [3.30, 5.50, 2000], [17.20, 18.45, 4710], [24.70, 27.40, 5780]], coast: [28.30, 32.30, 1400] },
+  garuda: { file: '273334', layers: [[0.80, 6.80, 730], [16.95, 18.30, 2910], [23.40, 24.40, 3750]], coast: [26.15, 27.35, 2100] },
 };
 
 const meta = {};
@@ -69,18 +69,27 @@ for (const [car, E] of Object.entries(ENGINES)) {
   save(`${car}c`, cut(a, E.coast[0], E.coast[1]), 0.16);
   meta[car].coast = E.coast[2];
   console.log('  ', car, 'coast', E.coast[0], E.coast[1], 'rpm', E.coast[2]);
+  if (E.shift) {
+    save(`${car}s`, cut(a, E.shift[0], E.shift[1]), 0.2);
+    meta[car].shift = E.shift[2];
+    console.log('  ', car, 'shift', E.shift[0], E.shift[1], 'rpm', E.shift[2]);
+  }
 }
 
 const layerNames = Object.entries(meta).flatMap(([c, m]) => m.layers.map((_, i) => `${c}${i}`));
 const coastNames = Object.keys(meta).map((c) => `${c}c`);
+const shiftNames = Object.entries(meta).filter(([, m]) => m.shift).map(([c]) => `${c}s`);
 writeFileSync('src/sounds/engines.js',
-  '// Written by tools/build-sounds.mjs: longer recorded stretches, pitch left as recorded.\n'
-  + [...layerNames, ...coastNames].map((n) => `import ${n} from './${n}.mp3';\n`).join('')
+  '// Written by tools/build-sounds.mjs: steady recorded holds, pitch left as recorded.\n'
+  + [...layerNames, ...coastNames, ...shiftNames].map((n) => `import ${n} from './${n}.mp3';\n`).join('')
   + 'export const ENGINES = {\n'
   + Object.entries(meta).map(([c, m]) => `  ${c}: [${m.layers.map((rpm, i) => [rpm, i]).sort((x, y) => x[0] - y[0]).map(([rpm, i]) => `[${rpm}, ${c}${i}]`).join(', ')}],\n`).join('')
   + '};\n'
   + 'export const COAST = {\n'
   + Object.entries(meta).map(([c, m]) => `  ${c}: [${m.coast}, ${c}c],\n`).join('')
+  + '};\n'
+  + 'export const SHIFT = {\n'
+  + Object.entries(meta).filter(([, m]) => m.shift).map(([c, m]) => `  ${c}: [${m.shift}, ${c}s],\n`).join('')
   + '};\n');
 
 save('squeal', cut(load('71741'), 4.8, 7.5), 0.2);
