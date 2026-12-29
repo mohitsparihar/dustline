@@ -57,6 +57,16 @@ export const CARS = [
   { id: 'garuda', mass: 1160, wheelbase: 2.5, track: 1.52, cg: 0.44, front: 0.52, radius: 0.32, bhp: [300, 360, 420], redline: 7000, gears: [16, 26, 38, 52, 68], drive: [0.34, 0.66], bias: 0.6, hand: 2900,
     lock: 0.7, inertia: 0.96, tyre: [1.05, 1.0], soak: 0.6, drag: 0.42, stiff: 150, damp: 0.62, hands: 6.6, turbo: 0.35, lag: 0.45, loose: 0.6, pitch: 0.86,
     curve: [[0.15, 0.3], [0.38, 0.55], [0.6, 0.92], [0.75, 1], [0.92, 0.96], [1, 0.82]], engineBrake: 0.28, launch: 0.68, travel: [0.16, 0.14], diff: { front: { preload: 40, power: 0.3, coast: 0.15 }, rear: { preload: 60, power: 0.5, coast: 0.35 }, centre: { preload: 60, power: 0.4, coast: 0.3 } } },
+  // voice: the recorded engine a car borrows. New cars go at the end: leaderboards know them by their place in this list.
+  { id: 'mayur', voice: 'raftaar', mass: 1340, wheelbase: 2.68, track: 1.56, cg: 0.5, front: 0.52, radius: 0.33, bhp: [190, 235, 285], redline: 6600, gears: [15, 25, 37, 50, 66], drive: [0, 1], bias: 0.61, hand: 2800,
+    lock: 0.66, inertia: 1, tyre: [0.99, 1.075], soak: 0.8, drag: 0.37, stiff: 135, damp: 0.6, hands: 5.6, turbo: 0.3, lag: 0.3, loose: 0.15, pitch: 0.94,
+    curve: [[0.15, 0.55], [0.35, 0.88], [0.5, 1], [0.8, 0.96], [1, 0.82]], engineBrake: 0.24, launch: 0.46, travel: [0.12, 0.1], diff: { rear: { preload: 45, power: 0.36, coast: 0.18 } } },
+  { id: 'cheetal', voice: 'garuda', mass: 1180, wheelbase: 2.46, track: 1.55, cg: 0.43, front: 0.51, radius: 0.32, bhp: [205, 245, 290], redline: 7300, gears: [16, 26, 38, 52, 69], drive: [0, 1], bias: 0.6, hand: 2800,
+    lock: 0.7, inertia: 1.12, tyre: [1.0, 1.14], soak: 0.75, drag: 0.35, stiff: 160, damp: 0.66, hands: 6.8, turbo: 0, lag: 0.1, loose: 0.05, pitch: 1.06,
+    curve: [[0.15, 0.45], [0.4, 0.74], [0.6, 0.92], [0.78, 1], [0.93, 0.97], [1, 0.86]], engineBrake: 0.27, launch: 0.5, travel: [0.1, 0.09], diff: { rear: { preload: 50, power: 0.4, coast: 0.3 } } },
+  { id: 'gajraj', voice: 'pahadi', mass: 1950, wheelbase: 2.95, track: 1.64, cg: 0.72, front: 0.55, radius: 0.42, bhp: [185, 230, 280], redline: 4200, gears: [10, 17, 26, 36, 47], drive: [0.45, 0.55], bias: 0.6, hand: 4000,
+    lock: 0.6, inertia: 1.05, tyre: [0.95, 0.95], soak: 0.18, drag: 0.85, stiff: 78, damp: 0.5, hands: 3.4, turbo: 0.3, lag: 0.35, loose: 0.8, pitch: 0.54,
+    curve: [[0.15, 0.7], [0.32, 0.98], [0.45, 1], [0.7, 0.84], [1, 0.5]], engineBrake: 0.36, launch: 0.42, travel: [0.22, 0.19], diff: { front: { preload: 30, power: 0.15, coast: 0.1 }, rear: { preload: 70, power: 0.5, coast: 0.3 }, centre: { preload: 110, power: 0.5, coast: 0.4 } } },
 ];
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

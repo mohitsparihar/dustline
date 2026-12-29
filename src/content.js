@@ -11,7 +11,7 @@ export function roadFrom(id, rev, data) { const { route, ...d } = data, s = stag
 const KEEP = ['wheelbase', 'track', 'radius', 'front', 'id', 'voice'];
 export function carFrom(id, data) {
   const d = plain(data), like = CARS.findIndex((c) => c.id === d.like), base = CARS[like]; if (!base) throw new Error(`no car called ${d.like}`);
-  const own = Object.fromEntries(Object.entries(d.spec || {}).filter(([k]) => !KEEP.includes(k))); return { spec: { ...base, ...own, id, voice: base.id }, look: { name: d.name, short: d.short, kind: d.kind || '', line: d.line, stats: d.stats, num: d.num, paints: d.paints, body: like } };
+  const own = Object.fromEntries(Object.entries(d.spec || {}).filter(([k]) => !KEEP.includes(k))); return { spec: { ...base, ...own, id, voice: base.voice || base.id }, look: { name: d.name, short: d.short, kind: d.kind || '', line: d.line, stats: d.stats, num: d.num, paints: d.paints, body: like } };
 }
 // ---- On the phone: a small store that holds each piece as it arrived
 const open = () => new Promise((ok, no) => { const r = indexedDB.open('dustline-content', 1); r.onupgradeneeded = () => r.result.createObjectStore('pieces'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });

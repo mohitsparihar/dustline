@@ -37,7 +37,7 @@ upgrade(save);
 // Records of the handling in use: the current race's, or the one chosen in settings.
 // Cars from the database go by name instead of number. Their paint and tuning are kept apart, because the old lists only take numbers.
 const added = []; save.more ||= {};
-const carNow = () => (CARS[save.car] && (typeof save.car === 'number' || preset(save.handling) !== 'legacy') ? save.car : 0);
+const OLD = PRESETS.legacy.physics.CARS.length, carNow = () => (CARS[save.car] && (save.car < OLD || preset(save.handling) !== 'legacy') ? save.car : 0); // the 3.3 handling only knows its own cars
 const look = (k, what) => (typeof k === 'number' ? save[what][k] : (save.more[k] && save.more[k][what])) || 0;
 const setLook = (k, what, v) => { if (typeof k === 'number') save[what][k] = v; else (save.more[k] ||= {})[what] = v; };
 const records = () => book(save, race ? race.preset : preset(save.handling));
@@ -116,7 +116,7 @@ function garage() {
 function card() {
   const i = carNow(), c = GARAGE[i], bar = (n, v) => `<div class="bar"><span>${n}</span><i style="--v:${v}"></i></div>`;
   $('#carcard').innerHTML = `<h2>${c.name}</h2>${friends.rivalHTML() || `<p>${c.line}</p>`}<p class="spec">${CARS[i].bhp[look(i, 'setup')]} bhp, ${CARS[i].mass} kg, ${CARS[i].drive[0] && CARS[i].drive[1] ? 'four' : CARS[i].drive[0] ? 'front' : 'rear'}-wheel drive</p>${bar('Grip', c.stats[0])}${bar('Stability', c.stats[1])}${bar('Rough roads', c.stats[2])}<div class="seg tune">${['Stock', 'Tuned', 'Rally'].map((n, k) => `<button data-tune="${k}" aria-pressed="${look(i, 'setup') === k}">${n}</button>`).join('')}</div><button class="go" data-act="drive">Drive ${STAGES[Math.max(0, sel)].name}</button>`;
-  $('#carnav').innerHTML = `<div class="paints">${c.paints.map((p, k) => `<button data-paint="${k}" aria-label="Paint ${k + 1}" aria-pressed="${look(i, 'paint') === k}" style="background:linear-gradient(135deg,#${p[0].toString(16).padStart(6, '0')} 58%,#${p[1].toString(16).padStart(6, '0')} 0)"></button>`).join('')}</div>` + [...GARAGE.keys(), ...(preset(save.handling) === 'legacy' ? [] : added)].map((k) => `<button class="plain" data-car="${k}" aria-pressed="${k === i}">${GARAGE[k].short}</button>`).join('');
+  $('#carnav').innerHTML = `<div class="paints">${c.paints.map((p, k) => `<button data-paint="${k}" aria-label="Paint ${k + 1}" aria-pressed="${look(i, 'paint') === k}" style="background:linear-gradient(135deg,#${p[0].toString(16).padStart(6, '0')} 58%,#${p[1].toString(16).padStart(6, '0')} 0)"></button>`).join('')}</div>` + (preset(save.handling) === 'legacy' ? [...GARAGE.keys()].slice(0, OLD) : [...GARAGE.keys(), ...added]).map((k) => `<button class="plain" data-car="${k}" aria-pressed="${k === i}">${GARAGE[k].short}</button>`).join('');
   if (show.car) { show.sc.remove(show.car.root); free(show.car.root); }
   show.car = buildCar(i, look(i, 'paint')); show.sc.add(show.car.root);
 }

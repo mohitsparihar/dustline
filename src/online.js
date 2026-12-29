@@ -1,6 +1,7 @@
 // Talks to the score server. Everything works without it: runs wait here until there is a connection and a nickname.
 import { RULES } from './run.js';
 import { packInputs, unpackGhost } from './packing.js';
+import { CARS } from './physics.js';
 const HOME = 'https://dustline-three.vercel.app', ME = 'dustline.online', WAIT = 'dustline.waiting', MOST = 20;
 export class Online {
   constructor({ box = localStorage, get = (...a) => fetch(...a), base = location.protocol.startsWith('http') ? location.origin : HOME, changed = () => {} } = {}) {
@@ -27,8 +28,8 @@ export class Online {
   async join(code) { this.took(await this.ask('join', { code })); }
   async leave(code) { this.took(await this.ask('leave', { code })); }
   async forget() { await this.ask('forget'); this.me = { groups: [], sent: {}, rules: RULES }; this.wait = []; this.keep(); }
-  board(stage, preset, code = this.me.group) { return this.ask('board', { code, stage, preset }); }
-  async ghost(stage, preset, player) { const r = await this.ask('ghost', { code: this.me.group, stage, preset, player }); return { ...r, g: unpackGhost(r.g) }; }
+  board(stage, preset, code = this.me.group) { return this.ask('board', { code, stage, preset, cars: CARS.length }); }
+  async ghost(stage, preset, player) { const r = await this.ask('ghost', { code: this.me.group, stage, preset, player, cars: CARS.length }); return { ...r, g: unpackGhost(r.g) }; }
   // Keeps a finished run for sending if it beats what the server has and what is already waiting.
   add(run, car) {
     const o = { rules: RULES, stage: run.track.stage.id, preset: run.preset, car, tune: run.car.tune, assist: Math.round(run.assist0 * 10), t: +run.t.toFixed(3), points: run.drift.total }; if (o.preset === 'legacy') return false;
