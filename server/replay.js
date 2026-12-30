@@ -7,7 +7,7 @@ import { PRESETS } from '../src/handling.js';
 import { Solids } from '../src/solids.js';
 import { Run, RULES, STEP } from '../src/run.js';
 import { unpackInputs } from '../src/packing.js';
-export const BOARDS = ['flow', 'rally', 'arcade', 'pro']; // Legacy keeps the frozen 3.3 code, whose maths differs between browsers
+export const BOARDS = ['drift', 'flow', 'rally', 'arcade', 'pro']; // Legacy keeps the frozen 3.3 code, whose maths differs between browsers
 const LONGEST = 10 * 60; // seconds
 const roads = new Map();
 // extra: a road from the database, with its own list of things to hit.

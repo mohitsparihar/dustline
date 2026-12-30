@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.12.1
+- **Current version:** 3.13.0
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards and saved progress use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -54,10 +54,11 @@ Made-up names and original shapes, each a common type of car in India. Power can
 Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi. They are not in Legacy 3.3, which only knows the first five. New built-in cars go at the end of the list, because saves and leaderboards know a car by its place.
 
 ### Driving
-- Five handling modes, each with its own records: **Flow** (smooth, easy drifts: the wheel sets how deep the slide is, and the car is eased into it, holds it and swings to the next), **Rally** (the default), **Arcade** (high grip, strong help), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
+- Six handling modes, each with its own records: **Drift** (drifts you start on purpose and hold, described below), **Flow** (smooth, easy drifts: the wheel sets how deep the slide is, and the car is eased into it, holds it and swings to the next), **Rally** (the default), **Arcade** (high grip, strong help), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
 - Every tyre has its own grip, and weight shifts as you brake, turn and lift off.
 - In Rally and Pro only the tyres turn the car. Help works through the steering, gas and brakes, and has its own slider.
 - Drifts can be started with steering, a lift, the brakes, the handbrake or power, and linked from bend to bend.
+- **Drift mode** grips like a normal car until you start a slide: pull the handbrake while steering, tap the brake and get back on the gas, lift off and press again, flick the wheel one way and then the other, or (rear- and four-wheel drive, on loose ground) stamp on the gas. Keep the gas on to hold the slide, even with the wheel straight for a moment. More steering and more gas give a deeper angle. Braking mid-slide dips the nose and tightens the line. Steering firmly the other way links into the next bend, and lifting off ends the slide cleanly. Each car slides to its own depth and speed. Where Flow slides whenever you steer and straightens on the brake, Drift waits to be asked and dives in on the brake. It began as a Godot prototype.
 - Each car has its own engine curve, gearbox, differentials and suspension travel.
 - Hits depend on speed and angle. A Reset button puts you back on the road already rolling.
 
@@ -115,6 +116,7 @@ The game is written in JavaScript with Three.js, bundled into one offline page, 
 | Where | What it does |
 |---|---|
 | `src/physics.js`, `src/handling.js` | Car handling, surfaces, car numbers and the handling modes |
+| `src/drift.js` | The Drift mode: how slides start, hold, dive in and link |
 | `src/legacy/` | The 3.3 handling, frozen |
 | `src/camera.js`, `src/saves.js` | Chase camera, and records for each mode |
 | `src/playground.js`, `src/telemetry.js`, `tools/lab/` | Test courses, live readings and measurements |

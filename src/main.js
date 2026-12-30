@@ -225,7 +225,7 @@ function award(e) {
 function drawDrift(dt) {
   const r = race, d = r.drift, el = $('#drift'), box = $('#points'); if (!save.points) { el.className = box.className = ''; return; }
   box.className = d.total || d.streak > 1 ? 'show' : ''; if (r.shown !== d.total + d.streak / 10) { r.shown = d.total + d.streak / 10; box.innerHTML = `${num(d.total)}${d.streak > 1 ? ` <i>x${d.streak}</i>` : ''}`; }
-  if (d.time > 0.35 && d.value >= 100) { r.driftT = 0; el.className = 'show'; el.innerHTML = `<b>${num(d.value)}</b><span>${d.streak > 1 ? `x${d.streak}` : 'Sliding'}</span>`; }
+  if (d.time > 0.35 && d.value >= 100) { r.driftT = 0; el.className = 'show'; el.innerHTML = `<b>${num(d.value)}</b><span>${r.car.slide && r.car.slide.label ? `${r.car.slide.label}${d.streak > 1 ? `, x${d.streak}` : ''}` : d.streak > 1 ? `x${d.streak}` : 'Sliding'}</span>`; }
   else if (r.driftT > 0) r.driftT -= dt; else el.className = '';
 }
 // How far the time was from the next stamp, so a near miss is a reason to go again.

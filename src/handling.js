@@ -3,6 +3,7 @@
 import * as legacy from './legacy/physics33.js';
 import * as current from './physics.js';
 export const PRESETS = {
+  drift: { name: 'Drift', physics: current, how: current.HANDLING.drift, pace: 1.17, drift: 2, about: 'Start a drift with the handbrake, a brake tap, a lift or a flick. Hold gas to keep it, brake to dive in.' },
   flow: { name: 'Flow', physics: current, how: current.HANDLING.flow, pace: 1.16, drift: 2, about: 'Smooth, easy drifts. Steer in on the gas to slide, then swing into the next bend.' },
   arcade: { name: 'Arcade', physics: current, how: current.HANDLING.arcade, pace: 1.11, about: 'High grip and strong help. Relaxed and forgiving.' },
   rally: { name: 'Rally', physics: current, how: current.HANDLING.rally, pace: 1.23, about: 'The tyres do the work. Slides are yours to start, hold and end.' },

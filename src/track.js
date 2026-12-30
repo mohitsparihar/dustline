@@ -1,5 +1,6 @@
 import { Exact as Math } from './exact.js';
 import { fbm, noise } from './noise.js';
+import { guide, calm } from './drift.js';
 import { SURFACES, GRIP } from './legacy/physics33.js';
 import ROUTES from './routes.json' with { type: 'json' };
 export const DS = 2;
@@ -105,5 +106,7 @@ export function autopilot(track, car, skill = 0.85, M = { SURFACES, GRIP }) {
   let lim = 60;
   for (let d = 0; d < 240; d += 4) { const i = Math.min(track.n - 1, Math.round((q.s + d) / DS)), sur = track.mix ? track.mix[i] : track.patch[i] ? st.patch.surface : st.surface, mu = (car.gripOn ? car.gripOn(sur) : M.SURFACES[sur].mu * M.GRIP * g) * 0.92 * skill, k = Math.abs(track.k[i]); lim = Math.min(lim, Math.sqrt((mu * 9.81) / Math.max(k, 1e-4) + 2 * mu * 0.6 * 9.81 * d)); }
   const dv = lim - car.speed;
+  if (car.slide && car.slide.mode === 1) { let e = want - car.yaw - car.driftAngle; e = Math.atan2(Math.sin(e), Math.cos(e)); return guide(car, e, 3.5 + v * 0.42, track.k[Math.min(track.n - 1, Math.round((q.s + 8) / DS))], lim - car.speed); }
+  if (car.slide) return calm({ steer: Math.max(-1, Math.min(1, -(err * 2.6 - car.yawRate * 0.12))), gas: dv > 0 ? Math.min(1, dv * 0.5) * (Math.abs(car.driftAngle) > 0.16 ? 0.25 : 1) : 0, brake: dv < -1 ? Math.min(1, -dv * 0.25) : 0, hand: 0 }, car.slide);
   return { steer: Math.max(-1, Math.min(1, -(err * 2.6 - car.yawRate * 0.12))), gas: dv > 0 ? Math.min(1, dv * 0.5) * (Math.abs(car.driftAngle) > 0.16 ? 0.25 : 1) : 0, brake: dv < -1 ? Math.min(1, -dv * 0.25) : 0, hand: 0 };
 }
