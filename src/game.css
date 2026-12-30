@@ -224,3 +224,11 @@ a.go{display:inline-flex;align-items:center;text-decoration:none}#google{min-hei
 .way-arrows #ways{display:flex;gap:12px;position:absolute;left:calc(var(--l) + 6px);right:0;bottom:var(--b);pointer-events:none}
 #ways span{flex:1;height:min(150px,40vh);display:grid;place-items:center;font-size:44px;color:#fff;border:2px solid #ffffffb0;border-radius:14px;background:#23204a40}#ways span.on{background:#ffc52ed9;color:#23204a}
 .autogas #pedals [data-p=gas]{display:none}.autogas #pedals [data-p=hand]{height:min(168px,42vh);width:124px;font-size:22px}.autogas #pedals [data-p=hand] span{display:none}.autogas #pedals [data-p=hand] em{display:inline}
+/* Pages of the map, shown once there is more than one */
+#pages{margin:12px 0 0 2px;flex-wrap:wrap}
+#pages[hidden]{display:none}
+#pages button{flex:1;border-color:var(--sheet);color:var(--sheet);font-weight:800;min-height:40px;padding:7px 8px 5px;white-space:nowrap}
+#pages [aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+#legend.paged p{margin-top:8px}
+#flap .draft{font-weight:800;color:var(--road)}
+@media (max-height:440px){#legend.paged{padding:10px 14px 12px;top:10px}#legend.paged h1{font-size:44px}#legend.paged p{margin:6px 0 8px;font-size:13px}#pages{margin-top:8px}#pages button{min-height:36px;padding:5px 8px 3px}#legend.paged nav{gap:6px}#legend.paged nav .plain{min-height:38px;padding:6px 10px 4px}}

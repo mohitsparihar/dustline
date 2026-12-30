@@ -28,9 +28,12 @@ export function inkMat(opts = {}) {
         outgoingLight = mix(shade, base * uTint, tone);
         if (uNight > 0.5) {
           vec2 d = vWP.xz - uHead.xz; float len = length(d); float a = dot(d / max(len, 0.01), uHeadDir);
-          float beam = smoothstep(0.80, 0.97, a) * (1.0 - smoothstep(10.0, 46.0, len)) * smoothstep(1.2, 2.6, len) * uLamp;
+          float low = 1.0 - smoothstep(5.0, 14.0, abs(vWP.y - uHead.y));
+          float beam = smoothstep(0.84, 0.96, a) * (1.0 - smoothstep(28.0, 85.0, len)) * smoothstep(1.2, 2.6, len) * low * uLamp;
           float b2 = smoothstep(-0.05, 0.05, beam - mix(0.12, 0.5, dotv));
-          outgoingLight = mix(outgoingLight, base * vec3(1.32, 1.16, 0.82), b2);
+          float near = (1.0 - smoothstep(3.0, 9.0, len)) * low * uLamp;
+          outgoingLight = mix(outgoingLight, base * vec3(0.78, 0.8, 0.95), 0.6 * smoothstep(-0.05, 0.05, near - mix(0.2, 0.6, dotv)));
+          outgoingLight = mix(outgoingLight, base * vec3(1.2, 1.1, 0.86), b2);
         }
         float gr = fract(sin(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9898, 78.233))) * 43758.5453);
         outgoingLight *= 0.965 + 0.07 * gr;

@@ -13,7 +13,7 @@ export const PRESETS = {
   pro: { name: 'Pro', physics: current, how: current.HANDLING.pro, pace: 1.28, about: 'Real grip and almost no help.' },
   legacy: { name: 'Legacy 3.3', physics: legacy, pace: 1, about: 'The handling from version 3.3, with its own records.' }, // frozen: never edit src/legacy
 };
-export const goalsFor = (id, p) => { const P = PRESETS[p]; return (P.goals && P.goals[id]) || DRIFT_STAMPS[id].map((n) => n * (P.drift || 1)); };
+export const goalsFor = (id, p) => { const P = PRESETS[p]; return (P.goals && P.goals[id.split('~')[0]]) || DRIFT_STAMPS[id].map((n) => n * (P.drift || 1)); };
 export const wonOf = (id, p, points) => goalsFor(id, p).filter((n) => points >= n).length;
 export const DEFAULT = 'rally';
 export const preset = (id) => (PRESETS[id] ? id : DEFAULT);

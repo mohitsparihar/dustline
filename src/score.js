@@ -10,7 +10,8 @@ export const DRIFT_STAMPS = { munnar: [3000, 9000, 20000], khardung: [3000, 8500
 // Loose is within reach of somebody learning, Sideways is a tidy run, Wild takes a very good one.
 export const DRIFT_GOALS = { munnar: [30e3, 200e3, 500e3], khardung: [40e3, 100e3, 220e3], noida: [100e3, 250e3, 450e3], zuluk: [30e3, 150e3, 350e3], sam: [10e3, 30e3, 75e3], gata: [30e3, 100e3, 180e3],
   zojila: [30e3, 150e3, 340e3], sela: [25e3, 130e3, 200e3], sohra: [50e3, 240e3, 480e3], amboli: [20e3, 170e3, 450e3], ecr: [2e3, 15e3, 60e3], mumbai: [10e3, 30e3, 100e3], delhi: [80e3, 200e3, 350e3],
-  kolkata: [10e3, 25e3, 55e3], kolli: [30e3, 200e3, 350e3], valparai: [30e3, 160e3, 310e3], penukonda: [30e3, 150e3, 380e3], nandi: [30e3, 170e3, 240e3], mandalpatti: [50e3, 110e3, 180e3], spiti: [60e3, 170e3, 330e3] };
+  kolkata: [10e3, 25e3, 55e3], kolli: [30e3, 200e3, 350e3], valparai: [30e3, 160e3, 310e3], penukonda: [30e3, 150e3, 380e3], nandi: [30e3, 170e3, 240e3], mandalpatti: [50e3, 110e3, 180e3], spiti: [60e3, 170e3, 330e3],
+  postroad: [25e3, 80e3, 205e3], steamvalley: [35e3, 80e3, 215e3], northwind: [25e3, 145e3, 235e3], copperleaf: [20e3, 85e3, 135e3], stonespire: [20e3, 160e3, 260e3], azalea: [30e3, 100e3, 220e3], orchard: [25e3, 190e3, 400e3], seaward: [25e3, 95e3, 300e3] }; // the last eight come from the database
 export const stampsFor = (id, points, times = 1) => DRIFT_STAMPS[id].filter((n) => points >= n * times).length;
 
 export class DriftScore {

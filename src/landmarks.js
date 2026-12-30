@@ -63,6 +63,9 @@ Object.assign(SHAPES, {
   bottles() { // the little roadside shrine where drivers leave water
     const g = new Geo().box(2.6, 2.6, 2.6, 2, 0.9, 0, 0xf6f1e4).box(3, 0.3, 3, 2, 2.3, 0, 0xd8452f).add(cone(1.3, 1.4, 4), 0xf5b81f, new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(2, 3.1, 0)).box(0.1, 1.2, 0.9, 0.66, 1, 0, DARK), r = [0x9fd0dc, 0xc8e4ea, 0x7fb8cc]; for (let k = 0; k < 90; k++) { const a = k * 2.4, d = 1.7 + Math.sqrt(k) * 0.36; g.add(cyl(0.14, 0.16, 0.7, 5), r[k % 3], M4(1.2 - Math.abs(Math.cos(a)) * d, 0.25, Math.sin(a) * d * 1.3)); } return flag(flag(g, 3, 0, 2.2, 5, 0xe2502f), 3, 0, -2.2, 5, 0xf5c22e); },
   fall() { const g = new Geo(); for (let k = 0; k < 7; k++) g.add(ico(5 + (k % 3), 1), k & 1 ? 0x5f6a5c : 0x6f7a68, M4(9 + (k % 2) * 2, 3 + ((k * 5) % 4) * 6, -15 + k * 5)); for (let k = 0; k < 6; k++) { const h = 26 - (k % 3); g.box(0.6, h, 1.2, 3.6 - (k & 1) * 0.4, h / 2 - 1, -3 + k * 1.2, k % 3 ? 0xffffff : 0xd6eaec, 0, 0, -0.1); } for (let k = 0; k < 7; k++) g.add(ico(1.5), 0xf6fcfc, M4(1.2, 0.2, -4.5 + k * 1.5).scale(V(1, 0.5, 1))); return g; },
+  pagoda() { const g = new Geo().box(9, 6, 9, 6, -1.5, 0, 0x9a968c), hip = (r, h, y, c) => g.add(cone(r, h, 4).rotateY(Math.PI / 4), c, M4(6, y, 0)); for (let k = 0; k < 5; k++) { const w = 5.4 - k * 0.6, y = 1.5 + k * 3.6; g.box(w, 2.6, w, 6, y + 1.3, 0, 0xc8452f).box(w + 0.1, 1.2, w * 0.5, 6, y + 1.3, 0, 0xf1e6cc).box(w * 0.5, 1.2, w + 0.1, 6, y + 1.3, 0, 0xf1e6cc).box(w + 3, 0.35, w + 3, 6, y + 2.7, 0, 0x3c4258); hip((w + 3) * 0.7, 1.8, y + 3.7, 0x4a5068); } return g.add(cyl(0.15, 0.3, 6, 6), GOLD, M4(6, 22, 0)); },
+  lookout() { const g = new Geo().box(7, 8, 12, 4, -3.6, 0, 0x8a6a52).box(7.4, 0.3, 12.4, 4, 0.5, 0, 0xb08a64); for (const x of [1.5, 6.5]) for (const z of [-4, 4]) g.box(0.35, 3.6, 0.35, x, 2.4, z, 0x6a4a3c); g.box(0.12, 0.12, 12, 0.5, 1.6, 0, 0x6a4a3c); for (let k = -5; k <= 5; k += 2) g.box(0.12, 1, 0.12, 0.5, 1.1, k, 0x6a4a3c); return g.add(cone(6.6, 2.6, 4).rotateY(Math.PI / 4), 0x4a5068, M4(4, 5.4, 0).scale(V(0.8, 1, 1.2))); },
+  inn() { const g = new Geo().box(10, 14, 18, 7, 1, 0, 0xeee4cc).box(10.2, 0.4, 18.2, 7, 4, 0, 0x6a4a3c).box(12, 0.4, 20, 7, 4.4, 0, 0x4a5068); for (let k = 0; k < 5; k++) for (const y of [2, 6]) g.box(0.12, 1.6, 2.4, 1.96, y, -7 + k * 3.5, 0xf2c46a); g.add(cone(9, 4, 4).rotateY(Math.PI / 4), 0x3c4258, M4(7, 10, 0).scale(V(1, 1, 1.7))); for (const [x, y, z, r] of [[9, 13, 6, 1.8], [9.6, 15.6, 6.6, 2.3], [10.6, 18.8, 7.4, 2.8]]) g.add(ico(r, 1), 0xf6f6f2, M4(x, y, z)); return g.box(1.4, 4, 1.4, 9, 10, 6, 0x8a8680); },
 });
 // Flat things that follow the ground instead: a beach with stalls, or a lake.
 const beach = (w, m, s) => { const g = new Geo(), T = w.track; for (let i = m - 60; i < m + 60; i += 4) { const e = (q) => 12 + 34 * Math.max(0, 1 - Math.pow((q - m) / 60, 2)), y = (o) => 0.35 - o * 0.028, P = (q, o) => w.at(q, s * (T.w + o), y(o)), a = [P(i, 9.5), P(i + 4, 9.5), P(i + 4, e(i + 4)), P(i, e(i))]; g.quad(...(s > 0 ? a : a.reverse()), 0xf0cf94); } const c = [0xe2502f, 0xf5c22e, 0x2f8f5a, 0x2f6fc0]; for (let k = 0; k < 15; k++) { const q = m - 42 + k * 6, o = 15 + ((k * 7) % 5) * 4, [x, , z] = w.at(q, s * (T.w + o)), y = T.y[q] + 0.35 - o * 0.028; if (Math.abs(q - m) > 40 && o > 20) continue; g.add(cyl(0.06, 0.06, 2.4, 5), 0x6a5a50, M4(x, y + 1.2, z)).add(cone(1.7, 0.8, 8), c[k % 4], M4(x, y + 2.5, z)).box(1.4, 0.8, 0.9, x + 1.5, y + 0.4, z, c[(k + 1) % 4]); } return g; };
@@ -87,12 +90,15 @@ export const PLACES = {
   valparai: [['elephants', 0.26, 1, 18, 'Wild elephants', { scale: 1.3 }], ['teafactory', 0.45, -1, 32, null]],
 };
 for (const l of Object.values(PLACES)) l.sort((a, b) => a[1] - b[1]);
-export const passing = (id) => (PLACES[id] || []).filter((p) => p[4]);
+// Roads from the database bring their own, in `sights`, in the same form.
+export const SIGHTS = [...Object.keys(SHAPES), 'gopuram', 'lake'];
+const sightsOf = (st) => st.sights.filter((p) => !p[0] || SIGHTS.includes(p[0])), listOf = (st) => (Array.isArray(st.sights) ? sightsOf(st) : PLACES[st.id] || []);
+export const passing = (st) => listOf(st).filter((p) => p[4]);
 const WIDE = { metro: 16, redtemple: 13, rajbari: 33, church: 13, mandir: 17, stadium: 200 }; // metres of street front
 // True where a house front would stand in the way of a place that belongs on the street itself.
-export const taken = (stage, T, i, s, room) => (PLACES[stage.id] || []).some(([kind, f, side, off]) => kind && side === s && (off < 14 || kind === 'stadium') && Math.abs(i - f * T.n) * 2 < ((WIDE[kind] || 0) + room) / 2);
+export const taken = (stage, T, i, s, room) => listOf(stage).some(([kind, f, side, off]) => kind && side === s && (off < 14 || kind === 'stadium') && Math.abs(i - f * T.n) * 2 < ((WIDE[kind] || 0) + room) / 2);
 export function landmarks(w) {
-  const T = w.track, st = w.stage; for (const [kind, f, s, off, , o = {}] of PLACES[st.id] || []) {
+  const T = w.track, st = w.stage; for (const [kind, f, s, off, , o = {}] of listOf(st)) {
     if (!kind) continue; const m = Math.min(T.n - 1, Math.round(f * T.n)); let geo; if (kind === 'beach') geo = beach(w, m, s).build(); else if (kind === 'lake') geo = lake(w, m, s, T.w + off).build();
     const mesh = new THREE.Mesh(geo || (kind === 'gopuram' ? w.gopuram() : SHAPES[kind](o.args || undefined, o.arg2).build()), w.mat); mesh.receiveShadow = true; mesh.castShadow = !o.far;
     if (!geo) { const [x, , z] = w.at(m, s * (T.w + off)), q = T.nearest(x, z), a = T.a[m]; mesh.position.set(x, q.d < T.w + 90 ? w.landY(x, z, q) : w.height(x, z), z); mesh.rotation.y = a + (s > 0 ? 0 : Math.PI) + (o.turn || 0) + (kind === 'gopuram' ? -Math.PI / 2 : 0); mesh.scale.setScalar(o.scale || 1); }

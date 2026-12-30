@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.15.1
+- **Current version:** 3.16.0
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards and saved progress use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -36,6 +36,8 @@ Road shapes and heights come from open map data. Each stage is one stretch of th
 | Kibber High Road | Kibber to Tashigang, Spiti | Gravel | Expert |
 
 Zuluk, Gata, Kolli Hills, Valparai and Kibber are enlarged 1.6 times, Kolkata 1.5 and Nandi 1.4, so the hairpins fit a car at speed. The tightest mountain bends are opened up on most hill stages.
+
+**Kanto Switchbacks** are real mountain roads in Japan, driven downhill. They come from the database and have their own page on the map, reached with the India / Japan switch. The switch appears once at least one such road is published. See [CONTENT.md](CONTENT.md).
 
 ### Cars
 Made-up names and original shapes, each a common type of car in India. Power can be set to Stock, Tuned or Rally in the garage.
@@ -124,6 +126,8 @@ The game is written in JavaScript with Three.js, bundled into one offline page, 
 | `src/playground.js`, `src/telemetry.js`, `tools/lab/` | Test courses, live readings and measurements |
 | `src/track.js`, `src/stages.js` | Roads, corner calls and stage settings |
 | `src/world.js`, `src/ink.js` | Scenery and the poster look |
+| `src/scenery.js`, `src/woodland.js` | Scenery for the newer roads and for Japanese mountain roads |
+| `src/content.js`, `server/content.js` | Roads and cars from the database |
 | `src/cars.js`, `src/pose.js` | Car models, and how body and wheels move together |
 | `src/score.js` | Drift points and stamps |
 | `src/audio.js`, `src/haptics.js` | Sound and vibration |
