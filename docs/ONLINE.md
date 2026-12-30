@@ -49,3 +49,17 @@ Pushing any other branch makes Vercel publish a separate preview site, which use
 
 ## What is stored
 Nickname, a random player ID, a scrambled form of the phone's secret, group names and membership, and for each stage the best time, drift points, car and ghost. Internet addresses are used only in scrambled form to limit repeated tries, and cleared once they are over an hour old and somebody else plays. **Delete my player and times** removes the player, their groups and scores.
+
+## Signing in with Google
+
+Optional. It lets a player keep best times, ghosts, drift points and the garage online and carry on with them on another device.
+
+- **Switch it on:** make an OAuth client of the type "Web application" in Google Cloud, with `https://dustline-three.vercel.app` as an authorised JavaScript origin. Put its client ID in Vercel as `GOOGLE_CLIENT_ID`. The ID is public; the client secret is not used and should not be stored anywhere. Until the ID is there, the game says that signing in is not switched on.
+- **Database:** run `server/supabase.sql` again before publishing. It only adds to what is there.
+- **How it works:** Google gives the page a signed note. `server/google.js` checks the signature, the site, the time and that the note was made for this page. The account number is scrambled at once; the name, email and picture in the note are never stored.
+- **Staying signed in:** every device gets its own long random key. Signing out cancels that key only.
+- **Progress:** `src/progress.js` splits a save into pieces. Each has a rank, and only a higher rank replaces a piece, so two devices cannot undo each other. Saved progress is private and never counts for leaderboards, which only take runs the server has driven again.
+- **A nickname player** already on the device joins the account: the better times win and the groups come along.
+- **The Android app** opens the phone's browser, because Google does not allow signing in inside an app's own page. The browser goes back to the app with a ticket that works once, for ten minutes, and only together with a secret word that never left the app.
+- **Trying it at home:** `PORT=5190 node build.mjs --serve --fake-google` uses a pretend Google from `tools/lab/fake-google.mjs`.
+- **Privacy page:** `src/web/privacy.html`.

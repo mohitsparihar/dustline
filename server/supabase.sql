@@ -15,6 +15,14 @@ alter table dustline.times alter column car type text using car::text; alter tab
 -- Roads and cars added without a new version of the game. hidden: things only the server needs. rev goes up with every change.
 create table if not exists dustline.content (kind text check (kind in ('road', 'car')), id text check (id ~ '^[a-z][a-z0-9]{1,23}$'), rev int not null default 1, live boolean not null default true, data jsonb not null, hidden jsonb, changed timestamptz not null default now(), primary key (kind, id));
 create table if not exists dustline.limits (what text primary key, n int not null, ends timestamptz not null);
+-- Signing in with Google. google is a one-way scramble of the account number; no name, email or picture is kept.
+create table if not exists dustline.accounts (google text primary key, player text not null unique references dustline.players on delete cascade, made timestamptz not null default now());
+-- One key for each signed-in device, scrambled. progress: a player's own saved pieces; a higher rank replaces a lower one.
+create table if not exists dustline.devices (player text references dustline.players on delete cascade, key text not null, made timestamptz not null default now(), primary key (player, key));
+create table if not exists dustline.progress (player text references dustline.players on delete cascade, piece text, rank numeric not null, data jsonb not null, changed timestamptz not null default now(), primary key (player, piece));
+-- A sign-in on its way from the phone's browser back to the app: used once, within minutes.
+create table if not exists dustline.tickets (ticket text primary key, google text not null, challenge text not null, ends timestamptz not null);
+alter table dustline.accounts enable row level security; alter table dustline.devices enable row level security; alter table dustline.progress enable row level security; alter table dustline.tickets enable row level security;
 alter table dustline.players enable row level security; alter table dustline.groups enable row level security; alter table dustline.members enable row level security;
 alter table dustline.times enable row level security; alter table dustline.drifts enable row level security; alter table dustline.limits enable row level security; alter table dustline.content enable row level security;
 
@@ -24,7 +32,7 @@ declare v int; begin
   delete from dustline.limits where ends < now() and what <> p_what;
   insert into dustline.limits as l values (p_what, 1, now() + make_interval(secs => p_seconds)) on conflict (what) do update set n = case when l.ends < now() then 1 else l.n + 1 end, ends = case when l.ends < now() then excluded.ends else l.ends end returning n into v; return to_jsonb(v);
 end $$;
-create or replace function public.dustline_player(p_id text) returns jsonb language sql stable set search_path = '' as $$ select to_jsonb(q) from (select name, key from dustline.players where id = p_id) q $$;
+create or replace function public.dustline_player(p_id text) returns jsonb language sql stable set search_path = '' as $$ select to_jsonb(q) from (select name, key, (select coalesce(jsonb_agg(d.key), '[]') from dustline.devices d where d.player = p.id) as keys, exists (select 1 from dustline.accounts a where a.player = p.id) as google from dustline.players p where p.id = p_id) q $$;
 create or replace function public.dustline_start(p_id text, p_name text, p_key text) returns jsonb language sql set search_path = '' as $$ insert into dustline.players (id, name, key) values (p_id, p_name, p_key) returning to_jsonb(id) $$;
 create or replace function public.dustline_rename(p_id text, p_name text) returns jsonb language sql set search_path = '' as $$ update dustline.players set name = p_name where id = p_id returning to_jsonb(name) $$;
 create or replace function public.dustline_groups(p_id text) returns jsonb language sql stable set search_path = '' as $$
@@ -72,6 +80,34 @@ create or replace function public.dustline_board(p_id text, p_code text, p_rules
 create or replace function public.dustline_ghost(p_id text, p_code text, p_player text, p_rules int, p_stage text, p_preset text) returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('t', o.t, 'car', dustline.car(o.car), 'tune', o.tune, 'splits', o.splits, 'g', o.ghost) from dustline.times o where o.rules = p_rules and o.stage = p_stage and o.preset = p_preset and o.player = p_player
     and exists (select 1 from dustline.members where code = p_code and player = p_id) and exists (select 1 from dustline.members where code = p_code and player = p_player) $$;
+
+-- Signs a device in. p_old: the nickname player already on this device, if any. It becomes the account's player, or is folded into the
+-- one the account already has: better times and points win and groups come along. p_id and p_name are used only for a brand new player.
+create or replace function public.dustline_login(p_google text, p_old text, p_id text, p_name text, p_key text, p_groups int) returns jsonb language plpgsql set search_path = '' as $$
+declare v text; o text := p_old; c text; begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_google, 0));
+  if o is not null and (not exists (select 1 from dustline.players where id = o) or exists (select 1 from dustline.accounts where player = o)) then o := null; end if; -- somebody else's account is never touched
+  select player into v from dustline.accounts where google = p_google;
+  if v is null then
+    if o is null then insert into dustline.players (id, name, key) values (p_id, p_name, '-'); v := p_id; else v := o; update dustline.players set key = '-' where id = o; end if;
+    insert into dustline.accounts (google, player) values (p_google, v);
+  elsif o is not null then
+    insert into dustline.times as n select rules, stage, preset, v, t, car, tune, splits, ghost, at from dustline.times where player = o on conflict (rules, stage, preset, player) do update set t = excluded.t, car = excluded.car, tune = excluded.tune, splits = excluded.splits, ghost = excluded.ghost, at = excluded.at where excluded.t < n.t;
+    insert into dustline.drifts as n select rules, stage, preset, v, points, car, tune, at from dustline.drifts where player = o on conflict (rules, stage, preset, player) do update set points = excluded.points, car = excluded.car, tune = excluded.tune, at = excluded.at where excluded.points > n.points;
+    for c in select code from dustline.members where player = o order by joined, code loop
+      if not exists (select 1 from dustline.members where code = c and player = v) and (select count(*) from dustline.members where player = v) < p_groups then update dustline.members set player = v where code = c and player = o; end if;
+    end loop; perform public.dustline_forget(o);
+  end if;
+  insert into dustline.devices (player, key) values (v, p_key); delete from dustline.devices where player = v and key in (select key from dustline.devices where player = v order by made desc, key offset 20);
+  return (select jsonb_build_object('id', id, 'name', name) from dustline.players where id = v);
+end $$;
+create or replace function public.dustline_logout(p_id text, p_key text) returns jsonb language sql set search_path = '' as $$ delete from dustline.devices where player = p_id and key = p_key; select '"ok"'::jsonb $$;
+create or replace function public.dustline_ticket(p_ticket text, p_google text, p_challenge text, p_seconds int) returns jsonb language sql set search_path = '' as $$ delete from dustline.tickets where ends < now(); insert into dustline.tickets values (p_ticket, p_google, p_challenge, now() + make_interval(secs => p_seconds)) returning '"ok"'::jsonb $$;
+create or replace function public.dustline_redeem(p_ticket text) returns jsonb language sql set search_path = '' as $$ delete from dustline.tickets where ticket = p_ticket and ends > now() returning jsonb_build_object('google', google, 'challenge', challenge) $$;
+create or replace function public.dustline_keep(p_id text, p_piece text, p_rank numeric, p_data jsonb) returns jsonb language sql set search_path = '' as $$
+  insert into dustline.progress as o values (p_id, p_piece, p_rank, p_data, now()) on conflict (player, piece) do update set rank = excluded.rank, data = excluded.data, changed = excluded.changed where excluded.rank > o.rank; select '"ok"'::jsonb $$;
+create or replace function public.dustline_kept(p_id text) returns jsonb language sql stable set search_path = '' as $$ select coalesce(jsonb_object_agg(piece, rank), '{}') from dustline.progress where player = p_id $$;
+create or replace function public.dustline_fetch(p_id text, p_pieces jsonb) returns jsonb language sql stable set search_path = '' as $$ select coalesce(jsonb_object_agg(piece, data), '{}') from dustline.progress where player = p_id and p_pieces ? piece $$;
 
 -- Roads and cars: what exists, one piece, and adding or taking down. The same data again does not count as a change.
 create or replace function public.dustline_content() returns jsonb language sql stable set search_path = '' as $$ select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'id', id, 'rev', rev) order by kind, changed, id), '[]') from dustline.content where live $$;

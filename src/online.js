@@ -15,12 +15,15 @@ export class Online {
   }
   // Fails with .code: 'offline' when nothing useful came back, otherwise the server's own word.
   async ask(op, more = {}, sign = true) {
-    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000), fail = (code) => Object.assign(new Error(code), { code }); let r, body;
+    const used = this.me.secret, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000), fail = (code) => Object.assign(new Error(code), { code }); let r, body;
     try { r = await this.get(`${this.base}/api/play`, { method: 'POST', body: JSON.stringify({ op, ...(sign ? { id: this.me.id, secret: this.me.secret } : {}), ...more }), signal: stop.signal }); body = await r.json(); } catch { throw fail('offline'); } finally { clearTimeout(timer); }
     if (r.ok) return body; const code = (body && body.error) || 'offline';
-    if (code === 'player' && r.status === 401) { this.me = { groups: [], sent: {}, rules: RULES }; this.keep(); } throw fail(r.status >= 500 && code !== 'off' ? 'offline' : code);
+    if (code === 'player' && r.status === 401 && used === this.me.secret) { this.me = { groups: [], sent: {}, rules: RULES }; this.keep(); } throw fail(r.status >= 500 && code !== 'off' ? 'offline' : code);
   }
   async start(name) { const r = await this.ask('start', { name }, false); Object.assign(this.me, r); this.keep(); this.flush(); }
+  // Signs this device in. proof: Google's note, or the ticket the app was handed. The nickname player here, if any, joins the account.
+  async login(proof) { while (this.busy) await this.busy; const had = this.ready && !this.me.google, r = await this.ask('login', { ...(had ? { id: this.me.id, secret: this.me.secret } : {}), ...proof }, false); this.me = { groups: r.groups, sent: {}, rules: RULES, id: r.id, secret: r.secret, name: r.name, google: true, group: r.groups[0] && r.groups[0].code }; this.keep(); this.flush(); }
+  async logout() { await this.ask('logout'); this.me = { groups: [], sent: {}, rules: RULES }; this.wait = []; this.keep(); }
   async rename(name) { this.me.name = (await this.ask('rename', { name })).name; this.keep(); }
   took(r) { this.me.groups = r.groups; if (r.code) this.me.group = r.code; if (!r.groups.some((g) => g.code === this.me.group)) this.me.group = r.groups[0] && r.groups[0].code; this.keep(); }
   async refresh() { this.took(await this.ask('me')); }
