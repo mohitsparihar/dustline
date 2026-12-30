@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { inkMat, Geo } from './ink.js';
 import { CARS } from './physics.js';
+import { Weight } from './weight.js';
 import { carPose } from './pose.js';
 
 export const GARAGE = [
@@ -210,8 +211,8 @@ export function buildCar(i, paint, ghost = false) {
 }
 // Place the model from simulation state. dt smooths the suspension; leave it out to snap into place.
 export function poseCar(m, c, dt = 0) {
-  const p = carPose(c), k = dt ? 1 - Math.exp(-dt * 22) : 1, L = (m.lean ||= [0, 0]);
+  const p = carPose(c), k = dt ? 1 - Math.exp(-dt * 22) : 1, b = (m.weight ||= new Weight(c.spec)); if (!dt) b.reset(); b.update(c, [p.leanP, p.leanR], dt);
   m.root.position.set(c.x, p.y, c.z); m.root.rotation.set(0, c.yaw, 0); m.chassis.rotation.set(-p.pitch, 0, p.roll);
-  L[0] += (p.leanP - L[0]) * k; L[1] += (p.leanR - L[1]) * k; m.body.rotation.set(-L[0], 0, L[1]);
+  m.body.rotation.set(-b.pitch, 0, b.roll); m.body.position.y = b.heave;
   c.wheels.forEach((w, i) => { const q = m.wheels[i]; q.position.y += (c.spec.radius + p.travel[i] - q.position.y) * k; q.rotation.set(w.spin, w.front ? c.steer : 0, 0); });
 }

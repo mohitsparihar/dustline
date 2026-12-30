@@ -250,7 +250,7 @@ function simulate(dt) {
   if (r.state === 'count') c.rpm += (input.read(0).gas * 5200 - c.rpm) * 0.05; // engine note only
   r.step(inp);
   if (r.state === 'run') { haptics.update(c, dt, r.stage.off === r.stage.surface ? null : r.stage.off); $('#reset').className = r.stuck > 0.6 || r.wrong > 0.6 || r.d > r.track.w + 5 ? 'need' : ''; }
-  if (c.landed > 0.2) { haptics.hit(c.landed * 8); r.shake = Math.max(r.shake, c.landed * 0.6); audio.thud(c.landed * 5); }
+  if (c.landed > 0.12 && !(r.thudT > 0)) { const v = c.landed, m = c.spec.mass; r.thudT = 0.25; haptics.land(v, m); audio.land(v, m, r.P.SURFACES[c.wheels[2].surface].dust > 0.5 ? 1 : 0); r.model.weight?.land(v); r.chase.land(v); r.fx.land(c, v, r.P.SURFACES); r.shake = Math.max(r.shake, v * 0.15); }
   if (r.msgT > 0 && (r.msgT -= dt) <= 0) { $('#msg').textContent = ''; $('#count').textContent = ''; }
   if (save.tele) { r.tele = tele.read(c, r.telePrev, dt); r.telePrev = { vx: c.vx, vz: c.vz }; }
   // Keep the last two states for drawing. After a reset there is nothing to blend from.

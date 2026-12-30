@@ -11,7 +11,7 @@ export class Account {
   constructor(game) { this.g = game; this.net = game.net; this.sync = new Sync(game.save, game.net, game.store, (l) => game.changed(l)); this.app = window.DustlineTilt && window.DustlineTilt.signIn ? window.DustlineTilt : null; addEventListener('online', () => this.sync.run()); }
   get signed() { return !!this.net.me.google; }
   // app: set when this page was opened by the Android app to sign in there. ticket: the app has just been handed one back.
-  open(app, ticket) { if (/^[a-f0-9]{64}$/.test(app || '')) { this.forApp = app; try { history.replaceState(null, '', location.pathname); } catch {} return this.home(); } if (ticket) return this.back(ticket); this.sync.run(); this.label(); }
+  open(app, ticket) { if (/^[a-f0-9]{64}$/.test(app || '')) { this.forApp = app; document.body.classList.add('signing'); /* browsers open upright, so no "turn your phone" cover here */ try { history.replaceState(null, '', location.pathname); } catch {} return this.home(); } if (ticket) return this.back(ticket); this.sync.run(); this.label(); }
   label() { const b = document.getElementById('account-open'); if (b) b.textContent = this.signed ? 'Account' : 'Sign in'; }
   is() { return this.g.sheet() === 'account'; }
   ready() { const f = document.getElementById('nameform'); if (f) f.addEventListener('submit', (e) => { e.preventDefault(); this.press(f.querySelector('[data-ac]')); }); }

@@ -39,6 +39,8 @@ export class Haptics {
     if (!this.sent || Math.abs(now - this.sent) > 0.12 || this.age > REFRESH) { send(HOLD, Math.min(255, (28 + now * 170) * k)); this.sent = now; this.age = 0; }
   }
   pulse(ms, amp, hold = 0.14) { this.busy = ms / 1000 + hold; this.sent = 0; send(ms, Math.min(255, amp * this.strength)); }
+  // Coming down: a longer, fuller push for a heavy car. v: 0 to 1.
+  land(v, mass = 1100) { if (this.strength) { const h = clamp(mass / 1150, 0.6, 1.7); this.pulse(45 + 60 * v * h, 90 + 110 * v * Math.sqrt(h), 0.08); } }
   hit(v) { if (this.strength) this.pulse(60 + Math.min(110, v * 10), 140 + v * 18); }
   // Called when driving stops, so a rumble never carries on into a menu.
   stop() { quiet(); this.reset(); }
