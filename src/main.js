@@ -3,7 +3,7 @@ import { CARS } from './physics.js';
 import { PRESETS, preset, goalsFor, wonOf } from './handling.js';
 import * as web from './web.js';
 import { shadowsWork } from './shadowcheck.js';
-import { upgrade, book } from './saves.js';
+import { upgrade, book, newcomer } from './saves.js';
 import { snapshot, blend, fineness, Beat } from './smooth.js';
 import { Chase } from './camera.js';
 import * as tele from './telemetry.js';
@@ -28,7 +28,7 @@ import { Account } from './account.js';
 import { lean, tooFast, wayBack, paceCar, stampNews } from './pace.js';
 
 const $ = (s) => document.querySelector(s), B = document.body, Q = new URLSearchParams(location.search);
-const KEY = 'dustline.v2';
+const KEY = 'dustline.v2', FIRST = (() => { try { return localStorage.getItem(KEY) === null; } catch { return true; } })();
 const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0, 0], assist: 5, tilt: true, tiltSens: 5, tiltDead: 2, tiltSmooth: 4, tiltCentre: 0, wheelSens: 5, steerHelp: 6, autoGas: false, pedal: 7, analog: true, view: 0, buzz: true, buzzAmt: 6, sound: true, music: true, ghost: true, chase: 'best', keyHelp: true, fill: true, quality: 1, best: {}, points: true, drift: {}, dev: false, tele: false, labSurface: 'tarmac' }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Move untouched old steering defaults to the calmer ones; keep anything the player changed.
 if (save.tune !== 2) { if (save.tiltSens === 6) save.tiltSens = 5; if (save.tiltSmooth === 3) save.tiltSmooth = 4; save.tune = 2; }
@@ -46,6 +46,7 @@ const records = () => book(save, race ? race.preset : preset(save.handling));
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const touched = () => { save.touched = Date.now(); store(); account.sync.run(); }; // the garage or handling was changed by hand
 const LAPTOP = matchMedia('(hover: hover) and (pointer: fine)').matches && !web.inApp(); if (LAPTOP) B.classList.add('keys', 'laptop');
+if (FIRST) newcomer(save, !LAPTOP);
 // Stamp times in seconds: finish, quick, flying.
 const STAMPS = { munnar: [165, 132, 112], khardung: [195, 158, 138], noida: [200, 160, 137], zuluk: [188, 154, 136], sam: [115, 95, 80], gata: [145, 115, 99], zojila: [182, 145, 123], sela: [155, 123, 105], sohra: [160, 127, 109], amboli: [161, 128, 110], ecr: [92, 79, 68] }, SNAME = ['Home', 'Quick', 'Flying'];
 // Home is for getting there. Easier roads leave more room for a first try; the harder two stamps are the same for everyone.
