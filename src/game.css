@@ -213,3 +213,5 @@ kbd{display:inline-block;font:800 14px/1 Overpass;background:#fff;color:var(--in
 /* Where to begin */
 .pin.first::before{content:"Start here";position:absolute;left:-2px;bottom:100%;background:var(--ink);color:#fff;font:800 13px/1 Overpass;padding:6px 9px 4px;border-radius:3px 3px 0 0}
 a.go{display:inline-flex;align-items:center;text-decoration:none}#google{min-height:46px}#card a{color:#b3261a}#card a.go{color:#fff}
+@media (orientation:portrait){body.signing::after{display:none!important}.signing #sheet .card{width:auto;max-width:none;margin:0 14px;padding:20px 18px}}
+.signing .card .tabs .go{display:none}
