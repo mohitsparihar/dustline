@@ -10,6 +10,7 @@ Full project summary: [docs/PROJECT.md](docs/PROJECT.md)
 
 Road lines: OpenStreetMap contributors, Open Database Licence. Heights: open Terrain Tiles (SRTM and others).
 To change a stretch of road, edit `tools/build-routes.mjs`, run `node tools/fetch-dem.mjs` once to download the terrain tiles, then run it.
+To add a road without a new version of the game, use `tools/make-road.mjs`. See [docs/CONTENT.md](docs/CONTENT.md).
 
 Car sounds are cut by `tools/build-sounds.mjs` from public-domain (CC0) freesound.org recordings, as longer stretches that crossfade while driving: engines 141240 (lovretta), 433584 (jackthemurray), 379914 (Alex_hears_things), 18620 (Walter_Odington), 273334 (ulose2piranha); tyres and gravel 71738 and 71741 (audible-edge), 637162 (kyles).
 

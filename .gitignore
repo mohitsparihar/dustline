@@ -16,3 +16,5 @@ tools/raw/sounds/487827.mp3
 tools/raw/sounds/496171.mp3
 # The database's secret key, for tools/publish.mjs
 .env.local
+# Roads being made with tools/make-road.mjs
+roads

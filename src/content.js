@@ -6,7 +6,7 @@ const plain = (v) => (typeof v === 'string' ? v.replace(/[<>&"'`]/g, '') : Array
 // A road that changes gets a new number, and with it fresh leaderboards and records, because old runs no longer fit it.
 const BUILT = new Set(STAGES.map((s) => s.id));
 export const roadId = (id, rev) => (rev > 1 || BUILT.has(id) ? `${id}~${rev}` : id);
-export function roadFrom(id, rev, data) { const { route, ...d } = data, s = stageFrom({ ...plain(d), id: roadId(id, rev) }); s.base = id; s.routeData = route; return s; }
+export function roadFrom(id, rev, data) { const { route, draft, ...d } = data, s = stageFrom({ ...plain(d), id: roadId(id, rev) }); s.base = id; s.routeData = route; return s; }
 // A new car borrows the body, size and engine sound of the car it is like, and changes the rest.
 const KEEP = ['wheelbase', 'track', 'radius', 'front', 'id', 'voice'];
 export function carFrom(id, data) {
@@ -32,5 +32,11 @@ export class Content {
     for (const p of this.kept || []) if (!list.some((q) => q.kind === p.kind && q.id === p.id)) try { await this.shelf.drop(p); } catch {} // taken down: gone the next time the game opens
     return n;
   }
+}
+// Roads waiting to be published, shown only on preview builds (build.mjs). A published road of the same name wins.
+export async function drafts({ have, add, get = (...a) => fetch(...a) }) {
+  let list; try { const r = await get('preview.json'); if (!r.ok) return 0; list = await r.json(); } catch { return 0; } let n = 0;
+  for (const [id, data] of Object.entries(list || {})) if (!have.has(`road:${id}`)) try { add('road', id, 1, data, true); n++; } catch (e) { console.warn('left out', id, e.message); }
+  return n;
 }
 export const isRoad = (s, id) => (s.base || s.id) === id;
