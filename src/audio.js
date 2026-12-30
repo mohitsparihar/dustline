@@ -120,6 +120,8 @@ export class Audio {
   click() { this.ctx && this.tone(520, this.ctx.currentTime, 0.07, 0.16, 'triangle', this.sfx, 300); }
   score(n) { if (!this.ctx) return; const t = this.ctx.currentTime, f = 392 * 2 ** ((n - 1) / 6); this.tone(f, t, 0.14, 0.2, 'triangle'); this.tone(f * 1.5, t + 0.09, 0.28, 0.2, 'triangle'); }
   count(go) { this.ctx && this.tone(go ? 880 : 440, this.ctx.currentTime, go ? 0.5 : 0.16, 0.25, 'square'); }
+  // Coming down on the wheels: a low thump, lower and longer for a heavy car, with grit on loose ground.
+  land(v, mass = 1100, loose = 0) { if (!this.ctx) return; const t = this.ctx.currentTime, h = Math.max(0.6, Math.min(1.7, mass / 1150)), n = Math.min(1, v); this.tone(118 / Math.sqrt(h), t, 0.16 + 0.12 * h, 0.2 + 0.4 * n, 'sine', this.sfx, 34); this.tone(210 / h, t + 0.012, 0.07, 0.1 * n, 'triangle', this.sfx, 90); this.hiss(t, 0.08 + 0.14 * loose, (0.08 + 0.2 * loose) * n, loose ? 700 : 1500, this.sfx); if (n > 0.45) this.tone(74 / Math.sqrt(h), t + 0.2, 0.14, 0.12 * n, 'sine', this.sfx, 40); }
   thud(v) { if (!this.ctx) return; const t = this.ctx.currentTime; this.tone(110, t, 0.18, Math.min(0.6, v * 0.08), 'sine', this.sfx, 40); this.hiss(t, 0.1, Math.min(0.3, v * 0.04), 900, this.sfx); }
   sched() {
     const c = this.ctx; if (c.state !== 'running') { this.next = c.currentTime + 0.1; return; }

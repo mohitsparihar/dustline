@@ -28,5 +28,7 @@ export class Fx {
     for (let i = 0; i < MAX; i++) { if (this.life[i] <= 0) { this.tone[i] = 0; continue; } this.life[i] -= dt; for (let k = 0; k < 3; k++) this.pos[i * 3 + k] += this.vel[i * 3 + k] * dt; this.vel[i * 3 + 1] *= 1 - 1.5 * dt; this.size[i] += dt * 1.5; this.tone[i] = Math.max(0, Math.min(0.7, (this.life[i] / this.max[i]) * 1.6)); }
     for (const k of ['position', 'size', 'tone']) this.g.attributes[k].needsUpdate = true;
   }
+  // Dust thrown out from under the wheels when the car comes down.
+  land(car, v, surf) { for (const w of car.wheels) { const d = surf[w.surface].dust; for (let i = 0; i < Math.round(7 * v * Math.min(1, d + 0.12)); i++) { const a = Math.random() * 6.283, q = 1.2 + Math.random() * 2.2; this.puff(w.x, w.h + 0.12, w.z, car.vx * 0.3 + Math.cos(a) * q, 0.5 + Math.random() * 1.1, car.vz * 0.3 + Math.sin(a) * q, 0.3 + Math.random() * 0.35, 0.4 + Math.random() * 0.4); } } }
   clear() { this.life.fill(0); this.sp.fill(0); this.sg.attributes.position.needsUpdate = true; this.last = [null, null, null, null]; }
 }

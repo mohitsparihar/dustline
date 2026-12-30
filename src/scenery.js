@@ -43,7 +43,7 @@ function lamps(w, glow, every, off) { const T = w.track, l = []; for (let i = 16
 
 function streets(w) {
   const T = w.track, st = w.stage, R = w.R; w.board(); w.board();
-  const neem = new Geo().add(cyl(0.2, 0.32, 3, 5), 0x6b4a42, M4(0, 1.4, 0)).add(ico(2), 0x4f8a42, M4(0, 4.6, 0).scale(V(1.2, 0.8, 1.2))).add(ico(1.3), 0x6aa24c, M4(0.9, 5.4, 0.3)).build();
+  const neem = new Geo().add(cyl(0.17, 0.32, 4.6, 5), 0x6b4a42, M4(0, 2.2, 0)).add(ico(2), 0x4f8a42, M4(0, 4.6, 0).scale(V(1.2, 0.8, 1.2))).add(ico(1.3), 0x6aa24c, M4(0.9, 5.4, 0.3)).build();
   if (st.city === 'kolkata') {
     kerb(w, 0.4, 0.45, 0x2a2838, 0xf0e2c2); terrace(w, [0, 1, 2, 3, 4].map(kolkataHouse), 8, 1.42);
     w.scatter(kolkataHouse(4), w.spots(150, 15, 90, (x, z, q) => q.d > T.w + 15), false, 300); w.scatter(neem, w.spots(60, 12, 60, (x, z, q) => q.d > T.w + 11), true, 300);
@@ -52,7 +52,7 @@ function streets(w) {
     const level = -T.route.base + 1, sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: st.colors.sea })), mid = T.pose(T.length / 2); sea.position.set(mid.x, level, mid.z); w.scene.add(sea);
     const open = (i, s) => s === st.shore[0] && i < st.shore[1];
     kerb(w, 0.55, 0.6, 0x2a2838, 0xf6f0e0); terrace(w, [0, 1, 2, 3].map(mumbaiHouse), 15.5, 5, (i, s) => !open(i, s));
-    const palm = new Geo().add(cyl(0.13, 0.2, 7, 5), 0x8a6a58, M4(0, 3.4, 0)); for (let k = 0; k < 8; k++) palm.box(0.45, 0.06, 2.6, Math.sin(k * 0.785) * 1.1, 6.7, Math.cos(k * 0.785) * 1.1, k & 1 ? 0x4f8f58 : 0x3a7a54, k * 0.785, 0.42); const pl = []; for (let i = 20; i < T.n - 20; i += 9) for (const s of [1, -1]) { const [x, , z] = w.at(i, s * (T.w + 3.4)), q = T.nearest(x, z); if (q.d > T.w + 3) pl.push({ x, z, y: q.h - 0.1, r: R() * 6, s: 0.8 + R() * 0.35 }); } w.scatter(palm.build(), pl, true, 420);
+    const palm = new Geo().add(cyl(0.13, 0.2, 7.5, 5), 0x8a6a58, M4(0, 3.65, 0)).add(ico(0.34), 0x3a7a54, M4(0, 7.2, 0)); for (let k = 0; k < 8; k++) palm.box(0.45, 0.06, 2.6, Math.sin(k * 0.785) * 1.1, 6.7, Math.cos(k * 0.785) * 1.1, k & 1 ? 0x4f8f58 : 0x3a7a54, k * 0.785, 0.42); const pl = []; for (let i = 20; i < T.n - 20; i += 9) for (const s of [1, -1]) { const [x, , z] = w.at(i, s * (T.w + 3.4)), q = T.nearest(x, z); if (q.d > T.w + 3) pl.push({ x, z, y: q.h - 0.1, r: R() * 6, s: 0.8 + R() * 0.35 }); } w.scatter(palm.build(), pl, true, 420);
     const rock = new Geo(); for (const [a, b, c] of [[0, 0, 0], [1.1, 0.3, 0.9], [-0.9, 0.1, 1.3]]) rock.box(0.6, 0.6, 2.4, a, b, c, 0x8f8a94, a + 0.6, 0.5).box(2.2, 0.55, 0.55, a, b + 0.2, c, 0xa39ea6, a, 0, 0.5); const rl = []; for (let i = 10; i < T.n - 10; i += 2) for (const s of [1, -1]) if (open(i, s)) { const [x, , z] = w.at(i, s * (T.w + 11 + R() * 3)), q = T.nearest(x, z); if (q.d > T.w + 9) rl.push({ x, z, y: Math.max(level - 0.2, w.landY(x, z, q)), r: R() * 6, s: 0.8 + R() * 0.5 }); } w.scatter(rock.build(), rl, false, 300);
     lamps(w, 0xffe6a0, 15, 1.9);
     // Towers across the bay
