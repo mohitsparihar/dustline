@@ -1,0 +1,12 @@
+// Ready-made looks for tools/make-road.mjs. A road names one and may change any part of it.
+export const PAGES = { japan: { id: 'japan', label: 'Japan', about: 'Kanto Switchbacks: real mountain roads in Japan, easier on the left.', paper: 'rose' } };
+const base = { surface: 'tarmac', off: 'rough', surfaceName: 'Good tarmac', width: 8.4, bumps: 0.03, walled: true, blend0: 2.2, blend: 5.5, mesh: 3.5, reach: 90, tight: true, rise: [0.04, 1.4, 3, 20], scenery: 'woodland', ground: 'wood', group: PAGES.japan };
+const look = (o) => ({ ...base, ...o, colors: { road: 0x5f626e, rut: 0x585b66, edge: 0xf4f1e6, line: 0xf2a01e, dust: 0xd8d0c0, ...o.colors } });
+export const LOOKS = {
+  day: look({ colors: { sky: 0x6aaed0, sky2: 0xeef0dc, sun: 0xfff6d8, ink: 0x1c3446, lands: [0x6f9a50, 0x5a8a4a, 0x8aae58, 0x8a8070] }, light: [0.5, 0.66, 0.35], tint: 0xfff8e6, fog: [140, 2400], woods: {} }),
+  mist: look({ colors: { sky: 0xa9c0c4, sky2: 0xe6ebe0, sun: 0xfbf6e0, ink: 0x1f3a44, lands: [0x6c9458, 0x58844f, 0x86a862, 0x7f7c70] }, light: [-0.4, 0.8, 0.3], tint: 0xf4f6ea, fog: [60, 900], woods: { cedar: [0x2f5c50, 0x3d6f5c], leaves: [0x6f9e52, 0x93b25c], leafy: 0.3, bush: 0x5a8a52 } }),
+  dusk: look({ colors: { sky: 0x6a5a9c, sky2: 0xffb27a, sun: 0xffe2a0, ink: 0x2a1f4e, road: 0x625f72, rut: 0x5a576a, lands: [0x7f8f52, 0x6c7f4c, 0x9a9a5a, 0x8c7470] }, light: [0.6, 0.55, 0.25], tint: 0xffdcc0, fog: [140, 2200], woods: { cedar: [0x2e5248, 0x3c6652], leaves: [0x8a9a48, 0xc08a3e], leafy: 0.3, bush: 0x667f48 } }),
+  autumn: look({ colors: { sky: 0x5f9fd0, sky2: 0xf6e6c4, sun: 0xfff2c8, ink: 0x4a2c44, lands: [0xb07a40, 0x8c6a40, 0xc8642e, 0x9a8a78], dust: 0xd8b088 }, light: [0.3, 1, -0.25], tint: 0xfff0d8, fog: [140, 2400], woods: { cedar: [0x2f5644, 0x3d6a4e], leaves: [0xc8452c, 0xe07a2a, 0xe8b030, 0xa8382e], leafy: 0.75, bush: 0x9a7a3a } }),
+  spring: look({ colors: { sky: 0x86c0dc, sky2: 0xf8ecea, sun: 0xfff8e8, ink: 0x2c3450, lands: [0x86b05a, 0x72a052, 0xa0c068, 0x94887a] }, light: [-0.5, 0.66, 0.3], tint: 0xfff6f0, fog: [160, 2600], woods: { leaves: [0xf2b8c6, 0xf6d0d8, 0x8ab85a], leafy: 0.55, bush: 0x6a9a50 } }),
+  night: look({ night: true, colors: { sky: 0x0c1230, sky2: 0x2c3a68, sun: 0xf4f0d8, ink: 0x0a0c24, road: 0x6c7084, rut: 0x64687a, edge: 0xffffff, line: 0xffb030, lands: [0x5a7a5c, 0x4c6c56, 0x6a8a64, 0x70707a], dust: 0x8a90a8 }, light: [-0.5, 0.62, 0.4], tint: 0x56649c, fog: [120, 1600], woods: { cedar: [0x2c5048, 0x38645a], leaves: [0x5a8450, 0x6e9458], leafy: 0.25, bush: 0x4a7450 } }),
+};

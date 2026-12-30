@@ -6,6 +6,7 @@ import { Geo } from './ink.js';
 import { rng } from './noise.js';
 import { M4, V, cone, cyl, ico, dome } from './world.js';
 import { taken } from './landmarks.js';
+import { woodland } from './woodland.js';
 
 // A house front. Its face is at x = 0 looking towards -x, so x grows away from the street; L is its length along the street.
 function kolkataHouse(k) {
@@ -86,4 +87,4 @@ function trail(w) {
   const jeep = new Geo().box(1.6, 0.6, 3.6, 0, 0.85, 0, 0x5d7a43).box(1.5, 0.75, 1.9, 0, 1.5, -0.7, 0x3a3850).box(1.6, 0.12, 2.1, 0, 1.95, -0.7, 0xd8c8a0).box(1.3, 0.5, 0.06, 0, 1.4, 0.4, 0x22304a).box(1.2, 0.2, 0.06, 0, 0.95, 1.82, 0xfff2b8); for (const s of [1, -1]) for (const z of [1.15, -1.15]) jeep.add(cyl(0.4, 0.4, 0.28, 10), 0x1c1a2b, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * 0.78, 0.4, z)); w.beside(jeep.build(), [[0.06, 1], [0.075, 1], [0.38, -1], [0.7, 1], [0.95, -1]], 2.6, 1.5);
   const post = new Geo().add(cyl(0.07, 0.09, 1.2, 5), 0x8a6f58, M4(0, 0.5, 0)).build(), l = []; for (let k = 0; k < 60; k++) l.push([0.1 + k * 0.004 + (k > 29 ? 0.4 : 0), k > 29 ? -1 : 1]); w.beside(post, l, 1.6, 0); w.board();
 }
-export const SCENERY = { streets, boulders, trail };
+export const SCENERY = { streets, boulders, trail, woodland };
