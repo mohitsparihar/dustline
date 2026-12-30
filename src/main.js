@@ -4,7 +4,7 @@ import { PRESETS, preset } from './handling.js';
 import * as web from './web.js';
 import { shadowsWork } from './shadowcheck.js';
 import { upgrade, book } from './saves.js';
-import { snapshot, blend } from './smooth.js';
+import { snapshot, blend, fineness, Beat } from './smooth.js';
 import { Chase } from './camera.js';
 import * as tele from './telemetry.js';
 import { COURSES, LAB_SURFACES, labStage } from './playground.js';
@@ -50,7 +50,7 @@ const HOME = [1, 1.25, 1.12, 1.05, 1];
 const num = (n) => Math.round(n).toLocaleString('en-IN');
 const fmt = (t, d = 1) => { const u = 10 ** d, n = Math.round(t * u), m = Math.floor(n / (60 * u)); return `${m}:${((n - m * 60 * u) / u).toFixed(d).padStart(d ? 3 + d : 2, '0')}`; };
 
-const gl = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
+const gl = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true });
 gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
 if (!shadowsWork(gl)) gl.shadowMap.type = THREE.BasicShadowMap;
 const cam = new THREE.PerspectiveCamera(46, 1, 0.4, 6500);
@@ -62,7 +62,7 @@ function adapt(raw) {
   if (held > 1200 && ema > 20 && scale > 0.5) { scale = Math.max(0.5, scale * 0.84); held = 0; ema = 16; resize(); }
 }
 function resize() {
-  const pr = Math.min(devicePixelRatio || 1, [1, 1.6, 2.2][save.quality]) * scale; gl.setPixelRatio(pr); gl.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+  const pr = fineness(save.quality, innerWidth, innerHeight, devicePixelRatio || 1) * scale; gl.setPixelRatio(pr); gl.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
   ink.uDot.value = Math.max(2.5, 3.1 * pr); if (race) race.fx.mat.uniforms.h.value = (innerHeight * pr) / (2 * Math.tan((cam.fov * Math.PI) / 360)); if (screen === 'map') paint();
 }
 const audio = new Audio(save), haptics = new Haptics(save), input = new Input(save), tracks = STAGES.map((s) => new Track(s));
@@ -139,7 +139,7 @@ function settings() {
     ? `<div class="meter"><i id="meter"></i></div>${seg('tilt', 'Tilt the phone to steer', on)}${save.tilt ? (web.mustAsk() ? `<div class="set"><span>${web.tilt.state === 'denied' ? 'Tilt was not allowed. Close this tab, open it again and choose Allow.' : 'This phone asks before it shares tilt'}</span><button class="plain" data-act="tilt">Allow tilt</button></div>` : has ? `<div class="set"><span>Hold the phone how you like to play</span><button class="plain" data-act="centre">Set as straight</button></div>` : '<p class="hint">No motion sensor found here, so the wheel does the steering.</p>') + slide('tiltSens', 'Tilt sensitivity', 'Calm', 'Quick') + slide('tiltDead', 'Dead zone in the middle', 'None', 'Wide', 0, 8) + slide('tiltSmooth', 'Steadiness', 'Raw', 'Smooth', 0, 10) : ''}${slide('wheelSens', 'Wheel sensitivity', 'Calm', 'Quick')}${LAPTOP ? seg('keyHelp', 'Steadier steering with keys', on) + '<p class="hint">Arrows or WASD to drive, Space for the handbrake, T to get back on the road, R to restart, Esc to pause.</p>' : ''}`
     : tab === 'drive' ? `${seg('handling', 'Handling', Object.entries(PRESETS).map(([k, v]) => [k, v.name]))}<p class="hint">${PRESETS[preset(save.handling)].about}${race && race.preset !== preset(save.handling) ? ' Starts with your next run.' : ' Each has its own records.'}</p>${slide('assist', 'Driving help', 'None', 'Strong', 0, 10)}${seg('analog', 'Gas and brake', [[true, 'Slide to press'], [false, 'On or off']])}${slide('pedal', 'Pedal response', 'Gentle', 'Instant')}${seg('view', 'Camera', [[0, 'Chase'], [1, 'High']])}${seg('points', 'Drift points', on)}${seg('ghost', 'Car to chase', on)}${save.ghost ? seg('chase', 'Which one', [['best', 'My best run'], ['pace', 'Next stamp']]) : ''}${seg('buzz', 'Vibration', on)}${save.buzz ? slide('buzzAmt', 'Vibration strength', 'Light', 'Strong') + '<div class="set"><span>Feel it now</span><button class="plain" data-act="buzztest">Test vibration</button></div>' : ''}`
     : tab === 'dev' ? `${seg('tele', 'Live telemetry while driving', on)}${seg('labSurface', 'Course surface', LAB_SURFACES.map((n) => [n, n[0].toUpperCase() + n.slice(1)]))}<div class="courses">${COURSES.map((c) => `<button class="plain" data-lab="${c.id}">${c.name}<small>${c.about}</small></button>`).join('')}</div>`
-    : `${seg('quality', 'Picture', [[0, 'Fast'], [1, 'Balanced'], [2, 'Sharp']])}${web.phone() && web.canFill() ? seg('fill', 'Full screen when driving', on) : ''}${seg('sound', 'Engine and tyres', on)}${seg('music', 'Menu music', on)}${seg('dev', 'Developer tools', on)}<p class="hint">Road lines © OpenStreetMap contributors, under the Open Database Licence. Heights from open Terrain Tiles (SRTM and others). Zuluk, Gata, Kolli Hills, Valparai, Kibber, Kolkata and Nandi are enlarged up to 1.6 times, and the tightest mountain bends are opened up, so they flow at speed. Engine, tyre and gravel recordings are public domain, from lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles on freesound.org.</p>`;
+    : `${seg('quality', 'Picture', [[0, 'Fast'], [1, 'Balanced'], [2, 'Sharp']])}<p class="hint">Fast keeps the device coolest. Sharp draws the finest, smoothest picture and warms it most.</p>${web.phone() && web.canFill() ? seg('fill', 'Full screen when driving', on) : ''}${seg('sound', 'Engine and tyres', on)}${seg('music', 'Menu music', on)}${seg('dev', 'Developer tools', on)}<p class="hint">Road lines © OpenStreetMap contributors, under the Open Database Licence. Heights from open Terrain Tiles (SRTM and others). Zuluk, Gata, Kolli Hills, Valparai, Kibber, Kolkata and Nandi are enlarged up to 1.6 times, and the tightest mountain bends are opened up, so they flow at speed. Engine, tyre and gravel recordings are public domain, from lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles on freesound.org.</p>`;
   openSheet('settings', `<div class="tabs">${[['steer', 'Steering'], ['drive', 'Driving'], ['more', 'Picture and sound'], ...(save.dev ? [['dev', 'Developer']] : [])].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}<button class="go" data-act="close">Done</button></div>${body}`);
   $('#card').scrollTop = y;
 }
@@ -290,13 +290,14 @@ function present(dt, now, part = 1) {
   if (vis) { if (r.lastNote !== n) { r.lastNote = n; el.innerHTML = noteSVG(n) + `<div>${GN[n.grade]} ${n.dir > 0 ? 'right' : 'left'}<small></small></div>`; } r.hot = hot ? 0.35 : Math.max(0, (r.hot || 0) - dt); el.classList.toggle('brake', r.hot > 0); el.querySelector('small').textContent = r.hot > 0 ? `Brake${away > 6 ? `, ${Math.round(away / 10) * 10 || 10} m` : ''}` : away > 6 ? `${Math.round(away / 10) * 10 || 10} m` : 'Now'; }
 }
 const calmView = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let prev = performance.now(), acc = 0; const H = 1 / 60; let pace = new tele.Pace(); let lastX = 0, lastZ = 0;
+let prev = performance.now(), acc = 0; const H = 1 / 60; let pace = new tele.Pace(); let lastX = 0, lastZ = 0; const beat = new Beat();
 function frame(ms) {
+  requestAnimationFrame(frame); if (!beat.due(ms, save.quality)) return;
   if (sheet === 'settings' && tab === 'steer') { const m = $('#meter'); if (m) m.style.transform = `translateX(${(input.read(1 / 60).steer * 50).toFixed(1)}%)`; }
-  requestAnimationFrame(frame); const raw = ms - prev, dt = Math.min(0.1, raw / 1000); prev = ms;
+  const raw = ms - prev, dt = Math.min(0.1, raw / 1000); prev = ms;
   if (screen === 'race' && race && !B.classList.contains('wait')) {
     if (!sheet || sheet === 'result') { acc += dt; let n = 0; while (acc >= H && n++ < 6) { simulate(H); acc -= H; } if (n >= 6) acc = 0; adapt(raw); present(dt, ms / 1000, sheet === 'result' ? 1 : Math.min(1, acc / H)); if (save.tele || race.test) { pace.add(raw, race.car.speed < 1 || Math.hypot(race.view.x - lastX, race.view.z - lastZ) > 1e-4); lastX = race.view.x; lastZ = race.view.z; } gl.render(race.world.scene, cam); }
-  } else if (screen === 'garage' && show) {
+  } else if (screen === 'garage' && show && !sheet) {
     if (show.drag === null) show.spin += dt * 0.35; show.car.root.rotation.y = show.spin; ink.uInk.value.set(0x23204a); ink.uTint.value.set(0xffffff); ink.uNight.value = 0;
     if (cam.fov !== 46) { cam.fov = 46; cam.updateProjectionMatrix(); } cam.position.set(1.55, 2.5, 8.6); cam.lookAt(1.55, 0.42, 0); gl.render(show.sc, cam);
   }
