@@ -63,3 +63,4 @@ Optional. It lets a player keep best times, ghosts, drift points and the garage 
 - **The Android app** opens the phone's browser, because Google does not allow signing in inside an app's own page. The browser goes back to the app with a ticket that works once, for ten minutes, and only together with a secret word that never left the app.
 - **Trying it at home:** `PORT=5190 node build.mjs --serve --fake-google` uses a pretend Google from `tools/lab/fake-google.mjs`.
 - **Privacy page:** `src/web/privacy.html`.
+- **Names:** after the first sign-in the player picks a name. No two players can have the same one; capitals, spaces and the marks `. _ ' -` do not count as a difference. Google's own name is never copied.

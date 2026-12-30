@@ -8,8 +8,9 @@ export class SupabaseStore {
   }
   count(what, seconds) { return this.call('count', { what, seconds }); }
   player(id) { return this.call('player', { id }); }
-  start(id, name, key) { return this.call('start', { id, name, key }); }
-  rename(id, name) { return this.call('rename', { id, name }); }
+  // Both answer 'ok', or 'taken' when another player has the name.
+  start(id, name, key) { return this.call('begin', { id, name, key }); }
+  rename(id, name) { return this.call('call', { id, name }); }
   groups(id) { return this.call('groups', { id }); }
   make(id, code, name, groups) { return this.call('make', { id, code, name, groups }); }
   join(id, code, room, groups) { return this.call('join', { id, code, room, groups }); }
@@ -36,8 +37,9 @@ export class MemoryStore {
   at({ rules, stage, preset }, id) { return `${rules}/${stage}/${preset}/${id}`; }
   async count(what, seconds) { let o = this.tries.get(what); if (!o || o.ends < this.now()) this.tries.set(what, (o = { n: 0, ends: this.now() + seconds * 1000 })); return ++o.n; }
   async player(id) { const p = this.d.players[id]; return p ? { ...p, keys: p.keys || [], google: Object.values(this.d.accounts).includes(id) } : null; }
-  async start(id, name, key) { this.d.players[id] = { name, key }; return id; }
-  async rename(id, name) { this.d.players[id].name = name; return name; }
+  taken(name, id) { const fold = (s) => s.normalize('NFKC').replace(/[ ._'-]/g, '').toLowerCase(); return Object.entries(this.d.players).some(([k, p]) => k !== id && fold(p.name) === fold(name)); }
+  async start(id, name, key) { if (this.taken(name)) return 'taken'; this.d.players[id] = { name, key }; return 'ok'; }
+  async rename(id, name) { if (this.taken(name, id)) return 'taken'; this.d.players[id].name = name; return 'ok'; }
   mine(id) { return Object.entries(this.d.groups).filter(([, g]) => g.members.includes(id)); }
   async groups(id) { return this.mine(id).map(([code, g]) => ({ code, name: g.name, count: g.members.length })); }
   async make(id, code, name, groups) { if (this.d.groups[code]) return 'taken'; if (this.mine(id).length >= groups) return 'too many groups'; this.d.groups[code] = { name, members: [id] }; return 'ok'; }
@@ -55,7 +57,7 @@ export class MemoryStore {
   async ghost(id, code, player, place) { const g = this.d.groups[code], o = this.d.times[this.at(place, player)]; return g && o && g.members.includes(id) && g.members.includes(player) ? { t: o.t, car: o.car, tune: o.tune, splits: o.splits, g: o.ghost } : null; }
   async login(google, old, id, name, key, groups) {
     const { players, accounts, times, drifts } = this.d; let v = accounts[google]; if (old && (!players[old] || Object.values(accounts).includes(old))) old = null;
-    if (!v) { v = old || id; if (!old) players[id] = { name }; players[v].key = '-'; accounts[google] = v; }
+    if (!v) { v = old || id; if (!old) { while (this.taken(name)) name = `Driver ${100000 + Math.floor(Math.random() * 900000)}`; players[id] = { name }; } players[v].key = '-'; accounts[google] = v; }
     else if (old) {
       for (const [l, better] of [[times, (a, b) => a.t < b.t], [drifts, (a, b) => a.points > b.points]]) for (const k of Object.keys(l)) if (k.endsWith('/' + old)) { const to = k.slice(0, -old.length) + v; if (!l[to] || better(l[k], l[to])) l[to] = l[k]; }
       for (const [, g] of this.mine(old)) if (!g.members.includes(v) && this.mine(v).length < groups) g.members[g.members.indexOf(old)] = v; await this.forget(old);
