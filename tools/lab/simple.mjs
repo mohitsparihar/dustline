@@ -1,14 +1,16 @@
 // How a clumsy person gets on with each way of steering: node tools/lab/simple.mjs [preset] [stage ...]
 import { thumbs } from './thumbs.mjs'; import { drive } from './record.mjs'; import { lean } from '../../src/keys.js'; import { finish, SKILL } from './player.mjs';
 export const CLUMSY = { learner: { late: 18, shaky: 0.25 }, novice: { late: 26, shaky: 0.4 } };
-export async function easyRun(stage, preset, car, { way = 'arrows', autoGas = true, steerHelp = 6, late = 18, shaky = 0.25, slide = false, seed = 1, idle = false, wrong = false } = {}) {
-  const h = await thumbs({ steerBy: way, autoGas, steerHelp }), I = h.input, seen = []; let rnd = seed * 7919, wob = 0, held = 0, since = 0, pull = 0, rest = 0, off = 0, resets = 0, sl = 0, n = 0, outs = 0, was = false; const dice = () => (rnd = (rnd * 48271) % 2147483647) / 2147483647, turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+export async function easyRun(stage, preset, car, { way = 'arrows', autoGas = true, steerHelp = 6, late = 18, shaky = 0.25, slide = false, seed = 1, idle = false, wrong = false, care = 0.6 } = {}) {
+  const h = await thumbs({ steerBy: way, autoGas, steerHelp }), I = h.input, seen = [], rooms = []; let rnd = seed * 7919, wob = 0, held = 0, since = 0, pull = 0, rest = 0, off = 0, resets = 0, sl = 0, n = 0, outs = 0, was = false; const dice = () => (rnd = (rnd * 48271) % 2147483647) / 2147483647, turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const { run } = drive(stage, { preset, car, tune: 0, each: (r) => {
     const c = r.car, T = r.track; if (!r.seen) { r.seen = 1; const f = r.on.recover; r.on = { ...r.on, recover: (p) => { resets++; f(p); } }; } if (r.tick > 60 * 420) r.state = 'done';
     n++; const out = r.d > T.w; if (out) off++; if (out && !was) outs++; was = out; if (Math.abs(c.driftAngle) > 0.2 && c.speed > 6) sl++;
     const q = T.nearest(c.x, c.z, T.hint), v = Math.max(3, c.speed), p = T.pose(q.s + 5 + v * 0.6), A = v > 4 ? Math.atan2(c.vl, c.vf) : 0; seen.push(turn(Math.atan2(p.x - c.x, p.z - c.z) - c.yaw - A * 0.8) - c.yawRate * 0.1); if (seen.length > 60) seen.shift();
     if (n % 30 === 0) wob = (dice() * 2 - 1) * shaky; const e = -seen[Math.max(0, seen.length - 1 - late)] + wob * 0.15; rest -= 1 / 60;
     if (slide && pull <= 0 && rest <= 0 && v > 11 && Math.abs(A) < 0.15) { const b = T.k[Math.min(T.n - 1, Math.round((q.s + 6 + v * 0.35) / 2))]; if (Math.abs(b) > 1 / 45) { pull = 0.3; rest = 3; h.put('hand', 0.5); } } if (pull > 0 && (pull -= 1 / 60) <= 0) h.lift();
+    // Without automatic gas the right thumb works the pedals, seeing just as late.
+    if (!autoGas && pull <= 0) { const S = c.slide, held = S && S.mode === 1; let lim = 60; for (let d = 0; d < 170; d += 4) lim = Math.min(lim, Math.sqrt((c.gripOn(T.stage.surface) * 9.81 * care) / Math.max(Math.abs(T.k[Math.min(T.n - 1, Math.round((q.s + d) / 2))]), 1e-4) + 9 * Math.max(0, d - v * late / 60))); rooms.push(lim - v); if (rooms.length > 60) rooms.shift(); const room = rooms[Math.max(0, rooms.length - 1 - late)]; if (n % 9 === 0) { if (held ? room > -4 : room > 0) h.put('gas', 0.75); else if (room < -2) h.put('brake', 0.6); else h.lift(); } }
     if (++since > 6) { since = 0; held = way === 'arrows' ? (Math.abs(e) > (held ? 0.03 : 0.07) ? Math.sign(e) : 0) : Math.max(-1, Math.min(1, e * 2.2 + wob * 0.4)); } I.x = idle ? 0 : wrong ? -held : held;
     I.drift = !!c.slide; I.at = r; I.road = lean(T, c); return I.read(1 / 60); } });
   return { t: run.t, off: off / 60, outs, resets, sliding: sl / n, done: run.s >= run.track.finish, points: run.drift.total };

@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.15.0
+- **Current version:** 3.15.1
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards and saved progress use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -64,7 +64,7 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 - Hits depend on speed and angle. A Reset button puts you back on the road already rolling.
 
 ### Controls
-- Four ways to steer on a phone: a sliding thumb, left and right buttons, tilt, or an on-screen wheel. Thumb and buttons are helped along the road (`src/easy.js`) and come with automatic gas that slows for bends. Without a thumb the car still leaves the road.
+- Four ways to steer on a phone: a sliding thumb, left and right buttons, tilt, or an on-screen wheel. Thumb and buttons are helped along the road (`src/easy.js`) and can use automatic gas that slows for bends; pressing the gas yourself is the normal choice, quicker but riskier. Without a thumb the car still leaves the road.
 - Gas and brake respond to how far up the pedal your thumb is. In Drift mode they are flat out from the middle up, so quick jabs count. The handbrake is on or off.
 - Sliders for tilt sensitivity, dead zone, steadiness, wheel sensitivity, steering help, pedal response and vibration strength.
 
