@@ -16,7 +16,7 @@ export class Run {
   constructor(track, car, P, near, { lab = false, on = {} } = {}) { Object.assign(this, { track, car, P, near, lab, on: { ...OFF, ...on } }); }
   begin() {
     const T = this.track, p = T.pose(T.start); T.hint = Math.round(T.start / DS); this.car.reset(p.x, p.z, p.a);
-    Object.assign(this, { state: this.lab ? 'run' : 'count', cd: 3.2, last: 9, t: 0, tick: 0, rec: [], recT: 0, splits: [], next: 0, off: 0, stuck: 0, wrong: 0, cool: 0, knock: 0, s: T.start, d: 0, hit: 0, drift: new DriftScore(), log: [], notes: [], assist: this.car.assist });
+    Object.assign(this, { state: this.lab ? 'run' : 'count', cd: 3.2, last: 9, t: 0, tick: 0, rec: [], recT: 0, splits: [], next: 0, off: 0, stuck: 0, wrong: 0, cool: 0, knock: 0, s: T.start, d: 0, hit: 0, drift: new DriftScore(this.car.slide ? 3 : undefined), log: [], notes: [], assist: this.car.assist });
     this.drift.far = this.s; this.assist0 = this.assist; return this;
   }
   help(v) { if (v === this.assist) return; this.assist = this.car.assist = v; if (this.state === 'count' || this.state === 'run') this.notes.push([this.tick, 'h', Math.round(v * 10)]); }

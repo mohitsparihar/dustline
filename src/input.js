@@ -17,7 +17,8 @@ export class Input {
     const zone = document.getElementById('pedals'), btns = [...zone.querySelectorAll('[data-p]')];
     this.btns = btns;
     // Each finger holds a pedal and how far it is pressed: low on the pedal is light, near the top is flat out.
-    const press = (b, y) => { if (b.dataset.p === 'hand' || !this.save.analog) return 1; const r = b.getBoundingClientRect(), u = clamp((r.bottom - r.height * 0.08 - y) / (r.height * 0.76), 0, 1); return 0.06 + 0.94 * u ** 1.25; };
+    // In Drift the moves are quick jabs, so the pedal is flat out from the middle up and only its lower part is for light gas.
+    const press = (b, y) => { if (b.dataset.p === 'hand' || !this.save.analog) return 1; const r = b.getBoundingClientRect(), u = clamp((r.bottom - r.height * 0.08 - y) / (r.height * 0.76 * (this.drift ? 0.55 : 1)), 0, 1); return 0.06 + 0.94 * u ** 1.25; };
     const apply = () => { for (const b of btns) { let v = 0; for (const f of this.ids.values()) if (f.b === b) v = Math.max(v, f.v); this.want[b.dataset.p] = v; b.classList.toggle('on', v > 0); } };
     const hit = (e) => btns.find((b) => { const r = b.getBoundingClientRect(); return e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8; });
     zone.addEventListener('pointerdown', (e) => { this.typing = false; e.preventDefault(); const b = hit(e); if (!b) return; try { zone.setPointerCapture(e.pointerId); } catch {} this.ids.set(e.pointerId, { b, v: press(b, e.clientY) }); apply(); });
@@ -42,7 +43,7 @@ export class Input {
     if (this.st) v = Math.sign(this.ang) * Math.abs(this.ang / this.lock()) ** 1.2;
     else { this.ang -= clamp(this.ang, -dt * 520, dt * 520); v = s.tilt && this.hasTilt ? tilt : Math.sign(this.ang) * Math.abs(this.ang / this.lock()) ** 1.2; }
     this.steer = clamp(v + this.steerKey, -1, 1);
-    const rate = s.pedal >= 10 ? 1e3 : 1.2 + s.pedal * 1.1, W = { gas: k.ArrowUp || k.KeyW ? 1 : this.want.gas, brake: k.ArrowDown || k.KeyS ? 1 : this.want.brake, hand: k.Space ? 1 : this.want.hand };
+    const rate = s.pedal >= 10 ? 1e3 : Math.max(this.drift ? 7 : 0, 1.2 + s.pedal * 1.1), W = { gas: k.ArrowUp || k.KeyW ? 1 : this.want.gas, brake: k.ArrowDown || k.KeyS ? 1 : this.want.brake, hand: k.Space ? 1 : this.want.hand };
     for (const p of ['gas', 'brake']) this.ped[p] += clamp(W[p] - this.ped[p], -dt * 14, dt * rate); this.ped.hand = W.hand;
     return { steer: this.steer, ...this.ped };
   }

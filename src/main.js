@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CARS } from './physics.js';
-import { PRESETS, preset } from './handling.js';
+import { PRESETS, preset, goalsFor, wonOf } from './handling.js';
 import * as web from './web.js';
 import { shadowsWork } from './shadowcheck.js';
 import { upgrade, book } from './saves.js';
@@ -20,7 +20,7 @@ import { Fx } from './fx.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { Haptics } from './haptics.js';
-import { DriftScore, DRIFT_NAMES, DRIFT_STAMPS, stampsFor } from './score.js';
+import { DRIFT_NAMES } from './score.js';
 import { drawMap, mapWidth } from './map.js';
 import { passing } from './landmarks.js';
 import { Account } from './account.js';
@@ -88,7 +88,7 @@ const nowPreset = () => (race ? race.preset : preset(save.handling)), stampTimes
 // ---- Map
 const stampsHTML = (id, t) => `<div class="stamps">${stampTimes(id).map((s, i) => `<div class="stamp ${t && t <= s ? 'got' : ''}">${SNAME[i]}<br>${fmt(s, 0)}</div>`).join('')}</div>`;
 let spots = [];
-const driftHTML = (id, p) => save.points ? `<div class="stamps tickets">${DRIFT_STAMPS[id].map((n) => n * (PRESETS[nowPreset()].drift || 1)).map((n, i) => `<div class="stamp ${p >= n ? 'got' : ''}">${DRIFT_NAMES[i]}<br>${num(n)}</div>`).join('')}</div>` : '';
+const driftHTML = (id, p) => save.points ? `<div class="stamps tickets">${goalsFor(id, nowPreset()).map((n, i) => `<div class="stamp ${p >= n ? 'got' : ''}">${DRIFT_NAMES[i]}<br>${num(n)}</div>`).join('')}</div>` : '';
 const newHere = () => ![save, ...Object.values(save.books)].some((b) => Object.keys(b.best).length), START = 'mumbai';
 const levelHTML = (s) => `<em class="lv" data-l="${s.level}">${LEVELS[s.level]}</em>`;
 function paint() {
@@ -219,7 +219,7 @@ function say(t, d) { $('#msg').textContent = t; race.msgT = d; }
 function award(e) {
   const r = race, el = $('#drift'); if (!e || !save.points) return;
   if (e.type === 'bank') { el.className = 'show bank'; el.innerHTML = `<b>+${num(e.points)}</b><span>${e.links ? (e.links > 1 ? `${e.links} links` : 'Linked') + ', ' : ''}${e.streak > 1 ? `streak x${e.streak}` : 'clean slide'}</span>`;
-    const id = r.stage.id, k = PRESETS[r.preset].drift || 1, now = stampsFor(id, r.drift.total, k), had = Math.max(stampsFor(id, r.drift.total - e.points, k), stampsFor(id, records().drift[id] || 0, k)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
+    const id = r.stage.id, now = wonOf(id, r.preset, r.drift.total), had = Math.max(wonOf(id, r.preset, r.drift.total - e.points), wonOf(id, r.preset, records().drift[id] || 0)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
   else { el.className = 'show lost'; el.innerHTML = `<b>${e.why}</b><span>Streak lost</span>`; r.driftT = 1.1; }
 }
 function drawDrift(dt) {
@@ -246,7 +246,7 @@ function noteSVG(n) { const a = (ARC[n.grade] * Math.PI) / 180, R = 15, pts = []
   return `<svg viewBox="${cx - 28} ${cy - 28} 56 56"><g transform="${n.dir < 0 ? `translate(${2 * cx} 0) scale(-1 1)` : ''}" fill="none" stroke-linejoin="round" stroke-linecap="round"><polyline points="${m}" stroke="#23204a" stroke-width="13"/><polygon points="${head}" fill="#23204a" stroke="#23204a" stroke-width="7"/><polyline points="${m}" stroke="${n.grade < 3 ? '#ffc52e' : '#fff'}" stroke-width="7"/><polygon points="${head}" fill="${n.grade < 3 ? '#ffc52e' : '#fff'}"/></g></svg>`; }
 
 function simulate(dt) {
-  const r = race, c = r.car, inp = r.auto ? autopilot(r.track, c, r.test ? 0.8 : 0.98, r.P) : input.read(dt, (input.road = input.typing ? lean(r.track, c) : null)); r.thudT -= dt;
+  const r = race, c = r.car, inp = r.auto ? autopilot(r.track, c, r.test ? 0.8 : 0.98, r.P) : input.read(dt, (input.drift = !!c.slide, input.road = input.typing ? lean(r.track, c) : null)); r.thudT -= dt;
   if (r.state === 'count') c.rpm += (input.read(0).gas * 5200 - c.rpm) * 0.05; // engine note only
   r.step(inp);
   if (r.state === 'run') { haptics.update(c, dt, r.stage.off === r.stage.surface ? null : r.stage.off); $('#reset').className = r.stuck > 0.6 || r.wrong > 0.6 || r.d > r.track.w + 5 ? 'need' : ''; }

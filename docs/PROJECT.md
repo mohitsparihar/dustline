@@ -64,7 +64,7 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 
 ### Controls
 - Tilt steering, or an on-screen wheel that overrides tilt while held.
-- Gas and brake respond to how far up the pedal your thumb is. The handbrake is on or off.
+- Gas and brake respond to how far up the pedal your thumb is. In Drift mode they are flat out from the middle up, so quick jabs count. The handbrake is on or off.
 - Sliders for tilt sensitivity, dead zone, steadiness, wheel sensitivity, steering help, pedal response and vibration strength.
 
 - Arrow keys or WASD on a laptop, with help that softens a held arrow at speed. It can be switched off, and the handbrake suspends it.
@@ -73,6 +73,7 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 ### Scoring
 - Three time stamps per stage: Home, Quick and Flying.
 - Three drift stamps per stage: Loose, Sideways and Wild.
+- Drift mode has its own targets per road (`DRIFT_GOALS` in `src/score.js`, from `tools/lab/driftgoals.mjs`), and at most three swings add to one slide.
 - Drift points reward angle, speed and time. Linked slides and streaks (up to x6) multiply them. A crash, a spin, leaving the road or a reset ends the streak.
 - A car to chase on every stage: your own best run, or before you have one, a pace car that finishes exactly on the next time stamp.
 - Real places beside the roads, such as India Gate, Girgaum Chowpatty and Penukonda Fort, with their names as you pass. Where each stands comes from OpenStreetMap; the shapes are original (`src/landmarks.js`). India Gate and a few others are drawn larger or nearer than life so they can be seen.
