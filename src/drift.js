@@ -11,6 +11,13 @@ export const lineFor = (s) => (s >= 0 ? 0.15 + (1.86 * s) / (1 + s * s) : Math.m
 export const wheelFor = (l) => { if (l < 0.15) return clamp((l - 0.15) / 0.9, -0.5, 0); const y = clamp((l - 0.15) / 0.93, 0, 0.999); return (1 - Math.sqrt(1 - y * y)) / Math.max(y, 1e-6); };
 export const HOLD = 1.0, COAST = 0.6, LINK = 0.25; // seconds: with the wheel straight, off the gas, and steering away before a link
 
+// Fusion's road sense: where a slide is heading, as -1 to 1. 0 while it stays on the road; above 0 it is about to leave on the left
+// and has to turn right. It follows the car's present curve a moment ahead, so a slide that already fits is left alone.
+export function edge(track, c, ahead = 0.75) {
+  const v = c.speed; if (v < 6) return 0; const way = c.yaw + Math.atan2(c.vl, c.vf) + clamp(c.yawRate, -1.5, 1.5) * ahead * 0.5, L = v * ahead, q = track.nearest(c.x + Math.sin(way) * L, c.z + Math.cos(way) * L, track.hint, 36), over = Math.abs(q.left) - (track.w - 1.6);
+  return over > 0 ? Math.sign(q.left) * Math.min(1, over / 3) : 0;
+}
+
 // What each car brings to a slide, read from its own numbers so cars from the database get a character too.
 export function temper(spec, bhp) {
   const rear = spec.drive[1], punch = clamp((bhp / spec.mass - 0.09) / 0.2, 0, 1), heft = clamp((spec.mass - 1000) / 1000, -0.4, 1);
@@ -78,7 +85,8 @@ export class Slide {
 
   enter(inp, rs, slip, pull, contacts, dt) {
     const c = this.car, v = c.speed, a = Math.abs(inp.steer), g = inp.gas, T = this.t;
-    if (contacts < 3 || c.vf < 7) { this.commit = 0; return; }
+    // Fusion grips hard enough to lift the inside wheels, so two on the ground will do there.
+    if (contacts < (c.how.flow ? 2 : 3) || c.vf < 7) { this.commit = 0; return; }
     if (inp.hand > 0.5 && a > 0.2) return this.start('Handbrake', Math.sign(inp.steer), slip, pull);
     if (this.cool > 0 || !rs) { this.commit = Math.max(0, this.commit - dt); return; }
     let how = '';
@@ -132,13 +140,14 @@ export class Slide {
       mag *= 1 + (noise(c.x * 0.09, c.z * 0.09) - 0.5) * (0.1 + 0.14 * this.loose) * (1.3 - T.sway * 0.5);
       aim = this.side * Math.min(mag, 1.0) * clamp((v - 5) / 5, 0, 1);
       // The line follows the wheel over a wide range, so narrow roads can be threaded.
-      let lf = lineFor(s) - 0.06 * (gas - 0.5) * T.kick;
+      let lf = lineFor(s) * (s > 0 ? c.how.tight || 1 : 1) - 0.06 * (gas - 0.5) * T.kick;
       lf = mix(lf, Math.max(lf, 0.55) + 0.5, br) + 0.05 * hand;
       line = this.side * lf; if (this.swing > 0) line *= clamp((slip * this.side) / 0.3 + 0.35, 0, 1);
-      const cruise = T.cruise * clamp(Math.sqrt(this.mu / 1.3), 0.65, 1.05) * mix(1.15, 0.85, inn) * mix(0.7, 1, gas);
+      const lean = c.edge * (c.how.guard || 0); if (lean) line = clamp(line + lean, -1.35, 1.35);
+      const cruise = T.cruise * clamp(Math.sqrt(this.mu / 1.3), 0.65, 1.05) * mix(1.15, 0.85, inn) * mix(0.7, 1, gas) * (c.how.cruise || 1);
       // Asking for full lock at speed scrubs speed off, so an overcooked entry still comes round.
-      const scrub = clamp((inn - 0.75) / 0.25, 0, 1) * clamp((v - 11) / 8, 0, 1);
-      const drive = clamp((cruise - v) * 0.45 + 0.4, -3.5, T.push) - 1.5 * clamp(A - 0.45, 0, 0.5) - 2 * scrub;
+      const scrub = clamp((inn - (c.how.scrub || 0.75)) / 0.25, 0, 1) * clamp((v - 11) / 8, 0, 1);
+      const drive = clamp((cruise - v) * 0.45 + 0.4, -3.5, T.push) - 1.5 * clamp(A - 0.45, 0, 0.5) - 2 * scrub - 2.5 * Math.abs(lean);
       acc = mix(mix(-2.6, drive, Math.min(1, gas * 1.3)), -5.5 * clamp(this.mu / 1.2, 0.5, 1.1), br) - 2.5 * hand;
       k = 4.6 * q * (this.time < 0.5 ? 1.25 : 1); fast = 2.7 * q * (this.time < 0.5 ? 1.15 : 1); gain = 13 * T.sway;
     } else {

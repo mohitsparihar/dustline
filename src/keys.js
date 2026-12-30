@@ -10,16 +10,17 @@ export function lean(track, car) { if (car.slide) return leanDrift(track, car); 
 export const KEYS = { on: 3.4, back: 6, follow: 2, calm: 0.16, most: 0.15, mix: 0.8, gas: 2.8, ease: 0.6 };
 // Drift mode: in a slide the help reads the direction of travel and how much turning the road ahead asks for.
 function leanDrift(track, car) {
-  const S = car.slide, v = Math.max(3, car.speed), q = track.nearest(car.x, car.z, track.hint), L = 5 + v * 0.5, at = track.pose(q.s + L), slide = car.speed > 4 ? Math.atan2(car.vl, car.vf) : 0, way = car.yaw + slide * (S.mode ? 1 : 0.35), away = turn(Math.atan2(at.x - car.x, at.z - car.z) - way);
-  return { away, speed: car.vf, spin: car.yawRate, slide, drift: true, eager: S.eager, side: S.mode === 1 ? S.side : 0, need: S.mode === 1 ? ((-2 * Math.sin(away)) / L) * v * v / (S.mu * 9.81) : 0 };
+  const S = car.slide, v = Math.max(3, car.speed), q = track.nearest(car.x, car.z, track.hint), L = 5 + v * 0.5, at = track.pose(q.s + L), slide = car.speed > 4 ? Math.atan2(car.vl, car.vf) : 0, flow = !!car.how.flow, way = car.yaw + slide * (S.mode || flow ? 1 : 0.35), away = turn(Math.atan2(at.x - car.x, at.z - car.z) - way);
+  return { away, speed: car.vf, spin: car.yawRate, slide, drift: true, flow, eager: S.eager, side: S.mode === 1 ? S.side : 0, need: S.mode === 1 ? ((-2 * Math.sin(away)) / L) * v * v / (S.mu * 9.81) : 0 };
 }
 const GLIDE = { on: 2.4, back: 2.4, swap: 4 }; // gentler hands for Flow: tapping a key should not jerk a slide
 export class Keys {
   constructor(tune = KEYS) { this.t = tune; this.steer = this.gas = this.brake = 0; }
   // held: { left, right, gas, brake }. road: from lean(), or null for no help. Amounts run from 0 to 1, steering from -1 to 1.
   update(held, road, dt) {
-    if (road && road.drift) return this.drift(held, road, dt);
-    const T = this.t, key = (held.right ? 1 : 0) - (held.left ? 1 : 0); let want = key, hands = road && road.flow ? GLIDE : T, rate = key ? hands.on : hands.back;
+    const T = this.t, key = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+    if (road && road.drift && (!road.flow || road.side)) return this.drift(held, road, dt); // Fusion uses Flow's hands until a slide has started
+    let want = key, hands = road && road.flow ? GLIDE : T, rate = key ? hands.on : hands.back;
     if (road) { const mix = T.mix * clamp(((road.speed ?? 20) - 4) / 6, 0, 1), guide = clamp(-(road.away * T.follow - road.spin * T.calm), -T.most, T.most); want = key ? clamp(key * (1 - mix * 0.65) + guide * mix, -1, 1) : guide; }
     if (key && Math.sign(this.steer) === -key) rate = hands.swap || T.back; this.steer += clamp(want - this.steer, -dt * rate, dt * rate);
     const most = road ? 1 - T.ease * clamp((Math.abs(road.slide) - (road.flow ? 0.4 : 0.12)) / 0.3, 0, 1) : 1; // lifts a little when the car slides wide

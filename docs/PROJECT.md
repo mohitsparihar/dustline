@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.14.0
+- **Current version:** 3.16.1
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards and saved progress use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -56,17 +56,18 @@ Made-up names and original shapes, each a common type of car in India. Power can
 Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi. They are not in Legacy 3.3, which only knows the first five. New built-in cars go at the end of the list, because saves and leaderboards know a car by its place.
 
 ### Driving
-- Six handling modes, each with its own records: **Drift** (drifts you start on purpose and hold, described below), **Flow** (smooth, easy drifts: the wheel sets how deep the slide is, and the car is eased into it, holds it and swings to the next), **Rally** (the default), **Arcade** (high grip, strong help), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
+- Seven handling modes, each with its own records: **Fusion** (the best of the others, described below), **Drift** (drifts you start on purpose and hold, described below), **Flow** (smooth, easy drifts: the wheel sets how deep the slide is, and the car is eased into it, holds it and swings to the next), **Rally** (the default), **Arcade** (high grip, strong help), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
 - Every tyre has its own grip, and weight shifts as you brake, turn and lift off.
 - In Rally and Pro only the tyres turn the car. Help works through the steering, gas and brakes, and has its own slider.
 - Drifts can be started with steering, a lift, the brakes, the handbrake or power, and linked from bend to bend.
 - **Drift mode** grips like a normal car until you start a slide: pull the handbrake while steering, tap the brake and get back on the gas, lift off and press again, flick the wheel one way and then the other, or (rear- and four-wheel drive, on loose ground) stamp on the gas. Keep the gas on to hold the slide, even with the wheel straight for a moment. More steering and more gas give a deeper angle. Braking mid-slide dips the nose and tightens the line. Steering firmly the other way links into the next bend, and lifting off ends the slide cleanly. Each car slides to its own depth and speed. Where Flow slides whenever you steer and straightens on the brake, Drift waits to be asked and dives in on the brake. It began as a Godot prototype.
+- **Fusion mode** steers with Flow's guidance while the car grips, and hands over to Drift's controller once a slide is started on purpose, so ordinary driving is easy and slides are long. Tyres and weight work as in Rally. A road sense (`edge` in `src/drift.js`) turns a slide back only when it is about to leave the road; it does nothing while the car grips, and fades with the Driving help slider. Its numbers were found with `tools/lab/player.mjs`, a stand-in for a person with a phone.
 - Each car has its own engine curve, gearbox, differentials and suspension travel.
 - Hits depend on speed and angle. A Reset button puts you back on the road already rolling.
 
 ### Controls
-- Tilt steering, or an on-screen wheel that overrides tilt while held.
-- Gas and brake respond to how far up the pedal your thumb is. The handbrake is on or off.
+- Four ways to steer on a phone: a sliding thumb, left and right buttons, tilt, or an on-screen wheel. Thumb and buttons are helped along the road (`src/easy.js`) and can use automatic gas that slows for bends; pressing the gas yourself is the normal choice, quicker but riskier. Without a thumb the car still leaves the road.
+- Gas and brake respond to how far up the pedal your thumb is. In Drift mode they are flat out from the middle up, so quick jabs count. The handbrake is on or off.
 - Sliders for tilt sensitivity, dead zone, steadiness, wheel sensitivity, steering help, pedal response and vibration strength.
 
 - Arrow keys or WASD on a laptop, with help that softens a held arrow at speed. It can be switched off, and the handbrake suspends it.
@@ -75,6 +76,7 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 ### Scoring
 - Three time stamps per stage: Home, Quick and Flying.
 - Three drift stamps per stage: Loose, Sideways and Wild.
+- Drift mode has its own targets per road (`DRIFT_GOALS` in `src/score.js`, from `tools/lab/driftgoals.mjs`), and at most three swings add to one slide.
 - Drift points reward angle, speed and time. Linked slides and streaks (up to x6) multiply them. A crash, a spin, leaving the road or a reset ends the streak.
 - A car to chase on every stage: your own best run, or before you have one, a pace car that finishes exactly on the next time stamp.
 - Real places beside the roads, such as India Gate, Girgaum Chowpatty and Penukonda Fort, with their names as you pass. Where each stands comes from OpenStreetMap; the shapes are original (`src/landmarks.js`). India Gate and a few others are drawn larger or nearer than life so they can be seen.

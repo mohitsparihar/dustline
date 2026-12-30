@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CARS } from './physics.js';
-import { PRESETS, preset } from './handling.js';
+import { PRESETS, preset, goalsFor, wonOf } from './handling.js';
 import * as web from './web.js';
 import { shadowsWork } from './shadowcheck.js';
 import { upgrade, book } from './saves.js';
@@ -20,7 +20,8 @@ import { Fx } from './fx.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { Haptics } from './haptics.js';
-import { DriftScore, DRIFT_NAMES, DRIFT_STAMPS, stampsFor } from './score.js';
+import { DRIFT_NAMES } from './score.js';
+import { WAYS, wayOf } from './easy.js';
 import { drawMap, mapWidth, pages, pageOf, rowsFor, paperOf, HOME_PAGE } from './map.js';
 import { passing } from './landmarks.js';
 import { Account } from './account.js';
@@ -28,7 +29,7 @@ import { lean, tooFast, wayBack, paceCar, stampNews } from './pace.js';
 
 const $ = (s) => document.querySelector(s), B = document.body, Q = new URLSearchParams(location.search);
 const KEY = 'dustline.v2';
-const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0, 0], assist: 5, tilt: true, tiltSens: 5, tiltDead: 2, tiltSmooth: 4, tiltCentre: 0, wheelSens: 5, pedal: 7, analog: true, view: 0, buzz: true, buzzAmt: 6, sound: true, music: true, ghost: true, chase: 'best', keyHelp: true, fill: true, quality: 1, best: {}, points: true, drift: {}, dev: false, tele: false, labSurface: 'tarmac' }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0, 0], assist: 5, tilt: true, tiltSens: 5, tiltDead: 2, tiltSmooth: 4, tiltCentre: 0, wheelSens: 5, steerHelp: 6, autoGas: false, pedal: 7, analog: true, view: 0, buzz: true, buzzAmt: 6, sound: true, music: true, ghost: true, chase: 'best', keyHelp: true, fill: true, quality: 1, best: {}, points: true, drift: {}, dev: false, tele: false, labSurface: 'tarmac' }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Move untouched old steering defaults to the calmer ones; keep anything the player changed.
 if (save.tune !== 2) { if (save.tiltSens === 6) save.tiltSens = 5; if (save.tiltSmooth === 3) save.tiltSmooth = 4; save.tune = 2; }
 // These roads were reshaped, so runs recorded on the old shape no longer fit.
@@ -63,11 +64,13 @@ function adapt(raw) {
   ema += (raw - ema) * 0.05; held += raw;
   if (held > 1200 && ema > 20 && scale > 0.5) { scale = Math.max(0.5, scale * 0.84); held = 0; ema = 16; resize(); }
 }
+// Shows the steering and pedals that belong to the chosen way of driving.
+function controls() { save.steerBy = wayOf(save); for (const w of WAYS) B.classList.toggle(`way-${w}`, save.steerBy === w); B.classList.toggle('autogas', !!save.autoGas); if (input) input.release(); }
 function resize() {
   const pr = fineness(save.quality, innerWidth, innerHeight, devicePixelRatio || 1) * scale; gl.setPixelRatio(pr); gl.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
   ink.uDot.value = Math.max(2.5, 3.1 * pr); if (race) race.fx.mat.uniforms.h.value = (innerHeight * pr) / (2 * Math.tan((cam.fov * Math.PI) / 360)); if (screen === 'map') paint();
 }
-const audio = new Audio(save), haptics = new Haptics(save), input = new Input(save), tracks = STAGES.map((s) => new Track(s));
+const audio = new Audio(save), haptics = new Haptics(save), input = new Input(save), tracks = STAGES.map((s) => new Track(s)); controls();
 // Puts a road or car from the database into the game. A road with a known name takes that road's place.
 function addPiece(kind, id, rev, data, draft = false) {
   if (kind === 'car') { const c = carFrom(id, data); if (![c.look.name, c.look.short, c.look.line].every((q) => typeof q === 'string') || !c.look.paints.length) throw new Error('unfinished'); CARS[id] = c.spec; GARAGE[id] = c.look; if (!added.includes(id)) added.push(id); if (screen === 'garage' && show) card(); return; }
@@ -88,7 +91,7 @@ const nowPreset = () => (race ? race.preset : preset(save.handling)), stampTimes
 // ---- Map
 const stampsHTML = (id, t) => `<div class="stamps">${stampTimes(id).map((s, i) => `<div class="stamp ${t && t <= s ? 'got' : ''}">${SNAME[i]}<br>${fmt(s, 0)}</div>`).join('')}</div>`;
 let spots = [];
-const driftHTML = (id, p) => save.points ? `<div class="stamps tickets">${DRIFT_STAMPS[id].map((n) => n * (PRESETS[nowPreset()].drift || 1)).map((n, i) => `<div class="stamp ${p >= n ? 'got' : ''}">${DRIFT_NAMES[i]}<br>${num(n)}</div>`).join('')}</div>` : '';
+const driftHTML = (id, p) => save.points ? `<div class="stamps tickets">${goalsFor(id, nowPreset()).map((n, i) => `<div class="stamp ${p >= n ? 'got' : ''}">${DRIFT_NAMES[i]}<br>${num(n)}</div>`).join('')}</div>` : '';
 const newHere = () => ![save, ...Object.values(save.books)].some((b) => Object.keys(b.best).length), START = 'mumbai';
 const levelHTML = (s) => `<em class="lv" data-l="${s.level}">${LEVELS[s.level]}</em>`;
 function paint() {
@@ -142,7 +145,7 @@ let tab = 'steer';
 function settings() {
   const y = $('#card').scrollTop, on = [[false, 'Off'], [true, 'On']], from = sheet === 'settings' ? resume : sheet; resume = from; const has = input.hasTilt;
   const body = tab === 'steer'
-    ? `<div class="meter"><i id="meter"></i></div>${seg('tilt', 'Tilt the phone to steer', on)}${save.tilt ? (web.mustAsk() ? `<div class="set"><span>${web.tilt.state === 'denied' ? 'Tilt was not allowed. Close this tab, open it again and choose Allow.' : 'This phone asks before it shares tilt'}</span><button class="plain" data-act="tilt">Allow tilt</button></div>` : has ? `<div class="set"><span>Hold the phone how you like to play</span><button class="plain" data-act="centre">Set as straight</button></div>` : '<p class="hint">No motion sensor found here, so the wheel does the steering.</p>') + slide('tiltSens', 'Tilt sensitivity', 'Calm', 'Quick') + slide('tiltDead', 'Dead zone in the middle', 'None', 'Wide', 0, 8) + slide('tiltSmooth', 'Steadiness', 'Raw', 'Smooth', 0, 10) : ''}${slide('wheelSens', 'Wheel sensitivity', 'Calm', 'Quick')}${LAPTOP ? seg('keyHelp', 'Steadier steering with keys', on) + '<p class="hint">Arrows or WASD to drive, Space for the handbrake, T to get back on the road, R to restart, Esc to pause.</p>' : ''}`
+    ? `<div class="meter"><i id="meter"></i></div>${LAPTOP ? '' : seg('steerBy', 'Steer with', [['thumb', 'Thumb'], ['arrows', 'Buttons'], ['tilt', 'Tilt'], ['wheel', 'Wheel']])}${input.simple && !LAPTOP ? `<p class="hint">${save.steerBy === 'thumb' ? 'Slide your left thumb sideways, anywhere on the left.' : 'Hold left or right.'}</p>${seg('autoGas', 'Gas', [[false, 'I press it'], [true, 'Automatic']])}<p class="hint">${save.autoGas ? 'Easiest: the car speeds up and slows for bends by itself.' : 'More fun: you choose when to press the gas and when to brake for a bend.'}</p>${slide('steerHelp', 'Steering help', 'Light', 'Strong', 0, 10)}` : save.tilt ? (web.mustAsk() ? `<div class="set"><span>${web.tilt.state === 'denied' ? 'Tilt was not allowed. Close this tab, open it again and choose Allow.' : 'This phone asks before it shares tilt'}</span><button class="plain" data-act="tilt">Allow tilt</button></div>` : has ? `<div class="set"><span>Hold the phone how you like to play</span><button class="plain" data-act="centre">Set as straight</button></div>` : '<p class="hint">No motion sensor found here, so the wheel does the steering.</p>') + slide('tiltSens', 'Tilt sensitivity', 'Calm', 'Quick') + slide('tiltDead', 'Dead zone in the middle', 'None', 'Wide', 0, 8) + slide('tiltSmooth', 'Steadiness', 'Raw', 'Smooth', 0, 10) : ''}${input.simple && !LAPTOP ? '' : slide('wheelSens', 'Wheel sensitivity', 'Calm', 'Quick')}${LAPTOP ? seg('keyHelp', 'Steadier steering with keys', on) + '<p class="hint">Arrows or WASD to drive, Space for the handbrake, T to get back on the road, R to restart, Esc to pause.</p>' : ''}`
     : tab === 'drive' ? `${seg('handling', 'Handling', Object.entries(PRESETS).map(([k, v]) => [k, v.name]))}<p class="hint">${PRESETS[preset(save.handling)].about}${race && race.preset !== preset(save.handling) ? ' Starts with your next run.' : ' Each has its own records.'}</p>${slide('assist', 'Driving help', 'None', 'Strong', 0, 10)}${seg('analog', 'Gas and brake', [[true, 'Slide to press'], [false, 'On or off']])}${slide('pedal', 'Pedal response', 'Gentle', 'Instant')}${seg('view', 'Camera', [[0, 'Chase'], [1, 'High']])}${seg('points', 'Drift points', on)}${seg('ghost', 'Car to chase', on)}${save.ghost ? seg('chase', 'Which one', [['best', 'My best run'], ['pace', 'Next stamp']]) : ''}${seg('buzz', 'Vibration', on)}${save.buzz ? slide('buzzAmt', 'Vibration strength', 'Light', 'Strong') + '<div class="set"><span>Feel it now</span><button class="plain" data-act="buzztest">Test vibration</button></div>' : ''}`
     : tab === 'dev' ? `${seg('tele', 'Live telemetry while driving', on)}${seg('labSurface', 'Course surface', LAB_SURFACES.map((n) => [n, n[0].toUpperCase() + n.slice(1)]))}<div class="courses">${COURSES.map((c) => `<button class="plain" data-lab="${c.id}">${c.name}<small>${c.about}</small></button>`).join('')}</div>`
     : `${seg('quality', 'Picture', [[0, 'Fast'], [1, 'Balanced'], [2, 'Sharp']])}<p class="hint">Fast keeps the device coolest. Sharp draws the finest, smoothest picture and warms it most.</p>${web.phone() && web.canFill() ? seg('fill', 'Full screen when driving', on) : ''}${seg('sound', 'Engine and tyres', on)}${seg('music', 'Menu music', on)}${seg('dev', 'Developer tools', on)}<p class="hint">Road lines © OpenStreetMap contributors, under the Open Database Licence. Heights from open Terrain Tiles (SRTM and others). Zuluk, Gata, Kolli Hills, Valparai, Kibber, Kolkata, Nandi and some roads added later are enlarged up to 1.6 times, and the tightest mountain bends are opened up, so they flow at speed. Engine, tyre and gravel recordings are public domain, from lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles on freesound.org.</p>`;
@@ -156,7 +159,7 @@ $('#card').addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return; const a = t.dataset.act;
   if (t.dataset.fr) return friends.press(t); if (t.dataset.ac) return account.press(t);
   if (t.dataset.tab) { tab = t.dataset.tab; $('#card').scrollTop = 0; return settings(); } if (t.dataset.lab) return loadLab(t.dataset.lab); if (a === 'buzztest') { t.textContent = haptics.test() ? 'Buzzing' : 'Not available'; setTimeout(() => (t.textContent = 'Test vibration'), 1200); return; } if (a === 'tilt') { web.allowTilt().then(() => setTimeout(settings, 250)); return; } if (a === 'centre') { input.centre(); store(); t.textContent = 'Set'; return; }
-  if (t.dataset.set) { save[t.dataset.set] = JSON.parse(t.dataset.v); if (t.dataset.set === 'handling') touched(); else store(); scale = 1; audio.levels(); if (race) { race.help(save.assist / 10); if (race.ghost) race.ghost.root.visible = race.friend ? true : save.ghost; } resize(); settings(); }
+  if (t.dataset.set) { save[t.dataset.set] = JSON.parse(t.dataset.v); if (t.dataset.set === 'steerBy') { save.tilt = save.steerBy === 'tilt'; if (!input.simple) save.autoGas = false; controls(); } if (t.dataset.set === 'autoGas') controls(); if (t.dataset.set === 'handling') touched(); else store(); scale = 1; audio.levels(); if (race) { race.help(save.assist / 10); if (race.ghost) race.ghost.root.visible = race.friend ? true : save.ghost; } resize(); settings(); }
   else if (a === 'close') shut(); else if (a === 'restart') { closeSheet(); restart(); } else if (a === 'settings') settings(); else if (a === 'quit') { closeSheet(); toMap(); } else if (a === 'car') { closeSheet(); garage(); }
 });
 // Full screen. iPhone Safari cannot do it from a page, but a game opened from the home screen has no address bar.
@@ -223,7 +226,7 @@ function say(t, d) { $('#msg').textContent = t; race.msgT = d; }
 function award(e) {
   const r = race, el = $('#drift'); if (!e || !save.points) return;
   if (e.type === 'bank') { el.className = 'show bank'; el.innerHTML = `<b>+${num(e.points)}</b><span>${e.links ? (e.links > 1 ? `${e.links} links` : 'Linked') + ', ' : ''}${e.streak > 1 ? `streak x${e.streak}` : 'clean slide'}</span>`;
-    const id = r.stage.id, k = PRESETS[r.preset].drift || 1, now = stampsFor(id, r.drift.total, k), had = Math.max(stampsFor(id, r.drift.total - e.points, k), stampsFor(id, records().drift[id] || 0, k)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
+    const id = r.stage.id, now = wonOf(id, r.preset, r.drift.total), had = Math.max(wonOf(id, r.preset, r.drift.total - e.points), wonOf(id, r.preset, records().drift[id] || 0)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
   else { el.className = 'show lost'; el.innerHTML = `<b>${e.why}</b><span>Streak lost</span>`; r.driftT = 1.1; }
 }
 function drawDrift(dt) {
@@ -250,7 +253,7 @@ function noteSVG(n) { const a = (ARC[n.grade] * Math.PI) / 180, R = 15, pts = []
   return `<svg viewBox="${cx - 28} ${cy - 28} 56 56"><g transform="${n.dir < 0 ? `translate(${2 * cx} 0) scale(-1 1)` : ''}" fill="none" stroke-linejoin="round" stroke-linecap="round"><polyline points="${m}" stroke="#23204a" stroke-width="13"/><polygon points="${head}" fill="#23204a" stroke="#23204a" stroke-width="7"/><polyline points="${m}" stroke="${n.grade < 3 ? '#ffc52e' : '#fff'}" stroke-width="7"/><polygon points="${head}" fill="${n.grade < 3 ? '#ffc52e' : '#fff'}"/></g></svg>`; }
 
 function simulate(dt) {
-  const r = race, c = r.car, inp = r.auto ? autopilot(r.track, c, r.test ? 0.8 : 0.98, r.P) : input.read(dt, (input.road = input.typing ? lean(r.track, c) : null)); r.thudT -= dt;
+  const r = race, c = r.car, inp = r.auto ? autopilot(r.track, c, r.test ? 0.8 : 0.98, r.P) : input.read(dt, (input.drift = !!c.slide, input.at = r, input.road = input.wantsRoad ? lean(r.track, c) : null)); r.thudT -= dt;
   if (r.state === 'count') c.rpm += (input.read(0).gas * 5200 - c.rpm) * 0.05; // engine note only
   r.step(inp);
   if (r.state === 'run') { haptics.update(c, dt, r.stage.off === r.stage.surface ? null : r.stage.off); $('#reset').className = r.stuck > 0.6 || r.wrong > 0.6 || r.d > r.track.w + 5 ? 'need' : ''; }

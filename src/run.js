@@ -4,6 +4,7 @@
 import { Exact as Math } from './exact.js';
 import { DS } from './track.js';
 import { DriftScore } from './score.js';
+import { edge } from './drift.js';
 export const RULES = 1;
 export const STEP = 1 / 60;
 const quiet = () => {}, OFF = { count: quiet, hit: quiet, split: quiet, drift: quiet, recover: quiet, wrong: quiet, finish: quiet };
@@ -16,7 +17,7 @@ export class Run {
   constructor(track, car, P, near, { lab = false, on = {} } = {}) { Object.assign(this, { track, car, P, near, lab, on: { ...OFF, ...on } }); }
   begin() {
     const T = this.track, p = T.pose(T.start); T.hint = Math.round(T.start / DS); this.car.reset(p.x, p.z, p.a);
-    Object.assign(this, { state: this.lab ? 'run' : 'count', cd: 3.2, last: 9, t: 0, tick: 0, rec: [], recT: 0, splits: [], next: 0, off: 0, stuck: 0, wrong: 0, cool: 0, knock: 0, s: T.start, d: 0, hit: 0, drift: new DriftScore(), log: [], notes: [], assist: this.car.assist });
+    Object.assign(this, { state: this.lab ? 'run' : 'count', cd: 3.2, last: 9, t: 0, tick: 0, rec: [], recT: 0, splits: [], next: 0, off: 0, stuck: 0, wrong: 0, cool: 0, knock: 0, s: T.start, d: 0, hit: 0, drift: new DriftScore(this.car.slide ? 3 : undefined), log: [], notes: [], assist: this.car.assist });
     this.drift.far = this.s; this.assist0 = this.assist; return this;
   }
   help(v) { if (v === this.assist) return; this.assist = this.car.assist = v; if (this.state === 'count' || this.state === 'run') this.notes.push([this.tick, 'h', Math.round(v * 10)]); }
@@ -32,7 +33,7 @@ export class Run {
     if (this.state === 'done') inp = { steer: 0, gas: 0, brake: c.vf > 1.5 ? 0.55 : 0, hand: c.vf <= 1.5 ? 1 : 0 };
     else { const q = coarse(raw); if (!this.lab) this.log.push(q); inp = fine(q); }
     if (this.state === 'count') { this.cd -= dt; const n = Math.ceil(this.cd - 0.2); inp = { steer: inp.steer, gas: 0, brake: 0, hand: 1 }; if (n !== this.last) { this.last = n; this.on.count(n); } if (n <= 0) this.state = 'run'; }
-    this.tick++; this.inp = inp; c.update(inp, dt);
+    this.tick++; this.inp = inp; if (c.slide && c.how.guard) c.edge = c.slide.mode === 1 && !this.lab ? edge(T, c, c.how.ahead) : 0; c.update(inp, dt);
     this.bump(T.fence(c, T.hint), 'fence'); for (const [x, z, r] of this.near(c.x, c.z)) this.bump(c.collide(x, z, r), 'solid');
     const q = T.nearest(c.x, c.z, T.hint); this.s = q.s; this.d = q.d;
     if (this.lab) this.t += dt; else if (this.state === 'run') this.race(q, inp, dt);
