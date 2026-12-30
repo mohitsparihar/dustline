@@ -1,5 +1,6 @@
 import { Exact as Math } from './exact.js';
 import { noise } from './noise.js';
+import { Slide } from './drift.js';
 // Vehicle model. Pure JS, no rendering. Units: SI.
 // Axes: Y up, yaw 0 faces +Z, positive yaw turns LEFT. "L" is the car's left.
 export const G = 9.81;
@@ -32,7 +33,9 @@ export const SURFACES = {
 // spin: gentle turning force beyond about 43 degrees only. traction / brakes: share of wheelspin and lock-up prevented. carry: speed kept in slides.
 // Collisions: bounce is how springy a hit is, scrape the friction along a surface, wall how much a wall turns the car along itself (Arcade only).
 // flow: how firmly the car is eased into, held in and swung between slides (Flow only). angle: the deepest slide the wheel asks for, in radians.
+// slide: the Drift mode's controller (src/drift.js), which takes over only once the driver starts a slide.
 export const HANDLING = {
+  drift: { name: 'Drift', grip: 1.25, steer: 0.8, sense: 0.28, catch: 0.7, spin: 1, traction: 0.75, brakes: 1, carry: 0.4, slide: 1, angle: 0.62, bounce: 0.13, scrape: 0.16, wall: 0.2 },
   flow: { name: 'Flow', grip: 1.2, steer: 0.7, sense: 0.26, catch: 0, spin: 0.8, traction: 0.5, brakes: 0.9, carry: 0.4, flow: 1, angle: 0.6, bounce: 0.13, scrape: 0.16, wall: 0.15 },
   arcade: { name: 'Arcade', grip: 1.4, steer: 0.85, sense: 0.28, catch: 0.7, spin: 1, traction: 0.8, brakes: 1, carry: 0.5, bounce: 0.12, scrape: 0.12, wall: 0.25 },
   rally: { name: 'Rally', grip: 1.06, steer: 0.62, sense: 0.24, catch: 0, spin: 0.6, traction: 0.35, brakes: 0.7, carry: 0, bounce: 0.15, scrape: 0.25, wall: 0 },
@@ -104,6 +107,7 @@ export class Vehicle {
     this.Ip = this.Iy * 0.95;
     this.Ir = spec.mass * 0.34;
     this.assist = 0.5;
+    if (how.slide) this.slide = new Slide(this);
     this.reset(0, 0, 0);
   }
 
@@ -112,6 +116,7 @@ export class Vehicle {
     Object.assign(this, { x, z, yaw, y: g.h + this.spec.cg, vx: 0, vz: 0, vy: 0, yawRate: 0, spinUp: 0, pitch: 0, roll: 0,
       pitchRate: 0, rollRate: 0, steer: 0, gear: 0, shift: 0, rpm: 900, vf: 0, vl: 0, speed: 0, air: 0, landed: 0, slipAngle: 0, lastAngle: 0, slideRate: 0, helpYaw: 0, tyreYaw: 0, lastHit: null, throttle: 0, boost: 0, flow: 0, lean: 0 });
     for (const w of this.wheels) { w.w = 0; w.prev = null; w.slip = 0; w.slide = 0; w.side = 0; w.fore = 0; w.load = 0; w.comp = 0; w.h = 0; w.surface = 'gravel'; w.grounded = true; } // nothing may carry over from the last run
+    if (this.slide) this.slide.reset();
   }
 
   // Grip at the limit on a surface, for the car's weaker axle.
@@ -147,7 +152,8 @@ export class Vehicle {
     // Good drivers catch a slide by its speed, not only its size. The same steering help reads both.
     const angle = this.speed > 3 ? Math.atan2(vl, vf) : 0; let change = angle - this.lastAngle; change = Math.atan2(Math.sin(change), Math.cos(change)); this.lastAngle = angle; this.slideRate += (change / dt - this.slideRate) * Math.min(1, dt / 0.03);
     const early = clamp(this.slideRate * H.sense * ask * clamp(Math.abs(this.slideRate) / QUICK, GENTLE, 1), -0.5, 0.5) * (input.hand > 0.2 ? 0.3 : 1);
-    const target = clamp(-input.steer * (S.lock * (1 - rolling) + (limit + into) * rolling) + (nose * follow + early) * rolling, -S.lock, S.lock);
+    let target = clamp(-input.steer * (S.lock * (1 - rolling) + (limit + into) * rolling) + (nose * follow + early) * rolling, -S.lock, S.lock);
+    if (this.slide && this.slide.on > 0) target += (clamp(nose * 0.9 - input.steer * 0.12, -S.lock, S.lock) - target) * this.slide.on * rolling; // in a held drift the fronts point down the road
     const rate = S.hands * 1.2 * dt;
     this.steer += clamp(target - this.steer, -rate, rate);
 
@@ -254,6 +260,8 @@ export class Vehicle {
     this.spinUp = up;
     if (H.carry && this.speed > 5 && gas > 0.15 && !brake && contacts) { const push = Math.max(0, -(FF * vf + FL * vl) / this.speed) * H.carry * Math.min(1, gas * 1.4); FF += (push * vf) / this.speed; FL += (push * vl) / this.speed; }
     if (H.flow) { const e = this.drift(input, gas, brake, FF, FL, fs, contacts, help(H.flow), dt); FF += e[0]; FL += e[1]; MZ += e[2]; }
+    let dip = 0, held = 0;
+    if (this.slide) { const e = this.slide.step(input, FF, FL, MZ, fs.mu * H.grip * (1 + LOOSE * S.loose * fs.loose), fs.loose, contacts, N, sf, sl, help(H.slide), dt); FF += e[0]; FL += e[1]; MZ += e[2]; dip = e[3]; held = this.slide.on * help(H.slide); }
     const ax = (FF - N * sf) / S.mass, al = (FL - N * sl) / S.mass;
     this.vx += (ax * sy + al * cy - (drag * this.vx) / S.mass) * dt;
     this.vz += (ax * cy - al * sy - (drag * this.vz) / S.mass) * dt;
@@ -261,9 +269,9 @@ export class Vehicle {
     // Turning help. Rally only steps in on a real spin and Pro never does; Arcade also catches ordinary slides.
     const slip = this.speed > 3 ? Math.atan2(vl, vf) : 0, A = Math.abs(slip), free = input.hand > 0.2 || !contacts ? 0 : Math.min(1, this.speed / 8);
     const help1 = free * ask * (H.spin * 5 * clamp((A - 0.75) / 0.5, 0, 1) + H.catch * 7 * clamp(A - 0.12 - 0.35 * Math.abs(input.steer), 0, 1)), damp = free * ask * (H.spin * clamp((A - 0.75) / 0.5, 0, 1) + H.catch * 1.2 * clamp(A * 2, 0, 1)) * this.yawRate;
-    this.slipAngle = slip; this.helpYaw = Math.sign(slip) * help1 - damp; this.tyreYaw = MZ / this.Iy;
+    this.slipAngle = slip; this.helpYaw = Math.sign(slip) * help1 - damp; if (held) this.helpYaw *= 1 - held; this.tyreYaw = MZ / this.Iy;
     this.yawRate += (this.tyreYaw + this.helpYaw) * dt;
-    this.pitchRate += ((mp + FF * S.cg * 0.85) / this.Ip) * dt;
+    this.pitchRate += ((mp + FF * S.cg * 0.85) / this.Ip) * dt; if (dip) this.pitchRate += (dip / this.Ip) * dt;
     this.rollRate += ((mr + FL * S.cg * 0.8) / this.Ir) * dt;
     if (!contacts) { this.pitchRate *= 1 - 1.2 * dt; this.rollRate *= 1 - 1.2 * dt; }
     // Parked with the handbrake on: locked tyres hold the car still unless the hill is steeper than their grip.
@@ -305,7 +313,7 @@ export class Vehicle {
     const push = (jx, jz) => { this.vx += jx / m; this.vz += jz / m; this.yawRate += (rz * jx - rx * jz) / this.Iy; };
     const rn = rz * nx - rx * nz, jn = (-(1 + this.how.bounce) * vn) / (1 / m + (rn * rn) / this.Iy); push(nx * jn, nz * jn);
     const tx = -nz, tz = nx, vt = (this.vx + this.yawRate * rz) * tx + (this.vz - this.yawRate * rx) * tz, rt = rz * tx - rx * tz, most = this.how.scrape * jn, jt = clamp(-vt / (1 / m + (rt * rt) / this.Iy), -most, most); push(tx * jt, tz * jt);
-    this.speed = Math.hypot(this.vx, this.vz); this.lastHit = { speed: -vn, left, forward: fwd, nx, nz };
+    this.speed = Math.hypot(this.vx, this.vz); this.lastHit = { speed: -vn, left, forward: fwd, nx, nz }; if (this.slide) this.slide.knock(-vn);
     return -vn;
   }
 
