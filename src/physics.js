@@ -34,7 +34,11 @@ export const SURFACES = {
 // Collisions: bounce is how springy a hit is, scrape the friction along a surface, wall how much a wall turns the car along itself (Arcade only).
 // flow: how firmly the car is eased into, held in and swung between slides (Flow only). angle: the deepest slide the wheel asks for, in radians.
 // slide: the Drift mode's controller (src/drift.js), which takes over only once the driver starts a slide.
+// Fusion has both: Flow's guidance while gripping, fading out as a started slide takes over. tight: how hard a slide can turn,
+// cruise: the speed it settles at, scrub: how much steering it takes before the slide sheds speed. Left out, they are Drift's own.
+// guard: how firmly a slide about to leave the road is turned back, looking ahead so many seconds.
 export const HANDLING = {
+  fusion: { name: 'Fusion', grip: 1.36, steer: 0.78, sense: 0.27, catch: 0, spin: 1, traction: 0.5, brakes: 0.9, carry: 0.44, flow: 1, slide: 0.95, angle: 0.65, tight: 1.15, cruise: 0.93, scrub: 0.53, guard: 0.95, ahead: 1.5, bounce: 0.13, scrape: 0.16, wall: 0.2 },
   drift: { name: 'Drift', grip: 1.25, steer: 0.8, sense: 0.28, catch: 0.7, spin: 1, traction: 0.75, brakes: 1, carry: 0.4, slide: 1, angle: 0.62, bounce: 0.13, scrape: 0.16, wall: 0.2 },
   flow: { name: 'Flow', grip: 1.2, steer: 0.7, sense: 0.26, catch: 0, spin: 0.8, traction: 0.5, brakes: 0.9, carry: 0.4, flow: 1, angle: 0.6, bounce: 0.13, scrape: 0.16, wall: 0.15 },
   arcade: { name: 'Arcade', grip: 1.4, steer: 0.85, sense: 0.28, catch: 0.7, spin: 1, traction: 0.8, brakes: 1, carry: 0.5, bounce: 0.12, scrape: 0.12, wall: 0.25 },
@@ -106,7 +110,7 @@ export class Vehicle {
     this.Iy = ((spec.mass * Math.pow(spec.wheelbase * 1.55, 2)) / 12) * 1.2 * spec.inertia;
     this.Ip = this.Iy * 0.95;
     this.Ir = spec.mass * 0.34;
-    this.assist = 0.5;
+    this.assist = 0.5; this.edge = 0;
     if (how.slide) this.slide = new Slide(this);
     this.reset(0, 0, 0);
   }
@@ -259,7 +263,7 @@ export class Vehicle {
     const drag = S.drag * this.speed;
     this.spinUp = up;
     if (H.carry && this.speed > 5 && gas > 0.15 && !brake && contacts) { const push = Math.max(0, -(FF * vf + FL * vl) / this.speed) * H.carry * Math.min(1, gas * 1.4); FF += (push * vf) / this.speed; FL += (push * vl) / this.speed; }
-    if (H.flow) { const e = this.drift(input, gas, brake, FF, FL, fs, contacts, help(H.flow), dt); FF += e[0]; FL += e[1]; MZ += e[2]; }
+    if (H.flow) { const e = this.drift(input, gas, brake, FF, FL, fs, contacts, help(H.flow) * (this.slide ? 1 - this.slide.on : 1), dt); FF += e[0]; FL += e[1]; MZ += e[2]; }
     let dip = 0, held = 0;
     if (this.slide) { const e = this.slide.step(input, FF, FL, MZ, fs.mu * H.grip * (1 + LOOSE * S.loose * fs.loose), fs.loose, contacts, N, sf, sl, help(H.slide), dt); FF += e[0]; FL += e[1]; MZ += e[2]; dip = e[3]; held = this.slide.on * help(H.slide); }
     const ax = (FF - N * sf) / S.mass, al = (FL - N * sl) / S.mass;

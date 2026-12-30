@@ -22,8 +22,8 @@ export const MOVES = {
   'Lift-off': { v: 24, steps: [[1.2, 'gas', 0], [0.4, null, 24], [0.6, 'gas', 24]] },
   Flick: { v: 22, steps: [[1.5, 'gas', 0], [0.6, 'gas', -22], [0.7, 'gas', 24]] },
 };
-export async function move(how, car, at, save) {
-  const h = await thumbs(save), r = rig(P, car, { how: 'drift', v: MOVES[how].v }); h.input.drift = true; let got = '';
+export async function move(how, car, at, save, mode = 'drift') {
+  const h = await thumbs(save), r = rig(P, car, { how: mode, v: MOVES[how].v }); h.input.drift = true; let got = '';
   for (const [sec, pedal, deg] of MOVES[how].steps) { h.tilt(deg); if (pedal) h.put(pedal, at); else h.lift(); r.go(sec, () => h.input.read(1 / 60), () => { if (r.c.slide.mode === 1) got = r.c.slide.how; }); }
   // and is it still going a second later with the thumb where it was?
   r.go(1, () => h.input.read(1 / 60)); return got === how ? (r.c.slide.mode === 1 && Math.abs(r.slip()) > 10 ? 2 : 1) : 0;
