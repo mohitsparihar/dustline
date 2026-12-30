@@ -1,5 +1,5 @@
 import { Exact as Math } from './exact.js';
-import { DRIFT_STAMPS } from './score.js';
+import { DRIFT_STAMPS, DRIFT_GOALS } from './score.js';
 // Real places. Road lines: OpenStreetMap contributors (ODbL). Heights: open elevation tiles.
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const STAGES = [
@@ -64,6 +64,6 @@ export const LEVELS = ['', 'Easy', 'Medium', 'Hard', 'Expert'];
 // How hard the first eleven are, and how far north they lie, which places them on the map.
 const FIRST = { munnar: [2, 10], khardung: [4, 34.3], noida: [2, 28.4], zuluk: [4, 27.3], sam: [1, 26.8], gata: [3, 33], zojila: [3, 34.26], sela: [3, 27.5], sohra: [2, 25.3], amboli: [2, 15.9], ecr: [1, 12.7] };
 // Turns a road's plain data into a stage the game can use.
-export function stageFrom(d) { const [k, h, a, b] = d.rise; DRIFT_STAMPS[d.id] = d.drift; return { ...d, land: (x, z, off, f) => f(x * k, z * k) * h * ss(a, b, off) }; }
+export function stageFrom(d) { const [k, h, a, b] = d.rise; DRIFT_STAMPS[d.id] = d.drift; if (d.goals) DRIFT_GOALS[d.id.split('~')[0]] = d.goals; /* goals: the road's own targets for Drift and Fusion */ return { ...d, land: (x, z, off, f) => f(x * k, z * k) * h * ss(a, b, off) }; }
 for (const s of STAGES) [s.level, s.lat] = FIRST[s.id];
 STAGES.push(...NEW.map(stageFrom));

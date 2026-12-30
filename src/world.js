@@ -3,10 +3,11 @@ import { inkMat, ink, Geo } from './ink.js';
 import { Exact as Math } from './exact.js';
 import { Solids } from './solids.js';
 import { rng, noise, fbm } from './noise.js';
-import { DS, smooth } from './track.js';
+import { DS, smooth, TUNNEL, BRIDGE } from './track.js';
 import { SCENERY } from './scenery.js';
 import { landmarks } from './landmarks.js';
 import { onlookers } from './woodland.js';
+import { inside } from './seaside.js';
 
 export const M4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const cone = (r, h, n) => new THREE.ConeGeometry(r, h, n), cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n), ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d), dome = (r) => new THREE.SphereGeometry(r, 10, 5, 0, 6.3, 0, Math.PI / 2);
@@ -37,13 +38,14 @@ export class World {
   }
   has(scenery) { return Object.hasOwn(SCENERY, scenery) || KINDS.includes(scenery); }
   height(x, z) { const T = this.track; if (x > T.minX && z > T.minZ && x < T.minX + (T.nx - 1) * T.cell && z < T.minZ + (T.nz - 1) * T.cell) return T.farHeight(x, z); return T.dem(x, z) + this.stage.land(x, z, 400, fbm); }
-  landY(x, z, q) { const T = this.track, t = T.landT(q.d); return q.h * (1 - t) + T.farHeight(x, z) * t - 0.4 * (1 - smooth(T.w + T.blend0 - 0.5, T.w + T.blend0 + 2.5, q.d)); }
+  landY(x, z, q) { const T = this.track; if (T.span && T.span[q.i]) return T.farHeight(x, z); const t = T.landT(q.d); return q.h * (1 - t) + T.farHeight(x, z) * t - 0.4 * (1 - smooth(T.w + T.blend0 - 0.5, T.w + T.blend0 + 2.5, q.d)); }
   tone(h, slope, n, x, z) {
     switch (this.stage.ground) {
       case 'lab': return (Math.floor(x / 20) + Math.floor(z / 20)) & 1;
       case 'green': return slope > 0.95 ? 3 : n > 0.62 ? 2 : n > 0.36 ? 0 : 1;
       case 'rock': return slope > 0.8 ? (n > 0.5 ? 3 : 1) : n > 0.62 ? 2 : n > 0.36 ? 0 : 1;
       case 'patchy': return slope > 0.85 ? 3 : n > 0.52 ? 1 : n > 0.34 ? 0 : 2;
+      case 'shore': return this.track.sea !== null && h < this.track.sea + 3.2 ? 3 : slope > 1.6 ? 3 : n > 0.6 ? 2 : n > 0.38 ? 0 : 1;
       case 'wood': return slope > 1.7 ? 3 : n > 0.6 ? 2 : n > 0.38 ? 0 : 1;
       case 'coast': return n > 0.6 ? 1 : n > 0.48 ? 3 : n > 0.3 ? 0 : 2;
     }
@@ -77,7 +79,17 @@ export class World {
       D[id] = near; if (near > reach + 20) continue;
       if (near > T.w + T.blend0 + T.blend + 14) H[id] = T.farHeight(x, z); else { const q = T.nearest(x, z); D[id] = q.d; H[id] = this.landY(x, z, q); }
     }
-    this.tiles(nx, nz, C, T.minX, T.minZ, H, (a, b, d, e) => Math.min(D[a], D[b], D[d], D[e]) > reach, 18, true);
+    const hole = T.span ? this.mouths(H, nx, nz, C) : null;
+    this.tiles(nx, nz, C, T.minX, T.minZ, H, (a, b, d, e) => Math.min(D[a], D[b], D[d], D[e]) > reach || (hole && (hole[a] || hole[b] || hole[d] || hole[e])), 18, true);
+  }
+  // Keeps the hillside out of tunnel mouths. Returns the points of the ground to leave out.
+  mouths(H, nx, nz, C) {
+    const T = this.track, hole = new Uint8Array(H.length), rim = T.w + 1.6 + C;
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = T.minX + i * C, z = T.minZ + j * C, id = j * (nx + 1) + i, u = Math.min(T.nz - 1, Math.round((j * C) / T.cell)) * T.nx + Math.min(T.nx - 1, Math.round((i * C) / T.cell)); if (T.dist[u] > rim + 8) continue;
+      const q = T.nearest(x, z), k = T.span[q.i]; if (!k) { if (q.d < rim && T.spans.some((s) => s.kind === TUNNEL && (Math.abs(q.i - s.a) < 4 || Math.abs(q.i - s.b) < 4))) H[id] = Math.min(H[id], q.h - 0.4); continue; }
+      if (k === BRIDGE) { if (q.d < rim) H[id] = Math.min(H[id], q.h - 1.2); continue; }
+      if (q.d > rim) continue; if (T.deep[q.i] < 16) hole[id] = 1; else H[id] = Math.max(H[id], q.h + 11.5); }
+    return hole;
   }
   // Real surrounding terrain out to the horizon, at lower detail.
   backdrop() {
@@ -87,13 +99,14 @@ export class World {
   }
   at(i, left, up = 0) { const T = this.track; i = Math.min(T.n - 1, Math.max(0, Math.round(i))); return [T.x[i] + Math.cos(T.a[i]) * left, T.y[i] + up, T.z[i] - Math.sin(T.a[i]) * left]; }
   road() {
-    const T = this.track, st = this.stage, c = st.colors, w = T.w, s0 = st.surface, tar = s0 === 'tarmac' || s0 === 'track' || s0 === 'wet', wood = st.scenery === 'woodland', o = st.scenery === 'circuit' ? 5 : T.blend0 + 1;
+    const T = this.track, st = this.stage, c = st.colors, w = T.w, s0 = st.surface, tar = s0 === 'tarmac' || s0 === 'track' || s0 === 'wet', wood = st.scenery === 'woodland' || st.scenery === 'seaside', o = st.scenery === 'circuit' ? 5 : T.blend0 + 1;
     const xs = tar ? [-w - o, -w, -w + 0.3, -w + 0.48, w - 0.48, w - 0.3, w, w + o] : [-w - o, -w, -w * 0.5, -w * 0.17, w * 0.17, w * 0.5, w, w + o];
     const sh = tar ? (c.verge ?? (wood ? c.lands[1] : s0 === 'track' ? c.lands[0] : c.lands[3])) : c.edge, cl = tar ? [sh, c.road, c.edge, c.road, c.edge, c.road, sh] : [c.edge, c.road, c.rut, c.road, c.rut, c.road, c.edge];
     for (let s = 0; s < T.n - 1; s += 60) {
       const g = new Geo(), e = Math.min(T.n - 1, s + 60);
       const inc = st.fine ? 1 : 2; for (let i = s; i < e; i += inc) {
         const j = Math.min(e, i + inc), wob = (q, x) => (!tar && Math.abs(x) < w - 0.1 ? x + (noise(q * 0.12, x) - 0.5) * 0.7 : x), pt = T.patch[i];
+        if (T.span && T.span[i]) { inside(this, g, i, j, T.span[i]); continue; }
         for (let k = 0; k < 7; k++) { const y0 = k === 0 ? -0.5 : 0, y1 = k === 6 ? -0.5 : 0; let col = cl[k]; if (T.mix && k > 0 && k < 6) col = st.mixColor(T.mix[i]); else if (pt && k > 0 && k < 6) col = (k & 1) === 0 && !tar ? new THREE.Color(c.patch).multiplyScalar(0.9) : c.patch;
           g.quad(this.at(i, wob(i, xs[k]), y0), this.at(j, wob(j, xs[k]), y0), this.at(j, wob(j, xs[k + 1]), y1), this.at(i, wob(i, xs[k + 1]), y1), col); }
         if (wood && tar) { const strip = (a, b, up, col) => g.quad(this.at(i, a, up), this.at(j, a, up), this.at(j, b, up), this.at(i, b, up), col); if (!pt) strip(-0.11, 0.11, 0.05, c.line ?? 0xf0a020); for (const a of [-w - 0.45, w]) strip(a, a + 0.45, 0.01, 0xa8a69e); } // one unbroken centre line and a concrete gutter each side
@@ -119,14 +132,14 @@ export class World {
   // Things parked beside the road, facing along it.
   beside(geo, places, off, r, turn = 0, up = -0.3) { const T = this.track, l = []; for (const [f, sd] of places) { const i = Math.round(f * T.n); let side = sd; if (T.wall[side > 0 ? 0 : 1][i]) side = -side; const o = side * (T.w + off), [x, , z] = this.at(i, o), q = T.nearest(x, z); if (q.d < T.w + off - 0.8) continue; l.push({ x, z, y: Math.max(this.landY(x, z, q), q.h - 0.35) + (up + 0.3), r: T.a[i] + (side > 0 ? turn : turn + Math.PI), s: 1 }); if (r) this.solid(x, z, r); } this.scatter(geo, l); return l; }
   board(text, sub, f, side, bg = '#1d6b4a', fg = '#fff') {
-    if (this.stage.signs) { const s = this.stage.signs[(this.signs = (this.signs ?? -1) + 1)]; if (!s) return; [text, sub, f, side, bg = this.stage.scenery === 'woodland' ? '#1f56a8' : '#1d6b4a', fg = '#fff'] = s; } // roads that share scenery bring their own words
+    if (this.stage.signs) { const s = this.stage.signs[(this.signs = (this.signs ?? -1) + 1)]; if (!s) return; [text, sub, f, side, bg = this.stage.scenery === 'woodland' || this.stage.scenery === 'seaside' ? '#1f56a8' : '#1d6b4a', fg = '#fff'] = s; } // roads that share scenery bring their own words
     const T = this.track, i = Math.round(f * T.n), c = document.createElement('canvas'); c.width = 512; c.height = 224; const x = c.getContext('2d'); x.fillStyle = fg; x.fillRect(0, 0, 512, 224); x.fillStyle = bg; x.fillRect(9, 9, 494, 206); x.fillStyle = fg; x.textAlign = 'center'; let z = 92; do { x.font = `900 ${z}px "Big Shoulders Display", sans-serif`; z -= 4; } while (x.measureText(text).width > 460); x.fillText(text, 256, 112); x.font = '800 38px Overpass, sans-serif'; x.fillText(sub, 256, 178);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (T.wall[side > 0 ? 0 : 1][i]) side = -side; const [X, Y, Z] = this.at(i, side * (T.w + 2.6)), g = new THREE.Group(), b = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.5), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })); b.position.y = 2.4;
     const p = new THREE.Mesh(new Geo().box(0.12, 2.6, 0.12, 1.3, 1, -0.08, 0x3a3850).box(0.12, 2.6, 0.12, -1.3, 1, -0.08, 0x3a3850).build(), this.mat); p.castShadow = true; g.add(b, p); g.position.set(X, Y - 0.2, Z); g.rotation.y = T.a[i] + Math.PI + side * 0.25; this.scene.add(g); this.solid(X, Z, 0.8);
   }
   common() {
     if (this.stage.lab) return;
-    if (this.stage.scenery === 'woodland') return onlookers(this); // these roads bring their own rails and posts
+    if (this.stage.scenery === 'woodland' || this.stage.scenery === 'seaside') return onlookers(this); // these roads bring their own rails and posts
     const T = this.track, st = this.stage, R = this.R;
     // Parapet blocks in black and white
     const wl = []; for (const s of [0, 1]) for (let i = 2; i < T.n - 2; i += 2) if (T.wall[s][i]) { const [x, y, z] = this.at(i, (s ? -1 : 1) * (T.w + 1.15), -0.25); wl.push({ x, y, z, r: T.a[i], s: 1 }); }
@@ -285,7 +298,7 @@ export class World {
     if (this.stage.lab) return;
     const T = this.track;
     for (const [s, txt, col] of this.stage.scenery === 'circuit' ? [[T.finish, 'START / FINISH', '#e2502f']] : [[T.start + 4, 'START', '#e2502f'], [T.finish, 'FINISH', '#1f5f66']]) {
-      const i = Math.round(s / DS), g = new Geo(), W = T.w + 1.6, h = (T.w > 6 ? 6.6 : 5) + 2.6; /* high enough to see the first bend under it */ for (const x of [W, -W]) g.box(0.5, h, 0.5, x, h / 2 - 0.2, 0, 0xf4efe0).box(0.54, 0.7, 0.54, x, 1.2, 0, col).box(0.54, 0.7, 0.54, x, 2.8, 0, col); if (this.stage.scenery !== 'woodland') for (let k = 0; k <= 26; k++) g.add(ico(0.2), k & 1 ? 0xf59a1f : 0xf5c22e, M4(-W + (2 * W * k) / 26, h - 0.95 - Math.abs(Math.sin((k * Math.PI) / 6.5)) * 0.4, 0.2));
+      const i = Math.round(s / DS), g = new Geo(), W = T.w + 1.6, h = (T.w > 6 ? 6.6 : 5) + 2.6; /* high enough to see the first bend under it */ for (const x of [W, -W]) g.box(0.5, h, 0.5, x, h / 2 - 0.2, 0, 0xf4efe0).box(0.54, 0.7, 0.54, x, 1.2, 0, col).box(0.54, 0.7, 0.54, x, 2.8, 0, col); if (this.stage.scenery !== 'woodland' && this.stage.scenery !== 'seaside') for (let k = 0; k <= 26; k++) g.add(ico(0.2), k & 1 ? 0xf59a1f : 0xf5c22e, M4(-W + (2 * W * k) / 26, h - 0.95 - Math.abs(Math.sin((k * Math.PI) / 6.5)) * 0.4, 0.2));
       const grp = new THREE.Group(), m = new THREE.Mesh(g.build(), this.mat); m.castShadow = true; grp.add(m);
       const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d'); x.fillStyle = col; x.fillRect(0, 0, 1024, 128); x.fillStyle = '#f7f1df'; x.font = '900 112px "Big Shoulders Display", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 512, 70); for (let k = 0; k < 6; k++) { x.fillRect(30 + k * 40, 0, 18, 128); x.fillRect(766 + k * 40, 0, 18, 128); }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const b = new THREE.Mesh(new THREE.BoxGeometry(W * 2 + 0.6, 1.5, 0.3), new THREE.MeshBasicMaterial({ map: t })); b.position.y = h - 0.1; grp.add(b);
