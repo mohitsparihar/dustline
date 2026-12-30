@@ -35,6 +35,22 @@ end $$;
 create or replace function public.dustline_player(p_id text) returns jsonb language sql stable set search_path = '' as $$ select to_jsonb(q) from (select name, key, (select coalesce(jsonb_agg(d.key), '[]') from dustline.devices d where d.player = p.id) as keys, exists (select 1 from dustline.accounts a where a.player = p.id) as google from dustline.players p where p.id = p_id) q $$;
 create or replace function public.dustline_start(p_id text, p_name text, p_key text) returns jsonb language sql set search_path = '' as $$ insert into dustline.players (id, name, key) values (p_id, p_name, p_key) returning to_jsonb(id) $$;
 create or replace function public.dustline_rename(p_id text, p_name text) returns jsonb language sql set search_path = '' as $$ update dustline.players set name = p_name where id = p_id returning to_jsonb(name) $$;
+-- No two players may have the same name. Capitals, spaces and the marks . _ ' - do not make a name different. Names are looked at one
+-- at a time, so two people asking for the same one at once cannot both get it. Players who already shared a name keep it until they change it.
+create or replace function dustline.fold(p text) returns text language sql immutable set search_path = '' as $$ select lower(regexp_replace(normalize(p, NFKC), '[ ._''-]', '', 'g')) $$;
+create index if not exists players_fold on dustline.players (dustline.fold(name));
+create or replace function public.dustline_begin(p_id text, p_name text, p_key text) returns jsonb language plpgsql set search_path = '' as $$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('name ' || dustline.fold(p_name), 0));
+  if exists (select 1 from dustline.players where dustline.fold(name) = dustline.fold(p_name)) then return '"taken"'; end if;
+  insert into dustline.players (id, name, key) values (p_id, p_name, p_key); return '"ok"';
+end $$;
+create or replace function public.dustline_call(p_id text, p_name text) returns jsonb language plpgsql set search_path = '' as $$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('name ' || dustline.fold(p_name), 0));
+  if exists (select 1 from dustline.players where dustline.fold(name) = dustline.fold(p_name) and id <> p_id) then return '"taken"'; end if;
+  update dustline.players set name = p_name where id = p_id; return '"ok"';
+end $$;
 create or replace function public.dustline_groups(p_id text) returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('code', g.code, 'name', g.name, 'count', (select count(*) from dustline.members c where c.code = g.code)) order by m.joined, g.code), '[]') from dustline.members m join dustline.groups g using (code) where m.player = p_id $$;
 -- Joining locks the player, then the group, so two people cannot take the last place at once.
@@ -89,7 +105,7 @@ declare v text; o text := p_old; c text; begin
   if o is not null and (not exists (select 1 from dustline.players where id = o) or exists (select 1 from dustline.accounts where player = o)) then o := null; end if; -- somebody else's account is never touched
   select player into v from dustline.accounts where google = p_google;
   if v is null then
-    if o is null then insert into dustline.players (id, name, key) values (p_id, p_name, '-'); v := p_id; else v := o; update dustline.players set key = '-' where id = o; end if;
+    if o is null then c := p_name; while public.dustline_begin(p_id, c, '-') = '"taken"' loop c := 'Driver ' || floor(random() * 900000 + 100000)::int; end loop; v := p_id; else v := o; update dustline.players set key = '-' where id = o; end if;
     insert into dustline.accounts (google, player) values (p_google, v);
   elsif o is not null then
     insert into dustline.times as n select rules, stage, preset, v, t, car, tune, splits, ghost, at from dustline.times where player = o on conflict (rules, stage, preset, player) do update set t = excluded.t, car = excluded.car, tune = excluded.tune, splits = excluded.splits, ghost = excluded.ghost, at = excluded.at where excluded.t < n.t;
@@ -119,7 +135,7 @@ create or replace function public.dustline_hide(p_kind text, p_piece text) retur
 -- Who may use this: the server's secret key, and nobody else.
 revoke all on schema dustline from public, anon, authenticated; revoke all on all tables in schema dustline from public, anon, authenticated;
 grant usage on schema dustline to service_role; grant select, insert, update, delete on all tables in schema dustline to service_role;
-revoke all on function dustline.car(text) from public, anon, authenticated; grant execute on function dustline.car(text) to service_role;
+revoke all on function dustline.car(text), dustline.fold(text) from public, anon, authenticated; grant execute on function dustline.car(text), dustline.fold(text) to service_role;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_catalog.pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'dustline\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f); execute format('grant execute on function %s to service_role', f); end loop; end $$;

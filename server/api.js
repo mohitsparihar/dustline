@@ -59,8 +59,8 @@ export function makeApi(store, library = store && new Library(store), google = n
       const id = await signed(m), l = names(Object.keys(m.pieces || {})), took = []; await limit('keep', id, 600);
       for (const k of l) { const stage = k.split('.')[2]; let q; try { q = tidy(k, m.pieces[k], Date.now()); } catch { continue; } if (stage && !(await library.road(stage))) continue; await store.keep(id, k, q.rank, q.data); took.push(k); } return { took };
     },
-    async start(m, ip) { const name = named(m.name); await limit('start', ip, 20); const id = randomBytes(8).toString('hex'), secret = randomBytes(24).toString('hex'); await store.start(id, name, hash(secret)); return { id, secret, name }; },
-    async rename(m) { const id = await who(m), name = named(m.name); await limit('rename', id, 20); await store.rename(id, name); return { name }; },
+    async start(m, ip) { const name = named(m.name); await limit('start', ip, 20); const id = randomBytes(8).toString('hex'), secret = randomBytes(24).toString('hex'); done(await store.start(id, name, hash(secret))); return { id, secret, name }; },
+    async rename(m) { const id = await who(m), name = named(m.name); await limit('rename', id, 20); done(await store.rename(id, name)); return { name }; },
     async me(m) { return { groups: await store.groups(await who(m)) }; },
     async make(m) {
       const id = await who(m), name = named(m.name); await limit('make', id, 10); let code, word;
