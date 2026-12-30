@@ -1,18 +1,21 @@
 // Steering wheel, phone tilt, pedals and keyboard, all shaped by the player's settings.
 import { watchTilt } from './web.js';
 import { Keys } from './keys.js';
+import { Easy, wayOf, bendAhead } from './easy.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export class Input {
   constructor(save) {
     this.save = save; this.keys = {}; this.want = { gas: 0, brake: 0, hand: 0 }; this.ped = { gas: 0, brake: 0, hand: 0 }; this.steerKey = 0; this.ids = new Map(); this.raw = null; this.flt = 0; this.ang = 0; this.steer = 0;
-    this.hands = new Keys(); this.road = null; this.typing = false; // typing: the last thing used was the keyboard
+    this.hands = new Keys(); this.easy = new Easy(); this.road = null; this.at = null; this.x = 0; this.typing = false; // typing: the last thing used was the keyboard
     addEventListener('keydown', (e) => { this.keys[e.code] = 1; if (/Arrow|Key[WASD]|Space/.test(e.code)) this.typing = true; }); addEventListener('keyup', (e) => { this.keys[e.code] = 0; }); addEventListener('blur', () => this.release());
     watchTilt((v) => { this.web = v; });
     const pad = document.getElementById('steer'); this.art = document.getElementById('wheelart'); this.pad = pad;
     const at = (e) => { const r = document.getElementById('wheel').getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; return Math.hypot(x, y) < 16 ? null : Math.atan2(x, -y); };
-    pad.addEventListener('pointerdown', (e) => { this.typing = false; e.preventDefault(); if (this.st) return; this.st = { id: e.pointerId, a: at(e) }; this.ang = this.steer * this.lock(); try { pad.setPointerCapture(e.pointerId); } catch {} pad.classList.add('on'); });
-    pad.addEventListener('pointermove', (e) => { if (!this.st || e.pointerId !== this.st.id) return; const a = at(e); if (a === null) return; if (this.st.a !== null) { let d = a - this.st.a; d = Math.atan2(Math.sin(d), Math.cos(d)); this.ang = clamp(this.ang + (d * 180) / Math.PI, -this.lock(), this.lock()); } this.st.a = a; });
-    const up = (e) => { if (this.st && e.pointerId === this.st.id) { this.st = null; pad.classList.remove('on'); } }; pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+    // Buttons: whichever half of the pad the thumb is on. Thumb: how far it has moved from where it landed.
+    const across = (e) => { const r = pad.getBoundingClientRect(); this.x = this.way === 'arrows' ? (e.clientX < r.left + r.width / 2 ? -1 : 1) : clamp((e.clientX - this.st.x0) / 62, -1, 1); if (this.way === 'thumb' && Math.abs(e.clientX - this.st.x0) > 62) this.st.x0 = e.clientX - this.x * 62; };
+    pad.addEventListener('pointerdown', (e) => { this.typing = false; e.preventDefault(); if (this.simple) { this.st = { id: e.pointerId, x0: e.clientX }; across(e); try { pad.setPointerCapture(e.pointerId); } catch {} pad.classList.add('on'); return; } if (this.st) return; this.st = { id: e.pointerId, a: at(e) }; this.ang = this.steer * this.lock(); try { pad.setPointerCapture(e.pointerId); } catch {} pad.classList.add('on'); });
+    pad.addEventListener('pointermove', (e) => { if (!this.st || e.pointerId !== this.st.id) return; if (this.simple) return across(e); const a = at(e); if (a === null) return; if (this.st.a !== null) { let d = a - this.st.a; d = Math.atan2(Math.sin(d), Math.cos(d)); this.ang = clamp(this.ang + (d * 180) / Math.PI, -this.lock(), this.lock()); } this.st.a = a; });
+    const up = (e) => { if (this.st && e.pointerId === this.st.id) { this.st = null; this.x = 0; pad.classList.remove('on'); } }; pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
     // Pedals share one zone so a thumb can slide between them.
     const zone = document.getElementById('pedals'), btns = [...zone.querySelectorAll('[data-p]')];
     this.btns = btns;
@@ -24,8 +27,12 @@ export class Input {
     zone.addEventListener('pointerdown', (e) => { this.typing = false; e.preventDefault(); const b = hit(e); if (!b) return; try { zone.setPointerCapture(e.pointerId); } catch {} this.ids.set(e.pointerId, { b, v: press(b, e.clientY) }); apply(); });
     zone.addEventListener('pointermove', (e) => { if (!this.ids.has(e.pointerId)) return; const b = hit(e) || this.ids.get(e.pointerId).b; this.ids.set(e.pointerId, { b, v: press(b, e.clientY) }); apply(); });
     for (const n of ['pointerup', 'pointercancel']) zone.addEventListener(n, (e) => { this.ids.delete(e.pointerId); apply(); });
-    this.release = () => { this.keys = {}; this.ids.clear(); apply(); this.st = null; pad.classList.remove('on'); };
+    this.release = () => { this.keys = {}; this.ids.clear(); apply(); this.st = null; this.x = 0; pad.classList.remove('on'); };
   }
+  get way() { return wayOf(this.save); }
+  get simple() { return this.way === 'thumb' || this.way === 'arrows'; }
+  // The game hands over the road when any of the easy ways needs it.
+  get wantsRoad() { return this.typing || this.simple || !!this.save.autoGas; }
   lock() { return 185 - this.save.wheelSens * 13; } // degrees of wheel for full steering: 172 (calm) to 55 (quick)
   range() { return 50 - this.save.tiltSens * 4; } // degrees of tilt for full steering: 46 (calm) to 10 (quick)
   sense() { const n = window.DustlineTilt; if (n) { const v = n.angle(); return v > -900 ? v : null; } return this.web ?? null; }
@@ -42,9 +49,11 @@ export class Input {
     const tilt = s.tilt ? this.tiltSteer(dt) : 0; let v;
     if (this.st) v = Math.sign(this.ang) * Math.abs(this.ang / this.lock()) ** 1.2;
     else { this.ang -= clamp(this.ang, -dt * 520, dt * 520); v = s.tilt && this.hasTilt ? tilt : Math.sign(this.ang) * Math.abs(this.ang / this.lock()) ** 1.2; }
+    if (this.simple) { const far = this.way === 'thumb' ? Math.sign(this.x) * Math.abs(this.x) ** 1.3 : this.x, ready = dt > 0 && this.at; v = ready ? this.easy.turn(far, this.road, (s.steerHelp ?? 6) / 10, dt, { firm: this.way === 'arrows', hand: !!this.want.hand, bend: this.want.hand ? bendAhead(this.at.track, this.at.car) : 0 }) : this.easy.steer; }
     this.steer = clamp(v + this.steerKey, -1, 1);
     const rate = s.pedal >= 10 ? 1e3 : Math.max(this.drift ? 7 : 0, 1.2 + s.pedal * 1.1), W = { gas: k.ArrowUp || k.KeyW ? 1 : this.want.gas, brake: k.ArrowDown || k.KeyS ? 1 : this.want.brake, hand: k.Space ? 1 : this.want.hand };
     for (const p of ['gas', 'brake']) this.ped[p] += clamp(W[p] - this.ped[p], -dt * 14, dt * rate); this.ped.hand = W.hand;
+    if (s.autoGas && this.at && dt > 0) { const p = this.easy.pedals(this.at.track, this.at.car, dt, { brake: this.ped.brake, hand: W.hand, road: this.road }); return { steer: this.steer, gas: p.gas, brake: p.brake, hand: W.hand }; }
     return { steer: this.steer, ...this.ped };
   }
   // road comes from the game each step. The handbrake is for throwing the car about, so it switches the help off.
@@ -55,6 +64,7 @@ export class Input {
       const k = b.dataset.p, pct = `${Math.round((auto || this.ped)[k] * 100)}%`; b.style.setProperty('--f', pct);
       if (auto) { b.dataset.v = pct; b.classList.toggle('on', auto[k] > 0); } else if (b.dataset.v) { delete b.dataset.v; b.classList.toggle('on', this.want[k] > 0); }
     }
+    if (this.simple) { const e = auto ? steer : this.x; if (this.way === 'thumb') (this.knob ||= document.querySelector('#tray i')).style.transform = `translateX(${(e * 74).toFixed(1)}px)`; else (this.lr ||= document.querySelectorAll('#ways span')).forEach((b, i) => b.classList.toggle('on', e * (i ? 1 : -1) > 0.3)); return; }
     this.art.style.transform = `rotate(${(this.st ? this.ang : steer * 105).toFixed(1)}deg)`;
   }
 }

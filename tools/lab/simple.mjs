@@ -1,0 +1,17 @@
+// How a clumsy person gets on with each way of steering: node tools/lab/simple.mjs [preset] [stage ...]
+import { thumbs } from './thumbs.mjs'; import { drive } from './record.mjs'; import { lean } from '../../src/keys.js'; import { finish, SKILL } from './player.mjs';
+export const CLUMSY = { learner: { late: 18, shaky: 0.25 }, novice: { late: 26, shaky: 0.4 } };
+export async function easyRun(stage, preset, car, { way = 'arrows', autoGas = true, steerHelp = 6, late = 18, shaky = 0.25, slide = false, seed = 1, idle = false, wrong = false } = {}) {
+  const h = await thumbs({ steerBy: way, autoGas, steerHelp }), I = h.input, seen = []; let rnd = seed * 7919, wob = 0, held = 0, since = 0, pull = 0, rest = 0, off = 0, resets = 0, sl = 0, n = 0, outs = 0, was = false; const dice = () => (rnd = (rnd * 48271) % 2147483647) / 2147483647, turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const { run } = drive(stage, { preset, car, tune: 0, each: (r) => {
+    const c = r.car, T = r.track; if (!r.seen) { r.seen = 1; const f = r.on.recover; r.on = { ...r.on, recover: (p) => { resets++; f(p); } }; } if (r.tick > 60 * 420) r.state = 'done';
+    n++; const out = r.d > T.w; if (out) off++; if (out && !was) outs++; was = out; if (Math.abs(c.driftAngle) > 0.2 && c.speed > 6) sl++;
+    const q = T.nearest(c.x, c.z, T.hint), v = Math.max(3, c.speed), p = T.pose(q.s + 5 + v * 0.6), A = v > 4 ? Math.atan2(c.vl, c.vf) : 0; seen.push(turn(Math.atan2(p.x - c.x, p.z - c.z) - c.yaw - A * 0.8) - c.yawRate * 0.1); if (seen.length > 60) seen.shift();
+    if (n % 30 === 0) wob = (dice() * 2 - 1) * shaky; const e = -seen[Math.max(0, seen.length - 1 - late)] + wob * 0.15; rest -= 1 / 60;
+    if (slide && pull <= 0 && rest <= 0 && v > 11 && Math.abs(A) < 0.15) { const b = T.k[Math.min(T.n - 1, Math.round((q.s + 6 + v * 0.35) / 2))]; if (Math.abs(b) > 1 / 45) { pull = 0.3; rest = 3; h.put('hand', 0.5); } } if (pull > 0 && (pull -= 1 / 60) <= 0) h.lift();
+    if (++since > 6) { since = 0; held = way === 'arrows' ? (Math.abs(e) > (held ? 0.03 : 0.07) ? Math.sign(e) : 0) : Math.max(-1, Math.min(1, e * 2.2 + wob * 0.4)); } I.x = idle ? 0 : wrong ? -held : held;
+    I.drift = !!c.slide; I.at = r; I.road = lean(T, c); return I.read(1 / 60); } });
+  return { t: run.t, off: off / 60, outs, resets, sliding: sl / n, done: run.s >= run.track.finish, points: run.drift.total };
+}
+if (process.argv[1].endsWith('simple.mjs')) { const [, , preset = 'fusion', ...roads] = process.argv; for (const st of roads.length ? roads : ['munnar']) for (const slide of [false, true]) for (const way of ['tilt', 'thumb', 'arrows']) { const o = []; for (const [k, q] of Object.entries(CLUMSY)) { let ok = 0, t = 0, off = 0, rs = 0, sl = 0, N = 0; for (const car of [0, 4, 6]) for (const seed of [1, 2]) { const r = way === 'tilt' ? await finish(st, preset, car, { ...SKILL.beginner, late: q.late, shaky: q.shaky * 14, seed, slide, care: slide ? 0.7 : 0.75 }) : await easyRun(st, preset, car, { ...q, way, seed, slide }); N++; if (r.done && r.off < 0.5 && !r.resets) ok++; t += r.t; off += r.off; rs += r.resets; sl += r.sliding; } o.push(`${k} ${ok}/${N} ${Math.round(t / N)}s off${(off / N).toFixed(1)} rst${rs} sl${Math.round((100 * sl) / N)}%`); } console.log(st.padEnd(8), slide ? 'DRIFT' : 'plain', way.padEnd(6), o.join(' | ')); }
+  for (const way of ['thumb', 'arrows']) { const r = await easyRun('munnar', preset, 4, { way, idle: true }); console.log('hands off', way, `${Math.round(r.t)}s off${r.off.toFixed(0)} resets ${r.resets}`); } }
