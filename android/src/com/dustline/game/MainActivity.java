@@ -32,6 +32,19 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** One short pulse, amplitude 1 to 255. */
     /** Self-test results, for the developer log. */
     @JavascriptInterface public void note(String s) { android.util.Log.i("DustlineTest", s); }
+    /** Signing in happens in the phone's browser, because Google does not allow it inside an app's own page. */
+    @JavascriptInterface public void signIn(String challenge) {
+      if (challenge == null || !challenge.matches("[a-f0-9]{64}")) return;
+      outside(android.net.Uri.parse("https://dustline-three.vercel.app/?app=" + challenge));
+    }
+    /** SHA-256 in hex. */
+    @JavascriptInterface public String hash(String s) {
+      try {
+        StringBuilder o = new StringBuilder();
+        for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8))) o.append(String.format("%02x", b));
+        return o.toString();
+      } catch (java.security.NoSuchAlgorithmException x) { return ""; }
+    }
     /** Ends any rumble at once. */
     @JavascriptInterface public void still() { if (vibrator != null) vibrator.cancel(); }
     @JavascriptInterface public boolean buzz(int ms, int amp) {
@@ -59,6 +72,22 @@ public class MainActivity extends Activity implements SensorEventListener {
     float k = sensor.getType() == Sensor.TYPE_GRAVITY ? 1f : 0.35f;
     tilt = tilt < -900f ? a : tilt + (a - tilt) * k;
   }
+  private void outside(android.net.Uri u) {
+    try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, u).addCategory(android.content.Intent.CATEGORY_BROWSABLE)); }
+    catch (android.content.ActivityNotFoundException x) { android.util.Log.w("Dustline", "no browser", x); }
+  }
+  /** The sign-in ticket in a dustline://signin link, or null. Anything that is not exactly a ticket is ignored. */
+  private static String ticket(android.content.Intent i) {
+    android.net.Uri u = i == null ? null : i.getData();
+    if (u == null || !"dustline".equals(u.getScheme()) || !u.isHierarchical()) return null;
+    String t = u.getQueryParameter("ticket");
+    return t != null && t.matches("[a-f0-9]{48}") ? t : null;
+  }
+  @Override protected void onNewIntent(android.content.Intent i) {
+    super.onNewIntent(i);
+    String t = ticket(i);
+    if (t != null) web.evaluateJavascript("window.dustlineTicket && dustlineTicket('" + t + "')", null);
+  }
   @Override public void onAccuracyChanged(Sensor s, int a) {}
 
   @Override protected void onCreate(Bundle state) {
@@ -80,6 +109,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         return true;
       }
     });
+    // The game's own page stays here; every other address opens in the browser.
+    web.setWebViewClient(new android.webkit.WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest r) {
+        String k = r.getUrl().getScheme();
+        if ("https".equals(k)) outside(r.getUrl());
+        return !"file".equals(k);
+      }
+    });
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
@@ -94,7 +131,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back);
     // Development only: adb shell am start -n com.dustline.game/.MainActivity --ei selftest 20
     int test = getIntent().getIntExtra("selftest", 0);
-    web.loadUrl("file:///android_asset/index.html" + (test > 0 ? "#selftest=" + Math.min(test, 120) : ""));
+    String t = state == null ? ticket(getIntent()) : null;
+    web.loadUrl("file:///android_asset/index.html" + (t != null ? "#ticket=" + t : test > 0 ? "#selftest=" + Math.min(test, 120) : ""));
   }
 
   @SuppressWarnings("deprecation")

@@ -18,17 +18,24 @@ export class SupabaseStore {
   run(id, place, r) { return this.call('run', { id, ...place, t: r.t, points: r.points, car: String(r.car), tune: r.tune, splits: r.splits, ghost: r.ghost }); }
   board(id, code, place) { return this.call('board', { id, code, ...place }); }
   ghost(id, code, player, place) { return this.call('ghost', { id, code, player, ...place }); }
+  login(google, old, id, name, key, groups) { return this.call('login', { google, old, id, name, key, groups }); }
+  logout(id, key) { return this.call('logout', { id, key }); }
+  ticket(ticket, google, challenge, seconds) { return this.call('ticket', { ticket, google, challenge, seconds }); }
+  redeem(ticket) { return this.call('redeem', { ticket }); }
+  keep(id, piece, rank, data) { return this.call('keep', { id, piece, rank, data }); }
+  kept(id) { return this.call('kept', { id }); }
+  fetch(id, pieces) { return this.call('fetch', { id, pieces }); }
   contentList() { return this.call('content', {}); }
   contentPiece(kind, id) { return this.call('piece', { kind, piece: id }); }
   publish(kind, id, data, solids = null) { return this.call('publish', { kind, piece: id, data, hidden: solids }); }
   hide(kind, id) { return this.call('hide', { kind, piece: id }); }
 }
 export class MemoryStore {
-  constructor(d) { this.d = d || { players: {}, groups: {}, times: {}, drifts: {} }; this.d.content ||= {}; this.tries = new Map(); this.now = Date.now; }
+  constructor(d) { this.d = d || { players: {}, groups: {}, times: {}, drifts: {} }; for (const k of ['content', 'accounts', 'progress', 'tickets']) this.d[k] ||= {}; this.tries = new Map(); this.now = Date.now; }
   toJSON() { return this.d; }
   at({ rules, stage, preset }, id) { return `${rules}/${stage}/${preset}/${id}`; }
   async count(what, seconds) { let o = this.tries.get(what); if (!o || o.ends < this.now()) this.tries.set(what, (o = { n: 0, ends: this.now() + seconds * 1000 })); return ++o.n; }
-  async player(id) { return this.d.players[id] || null; }
+  async player(id) { const p = this.d.players[id]; return p ? { ...p, keys: p.keys || [], google: Object.values(this.d.accounts).includes(id) } : null; }
   async start(id, name, key) { this.d.players[id] = { name, key }; return id; }
   async rename(id, name) { this.d.players[id].name = name; return name; }
   mine(id) { return Object.entries(this.d.groups).filter(([, g]) => g.members.includes(id)); }
@@ -36,7 +43,7 @@ export class MemoryStore {
   async make(id, code, name, groups) { if (this.d.groups[code]) return 'taken'; if (this.mine(id).length >= groups) return 'too many groups'; this.d.groups[code] = { name, members: [id] }; return 'ok'; }
   async join(id, code, room, groups) { const g = this.d.groups[code]; if (!this.d.players[id]) return 'player'; if (!g) return 'group'; if (g.members.includes(id)) return 'ok'; if (this.mine(id).length >= groups) return 'too many groups'; if (g.members.length >= room) return 'full'; g.members.push(id); return 'ok'; }
   async leave(id, code) { const g = this.d.groups[code]; if (g) { g.members = g.members.filter((m) => m !== id); if (!g.members.length) delete this.d.groups[code]; } return 'ok'; }
-  async forget(id) { for (const [c] of this.mine(id)) await this.leave(id, c); delete this.d.players[id]; for (const l of [this.d.times, this.d.drifts]) for (const k of Object.keys(l)) if (k.endsWith('/' + id)) delete l[k]; return 'ok'; }
+  async forget(id) { for (const [c] of this.mine(id)) await this.leave(id, c); delete this.d.players[id]; delete this.d.progress[id]; for (const [g, p] of Object.entries(this.d.accounts)) if (p === id) delete this.d.accounts[g]; for (const l of [this.d.times, this.d.drifts]) for (const k of Object.keys(l)) if (k.endsWith('/' + id)) delete l[k]; return 'ok'; }
   async run(id, place, { t, points, car, tune, splits, ghost }) {
     const k = this.at(place, id), a = this.d.times[k], b = this.d.drifts[k], n = this.now(); if (!a || t < a.t) this.d.times[k] = { t, car, tune, splits, ghost, n }; if (points > (b ? b.points : 0)) this.d.drifts[k] = { points, car, tune, n };
     return { t: this.d.times[k].t, points: this.d.drifts[k] ? this.d.drifts[k].points : 0 };
@@ -46,6 +53,21 @@ export class MemoryStore {
     return { count: g.members.length, times: rows(this.d.times, (a, b) => a.t - b.t), drifts: rows(this.d.drifts, (a, b) => b.points - a.points) };
   }
   async ghost(id, code, player, place) { const g = this.d.groups[code], o = this.d.times[this.at(place, player)]; return g && o && g.members.includes(id) && g.members.includes(player) ? { t: o.t, car: o.car, tune: o.tune, splits: o.splits, g: o.ghost } : null; }
+  async login(google, old, id, name, key, groups) {
+    const { players, accounts, times, drifts } = this.d; let v = accounts[google]; if (old && (!players[old] || Object.values(accounts).includes(old))) old = null;
+    if (!v) { v = old || id; if (!old) players[id] = { name }; players[v].key = '-'; accounts[google] = v; }
+    else if (old) {
+      for (const [l, better] of [[times, (a, b) => a.t < b.t], [drifts, (a, b) => a.points > b.points]]) for (const k of Object.keys(l)) if (k.endsWith('/' + old)) { const to = k.slice(0, -old.length) + v; if (!l[to] || better(l[k], l[to])) l[to] = l[k]; }
+      for (const [, g] of this.mine(old)) if (!g.members.includes(v) && this.mine(v).length < groups) g.members[g.members.indexOf(old)] = v; await this.forget(old);
+    }
+    players[v].keys = [...(players[v].keys || []), key].slice(-20); return { id: v, name: players[v].name };
+  }
+  async logout(id, key) { const p = this.d.players[id]; p.keys = (p.keys || []).filter((k) => k !== key); return 'ok'; }
+  async ticket(ticket, google, challenge, seconds) { this.d.tickets[ticket] = { google, challenge, ends: this.now() + seconds * 1000 }; return 'ok'; }
+  async redeem(ticket) { const t = this.d.tickets[ticket]; delete this.d.tickets[ticket]; return t && t.ends > this.now() ? { google: t.google, challenge: t.challenge } : null; }
+  async keep(id, piece, rank, data) { const p = (this.d.progress[id] ||= {}); if (!p[piece] || rank > p[piece].rank) p[piece] = { rank, data }; return 'ok'; }
+  async kept(id) { return Object.fromEntries(Object.entries(this.d.progress[id] || {}).map(([k, v]) => [k, v.rank])); }
+  async fetch(id, pieces) { const p = this.d.progress[id] || {}; return Object.fromEntries(pieces.filter((k) => Object.hasOwn(p, k)).map((k) => [k, structuredClone(p[k].data)])); }
   async contentList() { return Object.values(this.d.content).filter((p) => p.live).map(({ kind, id, rev }) => ({ kind, id, rev })); }
   async contentPiece(kind, id) { const p = this.d.content[`${kind}:${id}`]; return p ? structuredClone(p) : null; }
   async publish(kind, id, data, solids = null) { const k = `${kind}:${id}`, p = this.d.content[k], same = p && JSON.stringify([p.data, p.solids]) === JSON.stringify([data, solids]); this.d.content[k] = { kind, id, rev: p ? p.rev + (same ? 0 : 1) : 1, live: true, data, solids }; return this.d.content[k].rev; }
