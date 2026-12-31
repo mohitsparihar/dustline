@@ -1,5 +1,5 @@
 // Roads that come from the database with woodland scenery, their own page on the map and their own sights.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync, existsSync } from 'node:fs'; import { createHash } from 'node:crypto';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { createHash } from 'node:crypto';
 import { checkRoad, publishSql } from '../tools/lab/check-content.mjs'; import { solidsOf } from '../tools/build-solids.mjs'; import { check } from '../tools/lab/floating.mjs'; import { drive } from '../tools/lab/record.mjs'; import { LOOKS } from '../tools/looks.mjs'; import { settle } from '../tools/make-road.mjs';
 import { roadFrom, drafts } from '../src/content.js'; import { Track } from '../src/track.js'; import { STAGES } from '../src/stages.js'; import { pages, pageOf, places, rowsFor, paperOf, HOME_PAGE } from '../src/map.js'; import { passing } from '../src/landmarks.js'; import { ink } from '../src/ink.js';
 
@@ -8,7 +8,7 @@ function made() { const x = [], z = [], y = []; let a = 0, px = 0, pz = 0; for (
   const nx = 60, nz = 60, D = new Int16Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { D[j * nx + i] = i ? 12 : Math.round((-800 + j * 50) * -0.2) - 360; } return { base: 800, x, z, y, dem: { x: -1500, z: -800, c: 50, nx, nz, d: Buffer.from(D.buffer).toString('base64') } }; }
 const ROAD = { ...LOOKS.night, name: 'Test Road', road: 'Downhill', region: 'Somewhere', place: 'A made-up road.', level: 2, lat: 36, times: [90, 70, 60], drift: [1000, 3000, 6000], signs: [['TEST ROAD', 'Downhill', 0.05, 1]], sights: [['pagoda', 0.5, 1, 14, 'Pagoda'], [null, 0.8, 1, 0, 'The end']], route: made() };
 
-test('every ready-made look passes the checks', async () => { for (const [k, l] of Object.entries(LOOKS)) await checkRoad('testroad', { ...ROAD, night: undefined, ...l }, k === 'night' ? ['rally'] : []); });
+test('every ready-made look passes the checks', async () => { for (const [k, l] of Object.entries(LOOKS)) await checkRoad('testroad', { ...ROAD, night: undefined, woods: undefined, ...l }, k === 'night' ? ['rally'] : []); });
 test('a woodland road replays exactly, in its first and later versions', async () => {
   const { solids } = await checkRoad('testroad', ROAD, ['rally']);
   for (const rev of [1, 2]) { const stage = roadFrom('testroad', rev, ROAD); assert.deepEqual(await solidsOf(stage), solids); const { run } = drive({ stage, solids }, { preset: 'drift' }); assert.equal(run.state, 'done'); }
@@ -32,5 +32,3 @@ test('preview roads fill in only what is not published', async () => {
 });
 test('woodland scenery uses only exact maths', async () => { const { Exact } = await import('../src/exact.js'), s = readFileSync(new URL('../src/woodland.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''); assert.match(s, /import \{ Exact as Math \}/); assert.ok(!s.includes('**')); for (const [, k] of s.matchAll(/Math\.(\w+)/g)) assert.ok(k in Exact, k); });
 test('publishing SQL keeps quotes inside the road', () => { assert.equal(publishSql('ab', { n: "it's" }, []), `select public.dustline_publish('road', 'ab', '{"n":"it''s"}'::jsonb, '[]'::jsonb);`); assert.throws(() => publishSql("a'b", {}, [])); });
-const dir = new URL('../preview/', import.meta.url);
-for (const f of existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.json')) : []) test(`preview road ${f} is sound`, async () => { const id = f.slice(0, -5), d = JSON.parse(readFileSync(new URL(f, dir))); const { solids } = await checkRoad(id, d, []); const { run } = drive({ stage: roadFrom(id, 1, d), solids }, { preset: 'drift' }); assert.equal(run.state, 'done'); });

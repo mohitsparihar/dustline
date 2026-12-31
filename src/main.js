@@ -278,14 +278,14 @@ function present(dt, now, part = 1) {
     const tx = c.x - sx * D, tz = c.z - cz * D, ty = Math.max(g + H, r.track.ground(tx, tz).h + (hi ? 2.4 : 1.7)); r.track.hint = hint; // drawing must leave the physics untouched
     if (r.cp.y < -900) r.cp.set(tx, ty, tz); else { r.cp.x = tx; r.cp.z = tz; r.cp.y += (ty - r.cp.y) * (1 - Math.exp(-dt * 5)); }
     r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(r.cp.x + Math.sin(now * 61) * k, r.cp.y + Math.sin(now * 77) * k, r.cp.z);
-    const ah = hi ? 1.6 + v * 3.6 : 7 + v * 6; const sl = r.track.y[Math.min(r.track.n - 1, Math.round((r.s + ah + 8) / DS))] - r.track.pose(r.s).y; r.slope = (r.slope || 0) + (sl * 0.6 - (r.slope || 0)) * (1 - Math.exp(-dt * 3)); cam.lookAt(c.x + sx * ah, g + (hi ? 0.5 : 0.9 + r.slope), c.z + cz * ah);
+    const ah = hi ? 1.6 + v * 3.6 : 7 + v * 6; const sl = r.track.y[Math.min(r.track.n - 1, Math.round((r.s + ah + 8) / DS))] - r.track.pose(r.s).y; r.slope = (r.slope || 0) + (sl * 0.6 - (r.slope || 0)) * (1 - Math.exp(-dt * 3)); r.track.shelter(cam.position); cam.lookAt(c.x + sx * ah, g + (hi ? 0.5 : 0.9 + r.slope), c.z + cz * ah);
     // Speed widens the view; cornering load tips it slightly.
     const fov = (hi ? 44 : 46) + 11 * Math.min(1, Math.max(0, c.speed - 10) / 45); cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 3)); cam.updateProjectionMatrix();
     r.tip = (r.tip || 0) + ((calmView ? 0 : Math.max(-0.035, Math.min(0.035, c.yawRate * c.speed * 0.0022))) - (r.tip || 0)) * (1 - Math.exp(-dt * 4)); cam.rotateZ(r.tip);
   } else {
     const T = r.track, travel = c.speed > 3 ? c.yaw + Math.atan2(c.vl, c.vf) : c.yaw, see = 10 + c.speed * 0.8, at = (d) => T.y[Math.min(T.n - 1, Math.max(0, Math.round((r.s + d) / DS)))];
     const o = r.chase.update(c, { ahead: angle(T.pose(r.s + see).a - travel), rise: at(16 + c.speed * 0.16) - at(0), ground: (x, z) => T.ground(x, z).h }, dt, { high: !!save.view, calm: calmView }); T.hint = hint;
-    r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(o.x + Math.sin(now * 61) * k, o.y + Math.sin(now * 77) * k, o.z); cam.lookAt(o.lx, o.ly, o.lz); cam.rotateZ(o.tip);
+    r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(o.x + Math.sin(now * 61) * k, o.y + Math.sin(now * 77) * k, o.z); T.shelter(cam.position); cam.lookAt(o.lx, o.ly, o.lz); cam.rotateZ(o.tip);
     cam.fov = o.fov; cam.updateProjectionMatrix(); r.dir = o.dir; sx = Math.sin(o.dir); cz = Math.cos(o.dir);
   }
   ink.uHead.value.set(c.x, c.y, c.z); ink.uHeadDir.value.set(Math.sin(c.yaw), Math.cos(c.yaw)); ink.uLamp.value = 1;

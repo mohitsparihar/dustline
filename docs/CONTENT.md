@@ -42,13 +42,17 @@ node --env-file=.env.local tools/publish.mjs road roads/myroad.json
 
 The tool follows public roads (through the public OSRM router), downloads the heights, enlarges short stretches, opens tight bends, limits the slope and suggests time and drift targets. `npm run dev -- --roads=roads` followed by `http://localhost:5178/?stage=myroad` opens the road directly.
 
-- **look:** `day`, `mist`, `dusk`, `autumn`, `spring` or `night` (`tools/looks.mjs`).
+- **look:** `day`, `mist`, `dusk`, `autumn`, `spring`, `night` or `seaside` (`tools/looks.mjs`).
 - **shape:** `scale`, `minR`, `smooth`, `grade`, `pad`, as in `tools/build-routes.mjs`. If a car cannot finish, try a larger `scale` or `minR`.
 - **set:** any setting to change, for example `{ "width": 9, "times": [150, 120, 104] }`.
+- **coast:** `true` fetches the real coastline from OpenStreetMap, for the `seaside` look. `shape.floor` is the least height of the road above the sea.
+- **spans:** tunnels and bridges as `[kind, from, to]` in metres along the line, for example `[["tunnel", 200, 600], ["bridge", 700, 1100]]`. Keep them clear of the start and finish.
 
 ### Settings for these roads
 - `group`: the page of the map, `{ "id": "japan", "label": "Japan", "about": "...", "paper": "rose" }`. Paper can be `green`, `rose`, `sand` or `blue`. Roads without a group go on the India page.
 - `woods`: for `woodland` scenery. `cedar` (two colours), `leaves` (one to four), `leafy` (0 to 1), `dense` (0.2 to 1.4), `bush`, `rock`, and `props` from `poles`, `mirrors`, `chevrons`, `vending`, `truck`, `gate`, `teahouse`.
+- `seaside`: for `seaside` scenery. `town` and `hotels` are lists of `[from, to]` shares of the way along. `trees` (0 to 1.5), `leaves`, `boats`, `bridge` (colour), `arch` and `seaward` (false keeps the sea side clear of buildings).
+- `goals`: the three drift targets for Drift and Fusion, which score far more than the other modes. The tool suggests them; on very straight roads set them by hand.
 - `night`: moonlight and headlights.
 - `walled`: guardrails on both sides all the way. Leave it out and set `walls` for rails only where the ground drops.
 - `signs`: `[title, line, share of the way along, side]`. Side 1 is left, -1 right.
@@ -64,5 +68,5 @@ The tool follows public roads (through the public OSRM router), downloads the he
 - **A road** has the same settings as the newer ones in `src/stages.js`, plus its shape and terrain, which `tools/build-routes.mjs` makes from map data. Changing a published road starts a fresh leaderboard for it.
 - **Any change to a published road**, even to its name, starts a fresh leaderboard and fresh records for it.
 - **New kinds of scenery, car bodies and sounds** still need a new version of the game.
-- **Keep obstacles still.** The server remembers where every tree stood when a road was published. If scenery code moves them, republish the affected roads or give the change a new scenery name. `test/woodland.test.js` watches for this.
+- **Keep obstacles still.** The server remembers where every tree stood when a road was published. If scenery code moves them, republish the affected roads or give the change a new scenery name. `test/woodland.test.js` and `test/seaside.test.js` watch for this.
 - **Older games** leave out anything they cannot show.

@@ -4,6 +4,7 @@ import { guide, calm } from './drift.js';
 import { SURFACES, GRIP } from './legacy/physics33.js';
 import ROUTES from './routes.json' with { type: 'json' };
 export const DS = 2;
+export const TUNNEL = 1, BRIDGE = 2;
 const LEAD = 30, OUT = 70;
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const blur = (arr, r) => arr.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - r); j <= Math.min(arr.length - 1, i + r); j++) { s += arr[j]; n++; } return s / n; });
@@ -24,7 +25,17 @@ export class Track {
     this.patch = new Uint8Array(n); if (stage.patch) for (let i = 40; i < n; i++) this.patch[i] = noise(i * stage.patch.freq, 4.7) > stage.patch.over ? 1 : 0;
     this.mix = stage.mix ? Array.from({ length: n }, (_, i) => stage.mix(i)) : null;
     this.start = LEAD - 6; this.finish = this.length - OUT; this.hint = 0;
+    // Tunnels and bridges: [kind, first point, last point]. span holds the kind at each point, deep how far inside it is.
+    this.spans = (r.spans || []).map(([kind, a, b]) => ({ kind: kind === 'tunnel' ? TUNNEL : BRIDGE, a, b })); this.span = null; this.sea = r.sea ?? null;
+    if (this.spans.length) { this.span = new Uint8Array(n); this.deep = new Float32Array(n); for (const s of this.spans) for (let i = s.a; i <= s.b; i++) { this.span[i] = s.kind; this.deep[i] = Math.min(i - s.a, s.b - i) * DS; } }
     this.findNotes(); this.ready = false;
+  }
+  // Metres out to sea at a place; negative on land.
+  offshore(x, z) { const m = this.route.shore; return grid(this.S, m.nx, m.nz, (x - m.x) / m.c, (z - m.z) / m.c); }
+  // Keeps a camera inside the tunnel the car is in or near. Moves p in place.
+  shelter(p) {
+    if (!this.span) return p; const q = this.nearest(p.x, p.z, this.hint, 24); let near = false; for (let d = -6; d <= 6; d += 3) if (this.span[Math.max(0, Math.min(this.n - 1, q.i + d))] === TUNNEL) near = true; if (!near) return p;
+    const lim = this.w - 0.6, over = Math.abs(q.left) - lim; if (over > 0) { const g = -Math.sign(q.left) * over; p.x += Math.cos(this.a[q.i]) * g; p.z -= Math.sin(this.a[q.i]) * g; } p.y = Math.min(Math.max(p.y, q.h + 1.2), q.h + 5); return p;
   }
   // Corner calls read from the road's own curvature.
   findNotes() {
@@ -43,21 +54,35 @@ export class Track {
     let v = 0; for (let i = 0; i < raw.length; i++) { v = i % d.nx ? (v + raw[i]) | 0 : raw[i]; D[i] = v / 4; }
     const C = (this.cell = 6), pad = 150; this.minX = Math.min(...this.x) - pad; this.minZ = Math.min(...this.z) - pad;
     this.nx = Math.ceil((Math.max(...this.x) + pad - this.minX) / C) + 1; this.nz = Math.ceil((Math.max(...this.z) + pad - this.minZ) / C) + 1;
+    if (this.route.shore) this.S = Float32Array.from(new Int8Array(bytes(this.route.shore.d).buffer), (v) => v * 2);
     const N = this.nx * this.nz; this.far = new Float32Array(N); this.dist = new Float32Array(N).fill(1e9); const sw = new Float32Array(N), sh = new Float32Array(N), R = 25, st = this.stage;
     for (let q = 0; q < this.n; q += 2) {
-      const cx = (this.x[q] - this.minX) / C, cz = (this.z[q] - this.minZ) / C, df = this.y[q] - this.dem(this.x[q], this.z[q]), i0 = Math.max(0, Math.ceil(cx - R)), i1 = Math.min(this.nx - 1, Math.floor(cx + R));
+      const cx = (this.x[q] - this.minX) / C, cz = (this.z[q] - this.minZ) / C, df = (this.y[q] - this.dem(this.x[q], this.z[q])) * (this.span && this.span[q] ? 1 - smooth(0, 40, this.deep[q]) : 1), i0 = Math.max(0, Math.ceil(cx - R)), i1 = Math.min(this.nx - 1, Math.floor(cx + R));
       for (let j = Math.max(0, Math.ceil(cz - R)); j <= Math.min(this.nz - 1, Math.floor(cz + R)); j++) for (let i = i0; i <= i1; i++) { const d2 = ((i - cx) * (i - cx) + (j - cz) * (j - cz)) * C * C, id = j * this.nx + i, w = 1 / ((d2 + 60) * (d2 + 60)); sw[id] += w; sh[id] += w * df; if (d2 < this.dist[id]) this.dist[id] = d2; }
     }
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) { const id = j * this.nx + i, x = this.minX + i * C, z = this.minZ + j * C, ds = (this.dist[id] = Math.sqrt(this.dist[id])); this.far[id] = this.dem(x, z) + (sw[id] ? (sh[id] / sw[id]) * (1 - smooth(50, 145, ds)) : 0) + st.land(x, z, ds - this.w, fbm); }
     // Beside a bay the sea starts right behind the promenade; the height data is too coarse to show it. shore: [side, up to which road point].
     if (st.shore) for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) { const id = j * this.nx + i, x = this.minX + i * C, z = this.minZ + j * C, ds = this.dist[id]; if (ds > 900 || ds < this.w + 9) continue; const q = this.nearest(x, z); if (q.left * st.shore[0] > 0 && q.i < st.shore[1]) { const t = smooth(this.w + 9, this.w + 17, ds); this.far[id] = this.far[id] * (1 - t) - (this.route.base + 2) * t; } }
+    if (this.S) this.cutShore();
+    if (this.span) this.carve();
     this.ready = true;
     // Parapets where the ground falls away.
     this.wall = [new Uint8Array(this.n), new Uint8Array(this.n)];
     if (st.walled) { this.wall[0].fill(1); this.wall[1].fill(1); } // streets: kerbs and house fronts all the way
     if (st.walls) for (const s of [0, 1]) { const raw2 = new Uint8Array(this.n); for (let i = 0; i < this.n; i++) { const o = (s ? -1 : 1) * (this.w + this.blend0 + this.blend * 0.75), x = this.x[i] + Math.cos(this.a[i]) * o, z = this.z[i] - Math.sin(this.a[i]) * o; raw2[i] = this.y[i] - this.farHeight(x, z) > st.walls ? 1 : 0; }
       for (let i = 0; i < this.n; i++) { let c = 0; for (let j = Math.max(0, i - 4); j <= Math.min(this.n - 1, i + 4); j++) c += raw2[j]; this.wall[s][i] = c > 4 ? 1 : 0; } }
+    if (this.span) for (let i = 0; i < this.n; i++) if (this.span[i]) this.wall[0][i] = this.wall[1][i] = 1;
     return this;
+  }
+  // Land stays above the water and the sea bed below it.
+  cutShore() { for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) { const id = j * this.nx + i, d = this.offshore(this.minX + i * this.cell, this.minZ + j * this.cell); this.far[id] = d > 0 ? this.sea - Math.min(14, 0.6 + d * 0.3) : Math.max(this.far[id], this.sea + 1.2 + Math.min(2, -d * 0.1)); } }
+  // Hills close over tunnels and the ground falls away under bridges.
+  carve() {
+    const near = new Int32Array(this.nx * this.nz).fill(-1), best = new Float32Array(near.length).fill(1e9), C = this.cell, R = 12;
+    for (let q = 0; q < this.n; q += 2) { const cx = (this.x[q] - this.minX) / C, cz = (this.z[q] - this.minZ) / C; for (let j = Math.max(0, Math.ceil(cz - R)); j <= Math.min(this.nz - 1, Math.floor(cz + R)); j++) for (let i = Math.max(0, Math.ceil(cx - R)); i <= Math.min(this.nx - 1, Math.floor(cx + R)); i++) { const d2 = (i - cx) * (i - cx) + (j - cz) * (j - cz), id = j * this.nx + i; if (d2 < best[id]) { best[id] = d2; near[id] = q; } } }
+    for (let id = 0; id < near.length; id++) { const q = near[id]; if (q < 0 || !this.span[q]) continue; const d = Math.sqrt(best[id]) * C, y = this.y[q], k = this.deep[q];
+      if (this.span[q] === TUNNEL) { const roof = y + 13 + Math.min(10, k * 0.15) - Math.max(0, d - 18) * 0.9; if (roof > this.far[id]) this.far[id] += (roof - this.far[id]) * smooth(0, 14, k); }
+      else { const low = y - Math.min(12, 3 + k * 0.6); if (this.far[id] > low) this.far[id] += (low - this.far[id]) * (1 - smooth(this.w + 8, this.w + 40, d)) * smooth(0, 10, k); } }
   }
   dem(x, z) { const d = this.route.dem; return grid(this.D, d.nx, d.nz, (x - d.x) / d.c, (z - d.z) / d.c); }
   farHeight(x, z) { return grid(this.far, this.nx, this.nz, (x - this.minX) / this.cell, (z - this.minZ) / this.cell); }
@@ -72,7 +97,7 @@ export class Track {
   landT(off) { return smooth(this.w + this.blend0, this.w + this.blend0 + this.blend, off); }
   ground(x, z) {
     let q = this.nearest(x, z, this.hint); if (q.d > this.w + 25) q = this.nearest(x, z, this.hint, 45); this.hint = q.i;
-    const off = Math.abs(q.left) > q.d + 2 ? q.d : Math.abs(q.left), t = this.landT(off), st = this.stage;
+    const off = Math.abs(q.left) > q.d + 2 ? q.d : Math.abs(q.left), t = this.span && this.span[q.i] ? 0 : this.landT(off), st = this.stage; // level with the road in tunnels and on bridges
     return { h: t > 0 ? q.h * (1 - t) + this.farHeight(x, z) * t : q.h, surface: off < this.w + 0.3 ? (this.mix ? this.mix[q.i] : this.patch[q.i] ? st.patch.surface : st.surface) : st.off, q };
   }
   // Keeps a car inside the parapet. Returns impact speed.

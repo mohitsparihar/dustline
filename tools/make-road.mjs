@@ -7,9 +7,10 @@
 // Or give "line": every point of the road, instead of "path". "shape" tunes the line: scale, minR, smooth, grade, pad.
 // "set" overrides any setting of the look (tools/looks.mjs), such as width, signs, sights, woods, times or drift.
 // A sight is [kind, share along, side, metres out, name]; side 0 picks the clearest spot nearby.
+// "spans": [["tunnel" or "bridge", from, to]] in metres along the line. "coast": true fetches the coastline, or give its points.
 // Road lines: OpenStreetMap contributors (ODbL). Heights: open Terrain Tiles.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'; import { join } from 'node:path';
-import { makeRoute, tilesFor } from './route.mjs'; import { LOOKS } from './looks.mjs';
+import { makeRoute, tilesFor } from './route.mjs'; import { fetchCoast } from './coast.mjs'; import { scores } from './lab/driftgoals.mjs'; import { LOOKS } from './looks.mjs';
 import { roadFrom } from '../src/content.js'; import { Track } from '../src/track.js'; import { PRESETS } from '../src/handling.js';
 import { drive } from './lab/stages.mjs'; import { trial } from './lab/drifter.mjs'; import { solidsOf } from './build-solids.mjs'; import { shape } from './lab/check-content.mjs';
 
@@ -48,7 +49,9 @@ export async function targets(id, d) {
   const stage = roadFrom(id, 1, { ...d, times: [3, 2, 1], drift: [1, 2, 3] }), T = new Track(stage).prepare(), { physics: P, how } = PRESETS.rally, slow = drive(T, P, how, 0, 0, 0.78).sec, fast = drive(T, P, how, 4, 0, 0.78).sec;
   if (!slow || !fast) throw new Error('the automatic driver cannot finish this road; try a larger scale or minR');
   const own = { stage, solids: await solidsOf(stage) }, pts = [0, 4, 5].reduce((t, car) => t + trial('flow', own, { car }).points, 0) / 3, k = Math.min(1.3, Math.max(0.7, pts / 90000)), r = (v) => Math.round(v / 500) * 500;
-  const pace = (T.finish - T.start) / fast; return { times: [Math.round(slow * 1.04), Math.round(fast * 0.94), Math.round(fast * 0.81)], drift: [r(2000 * k), r(6500 * k), r(13000 * k)], level: pace > 22 ? 2 : pace > 19 ? 3 : 4 };
+  const at = (k, p) => { const v = scores(own, k); return v.length ? v[Math.floor((v.length - 1) * p)] : 0; }, g5 = (v) => Math.max(1000, v < 20000 ? Math.round(v / 1000) * 1000 : Math.round(v / 5000) * 5000);
+  const mid = at('player', 0.5), g1 = g5(Math.max(mid, 6000)), g0 = g5(Math.min(Math.max(at('learner', 0.2), 2000), g1 * 0.5)), g2 = g5(Math.max(at('ace', 0.75), g1 * 1.6));
+  const pace = (T.finish - T.start) / fast; return { goals: [g0, g1, g2], times: [Math.round(slow * 1.04), Math.round(fast * 0.94), Math.round(fast * 0.81)], drift: [r(2000 * k), r(6500 * k), r(13000 * k)], level: pace > 22 ? 2 : pace > 19 ? 3 : 4 };
 }
 
 export async function makeRoad(spec) {
@@ -58,14 +61,15 @@ export async function makeRoad(spec) {
   const L = length(line), S = { scale: +Math.min(1.6, Math.max(1, 3100 / L)).toFixed(2), minR: 20, smooth: 9, grade: 0.09, pad: 2000, ...spec.shape };
   if (L * S.scale > 6000) throw new Error(`that is ${((L * S.scale) / 1000).toFixed(1)} km in the game; keep it under 6 km, ideally near 3`);
   await terrain(line, S.pad / S.scale);
-  const { route, moved, say } = makeRoute({ ...S, ll: line, from: 0, len: L + 10, passes: 3000 }); console.log(id, 'scale', S.scale, ...say); if (moved > 250) console.warn(`Opening the bends moved the road ${moved.toFixed(0)} m. A larger scale keeps it truer.`);
+  let coast = spec.coast; if (coast === true) { const la = line.map((p) => p[0]), lo = line.map((p) => p[1]), m = (S.pad / S.scale + 1500) / R; coast = await fetchCoast([Math.min(...la) - m, Math.min(...lo) - m * 1.3, Math.max(...la) + m, Math.max(...lo) + m * 1.3]); if (!coast.length) throw new Error('no coastline near this road'); }
+  const { route, moved, say } = makeRoute({ ...S, ll: line, from: 0, len: L + 10, passes: 3000, spans: spec.spans, coast: coast || undefined }); console.log(id, 'scale', S.scale, ...say); if (moved > 250) console.warn(`Opening the bends moved the road ${moved.toFixed(0)} m. A larger scale keeps it truer.`);
   const d = merge({ ...LOOKS[look], name, road, region, place, lat: +line[0][0].toFixed(2), signs: [[name.toUpperCase().slice(0, 30), region.slice(0, 40), 0.03, 1]] }, set); d.route = route;
   const T = new Track(roadFrom(id, 1, { ...d, drift: [1, 2, 3] })).prepare(), { gap, step } = shape(T); if (d.sights) d.sights = settle(T, d.sights);
   console.log(`  ${T.notes.length} bends, closest approach ${gap.toFixed(0)} m, biggest step ${step.toFixed(1)} m`);
-  const t = await targets(id, d); return { level: level || t.level, times: t.times, drift: t.drift, ...d };
+  const t = await targets(id, d); return { level: level || t.level, times: t.times, drift: t.drift, goals: t.goals, ...d };
 }
 
 if (process.argv[1]?.endsWith('make-road.mjs')) {
   const [file, out = 'roads'] = process.argv.slice(2); if (!file) stop('node tools/make-road.mjs spec.json [out folder]. The top of tools/make-road.mjs shows what goes in the spec.');
-  try { const spec = JSON.parse(readFileSync(file, 'utf8')), d = await makeRoad(spec), to = join(out, `${spec.id}.json`); mkdirSync(out, { recursive: true }); writeFileSync(to, JSON.stringify(d)); console.log(`Wrote ${to}: level ${d.level}, times ${d.times.join('/')}, drift ${d.drift.join('/')}.\nTry it: npm run dev -- --roads=${out}\nCheck it: node tools/publish.mjs check road ${to}`); } catch (e) { stop(`No road made: ${e.message}`); }
+  try { const spec = JSON.parse(readFileSync(file, 'utf8')), d = await makeRoad(spec), to = join(out, `${spec.id}.json`); mkdirSync(out, { recursive: true }); writeFileSync(to, JSON.stringify(d)); console.log(`Wrote ${to}: level ${d.level}, times ${d.times.join('/')}, drift ${d.drift.join('/')}, Drift mode ${d.goals.join('/')}.\nTry it: npm run dev -- --roads=${out}\nCheck it: node tools/publish.mjs check road ${to}`); } catch (e) { stop(`No road made: ${e.message}`); }
 }
