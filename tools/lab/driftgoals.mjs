@@ -1,4 +1,4 @@
-// What drivers of different skill score in Drift mode on each road: node tools/lab/driftgoals.mjs [stage ...]
+// What drivers of different skill score in Drift mode on each road: node tools/lab/driftgoals.mjs [stage ...] (scores() also takes another mode)
 // Everybody pulls the handbrake into proper bends and steers by arrow keys; they differ in how late they react and how often they go for it.
 import { drive } from './record.mjs'; import { Keys, lean } from '../../src/keys.js'; import { STAGES } from '../../src/stages.js'; import { CARS } from '../../src/physics.js';
 export function drifter({ late = 14, rest: gap = 2.5, bend = 50 } = {}) {
@@ -14,5 +14,5 @@ export function drifter({ late = 14, rest: gap = 2.5, bend = 50 } = {}) {
   };
 }
 export const SKILL = { learner: { rest: 9, bend: 35 }, player: { rest: 4, bend: 50 }, ace: { rest: 2, bend: 70 } };
-export function scores(stage, skill) { const out = []; for (let car = 0; car < CARS.length; car++) for (const late of skill === 'ace' ? [9, 11] : skill === 'player' ? [13, 15] : [16, 19]) { const { run } = drive(stage, { preset: 'drift', car, tune: 0, each: drifter({ ...SKILL[skill], late }) }); if (run.state === 'done') out.push(run.drift.total); } return out.sort((a, b) => a - b); }
+export function scores(stage, skill, preset = 'drift') { const out = []; for (let car = 0; car < CARS.length; car++) for (const late of skill === 'ace' ? [9, 11] : skill === 'player' ? [13, 15] : [16, 19]) { const { run } = drive(stage, { preset, car, tune: 0, each: drifter({ ...SKILL[skill], late }) }); if (run.state === 'done') out.push(run.drift.total); } return out.sort((a, b) => a - b); }
 if (process.argv[1].endsWith('driftgoals.mjs')) for (const s of process.argv.length > 2 ? process.argv.slice(2) : STAGES.map((q) => q.id)) console.log(s.padEnd(12), Object.keys(SKILL).map((k) => { const v = scores(s, k), at = (p) => Math.round(v[Math.floor((v.length - 1) * p)] / 1000); return `${k} ${at(0.1)}/${at(0.25)}/${at(0.5)}/${at(0.75)}/${at(0.9)}k`; }).join('  '));
