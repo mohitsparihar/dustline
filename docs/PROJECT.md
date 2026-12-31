@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.17.1
+- **Current version:** 3.17.2
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards and saved progress use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -62,7 +62,7 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 - Drifts can be started with steering, a lift, the brakes, the handbrake or power, and linked from bend to bend.
 - **Drift mode** grips like a normal car until you start a slide: pull the handbrake while steering, tap the brake and get back on the gas, lift off and press again, flick the wheel one way and then the other, or (rear- and four-wheel drive, on loose ground) stamp on the gas. Keep the gas on to hold the slide, even with the wheel straight for a moment. More steering and more gas give a deeper angle. Braking mid-slide dips the nose and tightens the line. Steering firmly the other way links into the next bend, and lifting off ends the slide cleanly. Each car slides to its own depth and speed. Where Flow slides whenever you steer and straightens on the brake, Drift waits to be asked and dives in on the brake. It began as a Godot prototype.
 - **Fusion mode** steers with Flow's guidance while the car grips, and hands over to Drift's controller once a slide is started on purpose, so ordinary driving is easy and slides are long. Tyres and weight work as in Rally. A road sense (`edge` in `src/drift.js`) turns a slide back only when it is about to leave the road; it does nothing while the car grips, and fades with the Driving help slider. Its numbers were found with `tools/lab/player.mjs`, a stand-in for a person with a phone.
-- **Flair mode** is for the pleasure of moving the car about. The tail swings out over most of a second and settles slowly instead of snapping back, slides keep their speed, lifting off swings the tail as far as power does, loose ground slides deeper, and the body leans more. The controller, the numbers and the road sense are our own (`HANDLING.flair` in `src/physics.js`); `tools/lab/feel.mjs` measures the feel.
+- **Flair mode** is for the pleasure of moving the car about. The tail swings out over most of a second and settles slowly instead of snapping back, slides keep their speed, lifting off swings the tail as far as power does, loose ground slides deeper, and the body leans more. The camera joins in: it hangs a little wide in bends, opens up in a slide and floats over jumps. The controller, the numbers and the road sense are our own (`HANDLING.flair` in `src/physics.js`); `tools/lab/feel.mjs` measures the feel.
 - Each car has its own engine curve, gearbox, differentials and suspension travel.
 - Hits depend on speed and angle. A Reset button puts you back on the road already rolling.
 
