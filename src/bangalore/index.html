@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Bengaluru · Dustline first draft</title>
+  <meta name="description" content="A first playable slice of cute Bengaluru in Dustline's poster style.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <header id="hud">
+    <div>
+      <p class="kicker">Dustline · first draft</p>
+      <h1>Bengaluru</h1>
+      <p id="street">Mahatma Gandhi Road</p>
+    </div>
+    <p id="speed"><b>0</b> km/h</p>
+  </header>
+  <p id="help">Drive with WASD or arrows. Space brakes. R resets. 2 Ambedkar Road, 3 Brigade Road, 4 Avenue Road, 5 Church Street.</p>
+  <div id="pad" aria-hidden="true">
+    <button data-k="left">◀</button>
+    <button data-k="gas">▲</button>
+    <button data-k="right">▶</button>
+    <button data-k="brake">▼</button>
+  </div>
+  <script src="bangalore.js"></script>
+</body>
+</html>

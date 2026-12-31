@@ -31,7 +31,9 @@ createServer(async (q, a) => {
     return;
   }
   const raw = decodeURIComponent((q.url || '/').split('?')[0]);
-  const name = raw === '/' ? 'index.html' : raw.replace(/^\/+/, '');
+  let name = raw === '/' ? 'index.html' : raw.replace(/^\/+/, '');
+  if (name.endsWith('/')) name += 'index.html';
+  else if (!extname(name) && existsSync(join(ROOT, name, 'index.html'))) name += '/index.html';
   const file = name === 'privacy.html' && !existsSync(join(ROOT, name)) ? 'src/web/privacy.html' : normalize(join(ROOT, name));
   if ((name !== 'privacy.html' && !file.startsWith(ROOT)) || !existsSync(file) || !statSync(file).isFile()) {
     a.writeHead(404); a.end(); return;
