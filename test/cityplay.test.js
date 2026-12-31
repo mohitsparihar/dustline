@@ -4,6 +4,7 @@ import * as C from '../src/career.js'; import { JOBS, CARDS, CAMS, PER_STAR, MOS
 const car = (i = 4) => { const c = new P.Vehicle(P.CARS[i], (x, z) => city.ground(x, z), 0, P.HANDLING.medium); c.assist = 0.5; return c; };
 test('gates: closed at first, open once the event is finished, and four open with city stars', () => {
   const s = upgrade({}), roads = C.CHAPTERS.flatMap((c) => c.events.map((e) => e.road)); for (const st of STAGES) assert.ok(roads.includes(st.id), st.id); assert.equal(C.gate(s, 'mumbai'), 'event'); assert.equal(C.gate(s, 'munnar'), 'shut'); assert.equal(C.gate(s, 'added-later'), 'open'); C.record(s, 'mumbai', 400, 0); assert.equal(C.gate(s, 'mumbai'), 'open');
+  const old = upgrade({ best: { zuluk: { t: 200 } }, books: { flair: { best: { postroad: { t: 120 } }, drift: {} } } }); assert.equal(C.gate(old, 'zuluk'), 'open'); assert.equal(C.gate(old, 'postroad'), 'open', 'a road driven before stays open'); assert.equal(C.gate(old, 'kolli'), 'shut');
   for (const [id, n] of Object.entries(C.EXTRAS)) { assert.ok(!C.eventFor(id)); assert.equal(C.gate(s, id, n - 1), 'shut'); assert.equal(C.gate(s, id, n), 'open'); assert.ok(n <= MOST * 0.7, 'well within reach'); }
   for (const c of C.CHAPTERS) for (const e of c.events) C.record(s, e.road, e.time, 0); for (const r of roads) assert.equal(C.gate(s, r), 'open', r);
   assert.equal(C.suggest(upgrade({}), (id) => id !== 'mumbai').road, 'ecr');

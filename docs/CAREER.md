@@ -4,7 +4,7 @@ Status: all six chapters are built (3.20, on trial on a phone, not live). The ca
 
 Built: `src/career.js` holds the chapters, targets and rules, `tools/lab/careergoals.mjs` measures targets, and the screens are in the Career part of `src/main.js`. Progress is kept on the device only for now, and signing out does not clear it.
 
-**The city's gates** (`gate` in `src/career.js`): a road's gate is shut until its chapter opens, then offers its career event, and stays open for free driving once that event has been finished. Four Japan roads have no event and open with 5, 10, 15 and 20 city stars. The map outside the city still has every road. City stars come from `src/cityplay.js`: eight challenges (three stars each), four speed cameras, and one star for every five of the twenty postcards. Targets there were measured with `tools/lab/cityjobs.mjs`.
+**The city's gates** (`gate` in `src/career.js`): a road's gate is shut until its chapter opens, then offers its career event, and stays open for free driving once that event has been finished. Four Japan roads have no event and open with 5, 10, 15 and 20 city stars. The map outside the city shows only opened roads and the career events that can be driven now (`onMap` in `src/main.js`). A road with a record in any handling counts as open, so earlier players keep theirs. City stars come from `src/cityplay.js`: eight challenges (three stars each), four speed cameras, and one star for every five of the twenty postcards. Targets there were measured with `tools/lab/cityjobs.mjs`.
 
 ## Why
 New players meet 31 roads and eight cars at once, and many start in the fastest car on a hard road. The career gives them a path: slow car, easy roads, then a faster car as the reward.
@@ -13,7 +13,7 @@ New players meet 31 roads and eight cars at once, and many start in the fastest 
 - **It must not:** take away a car anybody can drive today, change times or leaderboards, or block a player on one hard road.
 
 ## Decided
-- Cars unlock **inside the career only**. Free driving keeps all eight cars and every road open.
+- Cars unlock **inside the career only**. Free driving keeps all eight cars. Roads have opened through the career since 3.20.1.
 
 ## The chapters
 | Chapter | Car | Roads | Finishing it brings |

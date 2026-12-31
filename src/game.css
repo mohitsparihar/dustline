@@ -250,3 +250,4 @@ a.go{display:inline-flex;align-items:center;text-decoration:none}#google{min-hei
 .roaming #minimap{display:block}.roaming #clock,.roaming #note{display:none}.roaming #points{left:calc(var(--l) + 148px);top:18px}.roaming #place{left:50%;transform:translateX(-50%);top:14px;font-size:18px}
 #job{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:baseline;gap:12px;background:#23204ad9;color:#fff;padding:7px 14px 5px;border-radius:3px;white-space:nowrap;font-weight:800}#job[hidden]{display:none}#job b{font:900 30px/1 var(--big);font-variant-numeric:tabular-nums;min-width:74px;text-align:right}#job em{font-style:normal;color:var(--sun)}
 .roaming #wayback{top:56px}.roaming #wayback svg{width:46px;height:46px}.roaming #count{top:110px}.done-note{color:#1f7a3d}
+.pin.event-pin{background:var(--sun)}

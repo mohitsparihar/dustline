@@ -1,4 +1,4 @@
-// The career: chapters of roads, each driven in its own car, with three stars to win. It opens the city's gates; cars, and the roads on the map, stay open to all.
+// The career: chapters of roads, each driven in its own car, with three stars to win. It opens the city's gates and puts roads on the map; every car stays free to use.
 // No screens in here. Targets were measured in each event's own car (tools/lab/careergoals.mjs).
 // time: seconds for the second star. The third is drift points, or fast: a quicker time on roads with hardly a bend.
 export const MODE = 'medium', SHARE = 0.6; // everybody drives the same handling; share of a chapter's stars that opens the next
@@ -29,6 +29,7 @@ export function record(save, road, t, points) {
 // The gates of the city. A road opens once its event has been finished; these four have no event and open with stars won in the city.
 export const EXTRAS = { plumhill: 5, orchard: 10, northwind: 15, stonespire: 20 };
 // 'open': drive it freely. 'event': its career event can be driven now. 'shut': not yet. Roads added later are open to everybody.
-export function gate(save, road, cityStars = 0) { if (road in EXTRAS) return cityStars >= EXTRAS[road] ? 'open' : 'shut'; const e = eventFor(road); return !e || mine(save, road).stars ? 'open' : isOpen(save, e.chapter) ? 'event' : 'shut'; }
+// A road driven to the end before, in any handling, stays open: nobody loses one, and a friend's challenge can open one.
+export function gate(save, road, cityStars = 0) { if ([save, ...Object.values(save.books || {})].some((b) => (b.best || {})[road])) return 'open'; if (road in EXTRAS) return cityStars >= EXTRAS[road] ? 'open' : 'shut'; const e = eventFor(road); return !e || mine(save, road).stars ? 'open' : isOpen(save, e.chapter) ? 'event' : 'shut'; }
 // The road to suggest: the first open event without a star, then the first with one missing. have: whether this road is on the device.
 export function suggest(save, have = () => true) { const open = all.filter((e) => isOpen(save, e.chapter) && have(e.road)); return open.find((e) => !mine(save, e.road).stars) || open.find((e) => count(mine(save, e.road).stars) < 3) || null; }
