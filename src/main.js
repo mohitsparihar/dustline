@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CARS } from './physics.js';
-import { PRESETS, preset, goalsFor, wonOf } from './handling.js';
+import { PRESETS, MAIN, preset, goalsFor, wonOf } from './handling.js';
 import * as web from './web.js';
 import { shadowsWork } from './shadowcheck.js';
 import { upgrade, book, newcomer } from './saves.js';
@@ -17,6 +17,8 @@ import { World } from './world.js';
 import { GARAGE, buildCar, poseCar } from './cars.js';
 import { inkMat, ink, Geo } from './ink.js';
 import { Fx } from './fx.js';
+import { FxRich } from './fx_rich.js';
+import { look as style, fx as shared } from './rich.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { Haptics } from './haptics.js';
@@ -30,7 +32,7 @@ import { lean, tooFast, wayBack, paceCar, stampNews } from './pace.js';
 
 const $ = (s) => document.querySelector(s), B = document.body, Q = new URLSearchParams(location.search);
 const KEY = 'dustline.v2', FIRST = (() => { try { return localStorage.getItem(KEY) === null; } catch { return true; } })();
-const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0, 0], assist: 5, tilt: true, tiltSens: 5, tiltDead: 2, tiltSmooth: 4, tiltCentre: 0, wheelSens: 5, steerHelp: 6, autoGas: false, pedal: 7, analog: true, view: 0, buzz: true, buzzAmt: 6, sound: true, music: true, ghost: true, chase: 'best', keyHelp: true, fill: true, quality: 1, best: {}, points: true, drift: {}, dev: false, tele: false, labSurface: 'tarmac' }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0, 0], assist: 5, tilt: true, tiltSens: 5, tiltDead: 2, tiltSmooth: 4, tiltCentre: 0, wheelSens: 5, steerHelp: 6, autoGas: false, pedal: 7, analog: true, view: 0, buzz: true, buzzAmt: 6, sound: true, music: true, ghost: true, chase: 'best', keyHelp: true, fill: true, quality: 1, style: 'rich', best: {}, points: true, drift: {}, dev: false, tele: false, labSurface: 'tarmac' }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Move untouched old steering defaults to the calmer ones; keep anything the player changed.
 if (save.tune !== 2) { if (save.tiltSens === 6) save.tiltSens = 5; if (save.tiltSmooth === 3) save.tiltSmooth = 4; save.tune = 2; }
 // These roads were reshaped, so runs recorded on the old shape no longer fit.
@@ -71,7 +73,7 @@ function adapt(raw) {
 function controls() { save.steerBy = wayOf(save); for (const w of WAYS) B.classList.toggle(`way-${w}`, save.steerBy === w); B.classList.toggle('autogas', !!save.autoGas); if (input) input.release(); }
 function resize() {
   const pr = fineness(save.quality, innerWidth, innerHeight, devicePixelRatio || 1) * scale; gl.setPixelRatio(pr); gl.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
-  ink.uDot.value = Math.max(2.5, 3.1 * pr); if (race) race.fx.mat.uniforms.h.value = (innerHeight * pr) / (2 * Math.tan((cam.fov * Math.PI) / 360)); if (screen === 'map') paint();
+  ink.uDot.value = Math.max(2.5, 3.1 * pr); shared.uRes.value.set(gl.domElement.width, gl.domElement.height); if (race) race.fx.mat.uniforms.h.value = (innerHeight * pr) / (2 * Math.tan((cam.fov * Math.PI) / 360)); if (screen === 'map') paint();
 }
 const audio = new Audio(save), haptics = new Haptics(save), input = new Input(save), tracks = STAGES.map((s) => new Track(s)); controls();
 // Puts a road or car from the database into the game. A road with a known name takes that road's place.
@@ -150,9 +152,9 @@ function settings() {
   const y = $('#card').scrollTop, on = [[false, 'Off'], [true, 'On']], from = sheet === 'settings' ? resume : sheet; resume = from; const has = input.hasTilt;
   const body = tab === 'steer'
     ? `<div class="meter"><i id="meter"></i></div>${LAPTOP ? '' : seg('steerBy', 'Steer with', [['thumb', 'Thumb'], ['arrows', 'Buttons'], ['tilt', 'Tilt'], ['wheel', 'Wheel']])}${input.simple && !LAPTOP ? `<p class="hint">${save.steerBy === 'thumb' ? 'Slide your left thumb sideways, anywhere on the left.' : 'Hold left or right.'}</p>${seg('autoGas', 'Gas', [[false, 'I press it'], [true, 'Automatic']])}<p class="hint">${save.autoGas ? 'Easiest: the car speeds up and slows for bends by itself.' : 'More fun: you choose when to press the gas and when to brake for a bend.'}</p>${slide('steerHelp', 'Steering help', 'Light', 'Strong', 0, 10)}` : save.tilt ? (web.mustAsk() ? `<div class="set"><span>${web.tilt.state === 'denied' ? 'Tilt was not allowed. Close this tab, open it again and choose Allow.' : 'This phone asks before it shares tilt'}</span><button class="plain" data-act="tilt">Allow tilt</button></div>` : has ? `<div class="set"><span>Hold the phone how you like to play</span><button class="plain" data-act="centre">Set as straight</button></div>` : '<p class="hint">No motion sensor found here, so the wheel does the steering.</p>') + slide('tiltSens', 'Tilt sensitivity', 'Calm', 'Quick') + slide('tiltDead', 'Dead zone in the middle', 'None', 'Wide', 0, 8) + slide('tiltSmooth', 'Steadiness', 'Raw', 'Smooth', 0, 10) : ''}${input.simple && !LAPTOP ? '' : slide('wheelSens', 'Wheel sensitivity', 'Calm', 'Quick')}${LAPTOP ? seg('keyHelp', 'Steadier steering with keys', on) + '<p class="hint">Arrows or WASD to drive, Space for the handbrake, T to get back on the road, R to restart, Esc to pause.</p>' : ''}`
-    : tab === 'drive' ? `${seg('handling', 'Handling', Object.entries(PRESETS).map(([k, v]) => [k, v.name]))}<p class="hint">${PRESETS[preset(save.handling)].about}${race && race.preset !== preset(save.handling) ? ' Starts with your next run.' : ' Each has its own records.'}</p>${slide('assist', 'Driving help', 'None', 'Strong', 0, 10)}${seg('analog', 'Gas and brake', [[true, 'Slide to press'], [false, 'On or off']])}${slide('pedal', 'Pedal response', 'Gentle', 'Instant')}${seg('view', 'Camera', [[0, 'Chase'], [1, 'High']])}${seg('points', 'Drift points', on)}${seg('ghost', 'Car to chase', on)}${save.ghost ? seg('chase', 'Which one', [['best', 'My best run'], ['pace', 'Next stamp']]) : ''}${seg('buzz', 'Vibration', on)}${save.buzz ? slide('buzzAmt', 'Vibration strength', 'Light', 'Strong') + '<div class="set"><span>Feel it now</span><button class="plain" data-act="buzztest">Test vibration</button></div>' : ''}`
+    : tab === 'drive' ? `${seg('handling', 'Driving', MAIN.map((k) => [k, PRESETS[k].name]))}<p class="hint">${PRESETS[preset(save.handling)].about}${race && race.preset !== preset(save.handling) ? ' Starts with your next run.' : ' Each has its own records.'}</p>${seg('handling', 'Earlier styles', Object.entries(PRESETS).filter(([k]) => !MAIN.includes(k)).map(([k, v]) => [k, v.name]))}${slide('assist', 'Driving help', 'None', 'Strong', 0, 10)}${seg('analog', 'Gas and brake', [[true, 'Slide to press'], [false, 'On or off']])}${slide('pedal', 'Pedal response', 'Gentle', 'Instant')}${seg('view', 'Camera', [[0, 'Chase'], [1, 'High']])}${seg('points', 'Drift points', on)}${seg('ghost', 'Car to chase', on)}${save.ghost ? seg('chase', 'Which one', [['best', 'My best run'], ['pace', 'Next stamp']]) : ''}${seg('buzz', 'Vibration', on)}${save.buzz ? slide('buzzAmt', 'Vibration strength', 'Light', 'Strong') + '<div class="set"><span>Feel it now</span><button class="plain" data-act="buzztest">Test vibration</button></div>' : ''}`
     : tab === 'dev' ? `${seg('tele', 'Live telemetry while driving', on)}${seg('labSurface', 'Course surface', LAB_SURFACES.map((n) => [n, n[0].toUpperCase() + n.slice(1)]))}<div class="courses">${COURSES.map((c) => `<button class="plain" data-lab="${c.id}">${c.name}<small>${c.about}</small></button>`).join('')}</div>`
-    : `${seg('quality', 'Picture', [[0, 'Fast'], [1, 'Balanced'], [2, 'Sharp']])}<p class="hint">Fast keeps the device coolest. Sharp draws the finest, smoothest picture and warms it most.</p>${web.phone() && web.canFill() ? seg('fill', 'Full screen when driving', on) : ''}${seg('sound', 'Engine and tyres', on)}${seg('music', 'Menu music', on)}${seg('dev', 'Developer tools', on)}<p class="hint">Road lines © OpenStreetMap contributors, under the Open Database Licence. Heights from open Terrain Tiles (SRTM and others). Zuluk, Gata, Kolli Hills, Valparai, Kibber, Kolkata, Nandi and some roads added later are enlarged up to 1.6 times, and the tightest mountain bends are opened up, so they flow at speed. Engine, tyre and gravel recordings are public domain, from lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles on freesound.org.</p>`;
+    : `${seg('style', 'Look', [['rich', 'Rich'], ['classic', 'Classic']])}<p class="hint">${save.style === 'classic' ? 'The simpler printed look.' : 'Fuller trees, grass, clouds, smoke and softer light.'}${race && (save.style !== 'classic') !== race.world.rich && !race.lab ? ' Starts the next time you open a road.' : ''}</p>${seg('quality', 'Picture', [[0, 'Fast'], [1, 'Balanced'], [2, 'Sharp']])}<p class="hint">Fast keeps the device coolest. Sharp draws the finest, smoothest picture and warms it most.</p>${web.phone() && web.canFill() ? seg('fill', 'Full screen when driving', on) : ''}${seg('sound', 'Engine and tyres', on)}${seg('music', 'Menu music', on)}${seg('dev', 'Developer tools', on)}<p class="hint">Road lines © OpenStreetMap contributors, under the Open Database Licence. Heights from open Terrain Tiles (SRTM and others). Zuluk, Gata, Kolli Hills, Valparai, Kibber, Kolkata, Nandi and some roads added later are enlarged up to 1.6 times, and the tightest mountain bends are opened up, so they flow at speed. Engine, tyre and gravel recordings are public domain, from lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles on freesound.org.</p>`;
   openSheet('settings', `<div class="tabs">${[['steer', 'Steering'], ['drive', 'Driving'], ['more', 'Picture and sound'], ...(save.dev ? [['dev', 'Developer']] : [])].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}<button class="go" data-act="close">Done</button></div>${body}`);
   $('#card').scrollTop = y;
 }
@@ -188,9 +190,9 @@ function load() { B.classList.add('wait'); audio.wantMusic = false; setTimeout((
 // Developer courses run freely: no countdown, finish, records or automatic resets.
 function loadLab(id) { closeSheet(); resume = null; B.classList.add('wait'); audio.wantMusic = false; setTimeout(() => { start(-1, new Track(labStage(id, save.labSurface))); B.classList.remove('wait'); }, 80); }
 function start(i, lab = null) {
-  dropRace(); const mine = carNow(), track = (lab || tracks[i]).prepare(), stage = track.stage, world = new World(track), how = mode(), P = PRESETS[how].physics, car = new P.Vehicle(P === PRESETS.legacy.physics ? P.CARS[mine] : CARS[mine], (x, z) => track.ground(x, z), trip ? 0 : look(mine, 'setup'), PRESETS[how].how); car.assist = save.assist / 10;
-  const model = buildCar(mine, look(mine, 'paint')); world.scene.add(model.root);
-  race = Object.assign(new Run(track, car, P, (x, z) => world.near(x, z), { lab: !!lab, on: ON }), { i, mine, preset: how, stage, world, model, fx: new Fx(world.scene, stage.colors.dust, stage.colors.ink), cp: new THREE.Vector3(), look: new THREE.Vector3(), auto: Q.has('auto') });
+  dropRace(); const mine = carNow(), track = (lab || tracks[i]).prepare(), stage = track.stage, world = (style.rich = save.style !== 'classic', style.grass = [0.5, 0.75, 1][save.quality] ?? 0.75, new World(track)), how = mode(), P = PRESETS[how].physics, car = new P.Vehicle(P === PRESETS.legacy.physics ? P.CARS[mine] : CARS[mine], (x, z) => track.ground(x, z), trip ? 0 : look(mine, 'setup'), PRESETS[how].how); car.assist = save.assist / 10;
+  const model = buildCar(mine, look(mine, 'paint'), false, world.rich ? (stage.night ? 1 : stage.weather || stage.fog[1] < 1500 ? 0.5 : 0) : null); world.scene.add(model.root);
+  race = Object.assign(new Run(track, car, P, (x, z) => world.near(x, z), { lab: !!lab, on: ON }), { i, mine, preset: how, stage, world, model, fx: world.rich ? new FxRich(world.scene, stage.colors.dust, stage.colors.ink, { leaves: world.dressed.leaf, much: world.dressed.leaves, wet: stage.weather === 'rain' }) : new Fx(world.scene, stage.colors.dust, stage.colors.ink), cp: new THREE.Vector3(), look: new THREE.Vector3(), auto: Q.has('auto') });
   haunt(); go('race'); restart(); resize(); gl.compile(world.scene, cam);
 }
 // The ghost on the road: the friend being raced, or your own best run.
@@ -217,7 +219,7 @@ let tagT = 0, helpT = 0;
 // What a run tells the game. The run itself knows nothing about screens, sound or vibration.
 const ON = {
   count(n) { $('#count').textContent = n > 0 ? n : 'Go'; audio.count(n <= 0); if (n === 1 && save.tilt && !race.centred) { input.centre(); store(); race.centred = true; } if (n <= 0) race.msgT = 0.8; },
-  hit(v, kind) { const r = race; r.shake = Math.max(r.shake, Math.min(1, v / 12)); if (kind === 'solid') { audio.thud(v); if (v > 2) haptics.hit(v); } else if (v > 2.5 && !(r.thudT > 0)) { audio.thud(v); r.thudT = 0.3; haptics.hit(v); } },
+  hit(v, kind) { const r = race; r.shake = Math.max(r.shake, Math.min(1, v / 12)); if (r.fx.sparks && v > 2 && (kind === 'solid' || !(r.thudT > 0))) r.fx.sparks(r.car, v); if (r.car.plus) { r.model.motion?.bump(v, r.car.hit_side); r.chase.bump(v, r.car.hit_side); } if (kind === 'solid') { audio.thud(v); if (v > 2) haptics.hit(v); } else if (v > 2.5 && !(r.thudT > 0)) { audio.thud(v); r.thudT = 0.3; haptics.hit(v); } },
   split(k) { const r = race, o = r.chase0 && r.chase0.splits && r.chase0.splits[k]; if (!o) return; const d = r.t - o, e = $('#delta'); e.textContent = `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}${r.friend || r.chase0.pace ? ' ' + r.chase0.name : ''}`; e.style.cssText = d < 0 ? 'background:#ffc52e;color:#23204a' : 'background:#e2452b;color:#fff'; e.className = 'show'; clearTimeout(tagT); tagT = setTimeout(() => (e.className = ''), 3000); },
   drift(e) { award(e); },
   recover(p) { const r = race; r.snap = true; r.chase.reset(r.car); r.dir = p.a; r.cp.y = -999; r.fx.last = [null, null, null, null]; say('Go', 0.6); },
@@ -284,7 +286,7 @@ function simulate(dt) {
   if (r.state === 'count') c.rpm += (input.read(0).gas * 5200 - c.rpm) * 0.05; // engine note only
   r.step(inp);
   if (r.state === 'run') { haptics.update(c, dt, r.stage.off === r.stage.surface ? null : r.stage.off); $('#reset').className = r.stuck > 0.6 || r.wrong > 0.6 || r.d > r.track.w + 5 ? 'need' : ''; }
-  if (c.landed > 0.12 && !(r.thudT > 0)) { const v = c.landed, m = c.spec.mass; r.thudT = 0.25; haptics.land(v, m); audio.land(v, m, r.P.SURFACES[c.wheels[2].surface].dust > 0.5 ? 1 : 0); r.model.weight?.land(v); r.chase.land(v); r.fx.land(c, v, r.P.SURFACES); r.shake = Math.max(r.shake, v * 0.15); }
+  if (c.landed > 0.12 && !(r.thudT > 0)) { const v = c.landed, m = c.spec.mass; r.thudT = 0.25; haptics.land(v, m); audio.land(v, m, r.P.SURFACES[c.wheels[2].surface].dust > 0.5 ? 1 : 0); r.model.weight?.land(v); r.model.motion?.land(v); r.chase.land(v); r.fx.land(c, v, r.P.SURFACES); r.shake = Math.max(r.shake, v * 0.15); }
   if (r.msgT > 0 && (r.msgT -= dt) <= 0) { $('#msg').textContent = ''; $('#count').textContent = ''; }
   if (save.tele) { r.tele = tele.read(c, r.telePrev, dt); r.telePrev = { vx: c.vx, vz: c.vz }; }
   // Keep the last two states for drawing. After a reset there is nothing to blend from.
@@ -296,7 +298,7 @@ function drawSpeed(kmh) { const v = Math.round(kmh); if (v === dial) return; dia
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function present(dt, now, part = 1) {
   const r = race, hint = r.track.hint; if (!r.b) { r.b = snapshot(r.car); r.a = snapshot(r.car); }
-  const c = (r.view = blend(r.a, r.b, part, r.view || undefined)); poseCar(r.model, c, r.snap ? 0 : dt); r.snap = false; r.fx.update(c, dt, r.P.SURFACES);
+  const c = (r.view = blend(r.a, r.b, part, r.view || undefined)); poseCar(r.model, c, r.snap ? 0 : dt); const fresh = r.snap; r.snap = false; if (r.model.lights) r.model.lights.brake(r.inp ? Math.max(r.inp.brake, r.state === 'run' ? r.inp.hand : 0) : 0, dt); r.fx.update(c, dt, r.P.SURFACES);
   let sx, cz; input.draw(r.inp ? r.inp.steer : 0, r.auto && r.inp ? r.inp : null);
   if (r.preset === 'legacy') { // the 3.3 camera, kept with the 3.3 handling
     const mv = c.speed > 4 && c.vf > 0 ? c.yaw + c.driftAngle * 0.72 : c.yaw; r.dir += angle(mv - r.dir) * (1 - Math.exp(-dt * 3.6));
@@ -311,11 +313,11 @@ function present(dt, now, part = 1) {
   } else {
     const T = r.track, travel = c.speed > 3 ? c.yaw + Math.atan2(c.vl, c.vf) : c.yaw, see = 10 + c.speed * 0.8, at = (d) => T.y[Math.min(T.n - 1, Math.max(0, Math.round((r.s + d) / DS)))];
     const o = r.chase.update(c, { ahead: angle(T.pose(r.s + see).a - travel), rise: at(16 + c.speed * 0.16) - at(0), ground: (x, z) => T.ground(x, z).h }, dt, { high: !!save.view, calm: calmView }); T.hint = hint;
-    r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35; cam.position.set(o.x + Math.sin(now * 61) * k, o.y + Math.sin(now * 77) * k, o.z); cam.lookAt(o.lx, o.ly, o.lz); cam.rotateZ(o.tip);
+    r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35 + o.rumble * 0.025; cam.position.set(o.x + Math.sin(now * 61) * k, o.y + Math.sin(now * 77) * k, o.z); cam.lookAt(o.lx, o.ly, o.lz); cam.rotateZ(o.tip);
     cam.fov = o.fov; cam.updateProjectionMatrix(); r.dir = o.dir; sx = Math.sin(o.dir); cz = Math.cos(o.dir);
   }
   ink.uHead.value.set(c.x, c.y, c.z); ink.uHeadDir.value.set(Math.sin(c.yaw), Math.cos(c.yaw)); ink.uLamp.value = 1;
-  r.world.update(now, cam, new THREE.Vector3(c.x + sx * 9, c.y, c.z + cz * 9));
+  r.world.update(now, cam, new THREE.Vector3(c.x + sx * 9, c.y, c.z + cz * 9), c, r.s, fresh);
   const b = r.chase0; if (r.ghost && b) { const f = Math.min(b.g.length / 4 - 1.001, (r.t - (1 - part) * H) * 10 * (b.rate || 1)), i = Math.max(0, f | 0), u = f - i, G = b.g, o = i * 4; if (o + 7 < G.length) { r.ghost.root.position.set(G[o] + (G[o + 4] - G[o]) * u, G[o + 1] + (G[o + 5] - G[o + 1]) * u, G[o + 2] + (G[o + 6] - G[o + 2]) * u); r.ghost.root.rotation.y = G[o + 3] + (G[o + 7] - G[o + 3]) * u; const run = Math.hypot(G[o + 4] - G[o], G[o + 6] - G[o + 2]); if (run > 0.3) r.ghost.chassis.rotation.x += (-Math.atan2(G[o + 5] - G[o + 1], run) - r.ghost.chassis.rotation.x) * 0.15; } }
   audio.drive(sheet ? null : r.car);
   if (save.tele && r.tele) { $('#tele').hidden = false; if (now - (r.teleAt || 0) > 0.1) { r.teleAt = now; tele.draw($('#tele'), r.tele, pace.stats, `${PRESETS[r.preset].name}, ${GARAGE[r.mine].short}, ${r.car.bhp} bhp`); } } else $('#tele').hidden = true;

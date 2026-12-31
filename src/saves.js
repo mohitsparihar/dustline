@@ -9,6 +9,6 @@ export function upgrade(save) {
   return save;
 }
 export const book = (save, id) => (id === 'legacy' ? save : (save.books[id] ||= { best: {}, drift: {} }));
-// Where somebody opening the game for the first time begins. On a phone that is the thumb and Fusion, the easiest pair by far for
-// unsteady hands; a laptop keeps Rally and the arrow keys. Anybody with a save keeps what they had.
-export function newcomer(save, phone) { if (phone) Object.assign(save, { steerBy: 'thumb', tilt: false, autoGas: false, handling: 'fusion' }); return save; }
+// Where somebody opening the game for the first time begins. Everybody gets Medium, and a phone also gets the
+// thumb, by far the easiest way to steer it. Anybody with a save keeps what they had.
+export function newcomer(save, phone) { save.handling = 'medium'; if (phone) Object.assign(save, { steerBy: 'thumb', tilt: false, autoGas: false }); return save; }

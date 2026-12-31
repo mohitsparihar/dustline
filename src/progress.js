@@ -1,7 +1,7 @@
 // Which pieces of a save are kept online, and how two copies are joined. A piece's rank says which copy is better: the quicker
 // time, the higher score, or the later choice of car. No screens and no internet in here.
 import { packGhost, unpackGhost } from './packing.js';
-const MODES = ['flair', 'fusion', 'drift', 'flow', 'arcade', 'rally', 'pro', 'legacy'], part = (save, mode) => (mode === 'legacy' ? save : (save.books || {})[mode]) || {};
+const MODES = ['easy', 'medium', 'hard', 'flair', 'fusion', 'drift', 'flow', 'arcade', 'rally', 'pro', 'legacy'], part = (save, mode) => (mode === 'legacy' ? save : (save.books || {})[mode]) || {};
 // Name of each piece this save has, with its rank.
 export function ranks(save) {
   const o = {}; for (const m of MODES) { const b = part(save, m); for (const [id, r] of Object.entries(b.best || {})) if (r && r.t > 0) o[`best.${m}.${id}`] = -r.t; for (const [id, p] of Object.entries(b.drift || {})) if (p > 0) o[`drift.${m}.${id}`] = p; }

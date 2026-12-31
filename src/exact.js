@@ -30,4 +30,4 @@ function exp(x) {
 }
 // For x of zero or more, which is all the game needs, and any x with a small whole power.
 function pow(x, p) { if (p >= 0 && p <= 8 && floor(p) === p) { let r = 1; for (let i = 0; i < p; i++) r *= x; return r; } return x === 0 ? 0 : exp(p * log(x)); }
-export const Exact = Object.freeze({ PI, abs, floor, round, sqrt, ceil: M.ceil, min: M.min, max: M.max, sign: M.sign, imul: M.imul, sin, cos, atan, atan2, hypot, pow });
+export const Exact = Object.freeze({ PI, abs, floor, round, sqrt, ceil: M.ceil, min: M.min, max: M.max, sign: M.sign, imul: M.imul, sin, cos, atan, atan2, hypot, pow, exp });

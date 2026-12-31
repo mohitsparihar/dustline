@@ -33,7 +33,7 @@ export class Run {
     if (this.state === 'done') inp = { steer: 0, gas: 0, brake: c.vf > 1.5 ? 0.55 : 0, hand: c.vf <= 1.5 ? 1 : 0 };
     else { const q = coarse(raw); if (!this.lab) this.log.push(q); inp = fine(q); }
     if (this.state === 'count') { this.cd -= dt; const n = Math.ceil(this.cd - 0.2); inp = { steer: inp.steer, gas: 0, brake: 0, hand: 1 }; if (n !== this.last) { this.last = n; this.on.count(n); } if (n <= 0) this.state = 'run'; }
-    this.tick++; this.inp = inp; if (c.slide && c.how.guard) c.edge = (c.slide.mode === 1 || (c.how.settle && Math.abs(c.slipAngle) > 0.1)) && !this.lab ? edge(T, c, c.how.ahead) : 0; c.update(inp, dt);
+    this.tick++; this.inp = inp; if (c.slide && c.how.guard) c.edge = (c.slide.mode === 1 || (c.how.settle && Math.abs(c.slipAngle) > 0.1)) && !this.lab ? edge(T, c, c.how.ahead) : 0; if (c.plus && c.how.guard && !this.lab && !(c.slide && c.slide.mode === 1)) c.sense_road(T); c.update(inp, dt);
     this.bump(T.fence(c, T.hint), 'fence'); for (const [x, z, r] of this.near(c.x, c.z)) this.bump(c.collide(x, z, r), 'solid');
     const q = T.nearest(c.x, c.z, T.hint); this.s = q.s; this.d = q.d;
     if (this.lab) this.t += dt; else if (this.state === 'run') this.race(q, inp, dt);

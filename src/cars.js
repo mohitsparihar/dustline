@@ -4,6 +4,8 @@ import { inkMat, Geo } from './ink.js';
 import { CARS } from './physics.js';
 import { Weight } from './weight.js';
 import { carPose } from './pose.js';
+import { BodyMotion } from './body_motion.js';
+import { look, richMat, plainMat } from './rich.js';
 
 export const GARAGE = [
   { name: 'Titli 800', short: 'Titli', kind: 'Tiny city hatch, front-wheel drive', line: 'Light, planted and dead straight. Keep your speed up.', stats: [4, 5, 2], num: '11',
@@ -167,7 +169,8 @@ function extras(g, sh, a) {
   for (const z of S0.slice(1)) { const P = side(sh, z + 0.16); for (const s of [1, -1]) g.box(0.035, 0.035, 0.17, s * (P[1][0] * 0.4 + P[2][0] * 0.6 + 0.012), P[1][1] * 0.35 + P[2][1] * 0.65, z + 0.16, 0xd8dce2); } const F = side(sh, zb + 0.55); g.box(0.02, 0.13, 0.14, F[1][0] * 0.5 + F[2][0] * 0.5 + 0.004, (F[1][1] + F[2][1]) / 2, zb + 0.55, line);
   for (const [z, y] of [[zf + 0.075, sh.body[n - 1][1][1] + 0.1], [zb - 0.075, sh.body[0][1][1] + 0.14]]) { const d = Math.sign(z); g.box(0.46, 0.12, 0.02, 0, y, z + d * 0.05, 0xfaf8f0).box(0.07, 0.12, 0.022, -d * 0.19, y, z + d * 0.051, 0x2f5fb0); for (let k = 0; k < 5; k++) g.box(0.035, 0.065, 0.022, -d * (0.1 - k * 0.06), y, z + d * 0.052, DARK); }
 }
-export function buildCar(i, paint, ghost = false) {
+// lamps: 0 to 1, how bright the lights burn. Leave it out for the classic look.
+export function buildCar(i, paint, ghost = false, lamps = null) {
   const spec = CARS[i], info = GARAGE[i], shape = info.body ?? i, sh = SHAPES[shape], [a, b] = info.paints[paint] || info.paints[0];
   const g = new Geo();
   loft(g, sh.body, (st, j, top) => (j === 0 && !top ? (sh.sill ? a : b) : a), 4);
@@ -190,7 +193,7 @@ export function buildCar(i, paint, ghost = false) {
   for (const s of [1, -1]) g.box(0.13, 0.09, 0.09, s * (sh.cabin[3][1][0] + 0.12), sh.cabin[3][1][1] + 0.08, sh.cabin[3][0] + 0.2, a);
   const geo = g.build();
   const root = new THREE.Group(), chassis = new THREE.Group(), body = new THREE.Group(); root.add(chassis); chassis.add(body); chassis.rotation.order = 'YXZ';
-  const mat = ghost ? new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false }) : inkMat({ side: THREE.DoubleSide });
+  const mat = ghost ? new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false }) : lamps === null ? inkMat({ side: THREE.DoubleSide }) : richMat('CAR', { side: THREE.DoubleSide, uniforms: { uPaintA: { value: new THREE.Color(a) }, uPaintB: { value: new THREE.Color(b) }, uLit: { value: lamps }, uBrake: { value: 0 } } });
   const mesh = new THREE.Mesh(geo, mat); mesh.position.z = mid; body.add(mesh);
   const wheels = [];
   if (!ghost) {
@@ -207,10 +210,22 @@ export function buildCar(i, paint, ghost = false) {
     const piv = new THREE.Group(); piv.position.set(sx * (half + 0.02), R, z); piv.rotation.order = 'YXZ';
     const w = new THREE.Mesh(wgeo, mat); w.castShadow = !ghost; piv.add(w); chassis.add(piv); wheels.push(piv);
   }
-  return { root, chassis, body, wheels, spec };
+  return { root, chassis, body, wheels, spec, lights: lamps === null || ghost ? null : shine(geo, mat, body, chassis, mid, spec, lamps) };
+}
+// Glowing lamps, brake lights and a soft shadow under the car, for the richer look.
+function shine(geo, mat, body, chassis, mid, spec, lamps) {
+  const P = geo.attributes.position, C = geo.attributes.color, spots = {}, is = (i, c) => Math.abs(C.getX(i) - c.r) + Math.abs(C.getY(i) - c.g) + Math.abs(C.getZ(i) - c.b) < 0.01, H = new THREE.Color(LAMP), R = new THREE.Color(TAIL);
+  for (let i = 0; i < P.count; i++) { const k = is(i, R) ? 't' : is(i, H) ? 'h' : ''; if (!k || Math.abs(P.getX(i)) < 0.2) continue; const s = (spots[k + (P.getX(i) > 0 ? 1 : 0)] ||= [0, 0, 0, 0]); s[0] += P.getX(i); s[1] += P.getY(i); s[2] += P.getZ(i); s[3]++; }
+  const glow = (c, v) => plainMat({ c: { value: new THREE.Vector3(...c) }, power: { value: v } }, 'varying vec2 u; void main(){ u = position.xy*2.; vec4 e = modelViewMatrix*vec4(0.,0.,0.,1.); gl_Position = projectionMatrix*vec4(e.xy+position.xy*length(modelMatrix[0].xyz),e.z+.3,1.); }', 'varying vec2 u; uniform vec3 c; uniform float power; void main(){ gl_FragColor = vec4(c*pow(max(1.-length(u),0.),2.2)*power,1.); }', { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const tail = glow([1, 0.15, 0.08], 0), head = glow([1, 0.9, 0.65], lamps * 0.8), tails = [];
+  for (const [k, [x, y, z, n]] of Object.entries(spots)) { const front = k[0] === 'h'; if (front && !lamps) continue; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), front ? head : tail); m.scale.setScalar(front ? 1.1 : 0.55); m.position.set(x / n, y / n, z / n + mid + (front ? 0.08 : -0.08)); body.add(m); if (!front) tails.push(m); }
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(spec.track + 1, spec.wheelbase + 2).rotateX(-Math.PI / 2), plainMat({}, 'varying vec2 u; void main(){ u = abs(uv*2.-1.); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', 'varying vec2 u; void main(){ gl_FragColor = vec4(.05,.05,.1,.5*(1.-smoothstep(0.,1.,length(max(u-vec2(.45,.55),0.)/vec2(.55,.45))))); }', { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  under.position.set(0, 0.06, mid); under.renderOrder = -1; chassis.add(under); let on = 0;
+  return { brake(v, dt) { on += Math.max(-dt * 10, Math.min(dt * 10, (v > 0.1 ? 1 : 0) - on)); mat.userData.own.uBrake.value = on; tail.uniforms.power.value = on * 0.45 + lamps * 0.3; for (const m of tails) m.visible = on + lamps > 0; } };
 }
 // Place the model from simulation state. dt smooths the suspension; leave it out to snap into place.
 export function poseCar(m, c, dt = 0) {
+  if (c.plus) return (m.motion ||= new BodyMotion()).pose(m, c, dt);
   const p = carPose(c), k = dt ? 1 - Math.exp(-dt * 22) : 1, b = (m.weight ||= new Weight(c.spec)); if (!dt) b.reset(); b.update(c, [p.leanP, p.leanR], dt);
   m.root.position.set(c.x, p.y, c.z); m.root.rotation.set(0, c.yaw, 0); m.chassis.rotation.set(-p.pitch, 0, p.roll);
   m.body.rotation.set(-b.pitch, 0, b.roll); m.body.position.y = b.heave;

@@ -45,21 +45,22 @@ export function inkMat(opts = {}) {
 
 // Small geometry builder: coloured faces merged into one buffer.
 export class Geo {
-  constructor() { this.p = []; this.c = []; }
+  static parts = false; // remember the shapes a thing is made of, for the richer look (foliage.js)
+  constructor() { this.p = []; this.c = []; this.parts = []; }
   tri(a, b, c, col) { const k = new THREE.Color(col); this.p.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) this.c.push(k.r, k.g, k.b); return this; }
   quad(a, b, c, d, col) { return this.tri(a, b, c, col).tri(a, c, d, col); }
   add(geo, col, m) {
     const g = (geo.index ? geo.toNonIndexed() : geo.clone()); if (m) g.applyMatrix4(m);
-    const k = new THREE.Color(col), a = g.attributes.position.array;
+    const k = new THREE.Color(col), a = g.attributes.position.array; if (Geo.parts) this.parts.push({ type: Geo.of ? 'box' : geo.type, par: Geo.of || geo.parameters, col: k, m: m ? m.clone() : new THREE.Matrix4(), a: this.p.length / 3, b: (this.p.length + a.length) / 3 });
     for (let i = 0; i < a.length; i += 3) { this.p.push(a[i], a[i + 1], a[i + 2]); this.c.push(k.r, k.g, k.b); }
     return this;
   }
   box(w, h, d, x, y, z, col, ry = 0, rx = 0, rz = 0) {
-    return this.add(new THREE.BoxGeometry(w, h, d), col, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z));
+    Geo.of = { w, h, d, x, y, z, ry, rx, rz }; try { return this.add(new THREE.BoxGeometry(w, h, d), col, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); } finally { Geo.of = null; }
   }
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.computeVertexNormals(); return g;
+    g.computeVertexNormals(); if (this.parts.length) g.userData.parts = this.parts; return g;
   }
 }

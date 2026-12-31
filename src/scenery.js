@@ -50,7 +50,7 @@ function streets(w) {
     w.scatter(kolkataHouse(4), w.spots(150, 15, 90, (x, z, q) => q.d > T.w + 15), false, 300); w.scatter(neem, w.spots(60, 12, 60, (x, z, q) => q.d > T.w + 11), true, 300);
     lamps(w, 0xfff0b0, 34, 1.3); w.flagLines([0.06, 0.13, 0.2, 0.3, 0.42, 0.55, 0.68, 0.8, 0.93]);
   } else if (st.city === 'mumbai') {
-    const level = -T.route.base + 1, sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: st.colors.sea })), mid = T.pose(T.length / 2); sea.position.set(mid.x, level, mid.z); w.scene.add(sea);
+    const level = -T.route.base + 1, sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: st.colors.sea })), mid = T.pose(T.length / 2); sea.position.set(mid.x, level, mid.z); w.scene.add(w.sea(sea, st.colors.sea));
     const open = (i, s) => s === st.shore[0] && i < st.shore[1];
     kerb(w, 0.55, 0.6, 0x2a2838, 0xf6f0e0); terrace(w, [0, 1, 2, 3].map(mumbaiHouse), 15.5, 5, (i, s) => !open(i, s));
     const palm = new Geo().add(cyl(0.13, 0.2, 7.5, 5), 0x8a6a58, M4(0, 3.65, 0)).add(ico(0.34), 0x3a7a54, M4(0, 7.2, 0)); for (let k = 0; k < 8; k++) palm.box(0.45, 0.06, 2.6, Math.sin(k * 0.785) * 1.1, 6.7, Math.cos(k * 0.785) * 1.1, k & 1 ? 0x4f8f58 : 0x3a7a54, k * 0.785, 0.42); const pl = []; for (let i = 20; i < T.n - 20; i += 9) for (const s of [1, -1]) { const [x, , z] = w.at(i, s * (T.w + 3.4)), q = T.nearest(x, z); if (q.d > T.w + 3) pl.push({ x, z, y: q.h - 0.1, r: R() * 6, s: 0.8 + R() * 0.35 }); } w.scatter(palm.build(), pl, true, 420);

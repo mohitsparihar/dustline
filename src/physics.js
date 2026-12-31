@@ -40,6 +40,10 @@ export const SURFACES = {
 // with the foot off the gas, as a share of flat out. soft: how much deeper slides go on loose ground. sway: how far the body leans (drawing only).
 // guard: how firmly a slide about to leave the road is turned back, looking ahead so many seconds.
 export const HANDLING = {
+  // Easy, Medium and Hard come from the Godot version and only run on its car (physics_plus.js). Medium drives like Fusion.
+  easy: { name: 'Easy', grip: 1.4, steer: 0.85, sense: 0.28, catch: 0.7, spin: 1, traction: 0.8, brakes: 1, carry: 0.5, flow: 1, angle: 0.65, tight: 1.15, cruise: 0.93, scrub: 0.53, guard: 0.95, ahead: 1.5, bounce: 0.12, scrape: 0.12, wall: 0.25 },
+  medium: { name: 'Medium', grip: 1.36, steer: 0.78, sense: 0.27, catch: 0, spin: 1, traction: 0.5, brakes: 0.9, carry: 0.44, flow: 1, slide: 0.95, angle: 0.65, tight: 1.15, cruise: 0.93, scrub: 0.53, guard: 0.95, ahead: 1.5, bounce: 0.13, scrape: 0.16, wall: 0.2 },
+  hard: { name: 'Hard', grip: 1.06, steer: 0.62, sense: 0.24, catch: 0, spin: 0.6, traction: 0.35, brakes: 0.7, carry: 0, slide: 1, angle: 0.62, bounce: 0.13, scrape: 0.16, wall: 0.2 },
   flair: { name: 'Flair', grip: 1.32, steer: 0.76, sense: 0.27, catch: 0, spin: 1, traction: 0.45, brakes: 0.9, carry: 0.76, flow: 1, slide: 0.95, angle: 0.72, tight: 1.15, cruise: 1, scrub: 0.53, guard: 1.2, ahead: 1.13, build: 0.26, settle: 0.7, pedals: 0.82, trail: 0.6, soft: 0.41, sway: 1.5, bounce: 0.13, scrape: 0.16, wall: 0.2 },
   fusion: { name: 'Fusion', grip: 1.36, steer: 0.78, sense: 0.27, catch: 0, spin: 1, traction: 0.5, brakes: 0.9, carry: 0.44, flow: 1, slide: 0.95, angle: 0.65, tight: 1.15, cruise: 0.93, scrub: 0.53, guard: 0.95, ahead: 1.5, bounce: 0.13, scrape: 0.16, wall: 0.2 },
   drift: { name: 'Drift', grip: 1.25, steer: 0.8, sense: 0.28, catch: 0.7, spin: 1, traction: 0.75, brakes: 1, carry: 0.4, slide: 1, angle: 0.62, bounce: 0.13, scrape: 0.16, wall: 0.2 },

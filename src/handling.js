@@ -3,8 +3,12 @@
 // goals: a preset's own drift targets per road; roads added later fall back to the shared ones times drift.
 import * as legacy from './legacy/physics33.js';
 import * as current from './physics.js';
+import * as plus from './physics_plus.js';
 import { DRIFT_GOALS, FLAIR_GOALS, DRIFT_STAMPS } from './score.js';
 export const PRESETS = {
+  easy: { name: 'Easy', physics: plus, how: current.HANDLING.easy, pace: 1.11, about: 'Lots of steering and road help. The car stays on the road while you learn it.' },
+  medium: { name: 'Medium', physics: plus, how: current.HANDLING.medium, pace: 1.14, drift: 15, goals: DRIFT_GOALS, about: 'Easy to drive, with long drifts. Tap the handbrake in a bend, hold the gas to keep sliding, brake to tighten.' },
+  hard: { name: 'Hard', physics: plus, how: current.HANDLING.hard, pace: 1.23, drift: 15, goals: DRIFT_GOALS, about: 'Little help, and the car is free to slide. You start the slide and you hold it.' },
   flair: { name: 'Flair', physics: current, how: current.HANDLING.flair, pace: 1.14, drift: 20, goals: FLAIR_GOALS, about: 'The liveliest car. Turn in, let the tail swing, and ride it out. Lifting off swings it too; gas pulls you straight.' },
   fusion: { name: 'Fusion', physics: current, how: current.HANDLING.fusion, pace: 1.14, drift: 15, goals: DRIFT_GOALS, about: 'Easy to drive, with long drifts. Tap the handbrake in a bend, hold the gas to keep sliding, brake to tighten.' },
   drift: { name: 'Drift', physics: current, how: current.HANDLING.drift, pace: 1.17, drift: 15, goals: DRIFT_GOALS, about: 'Start a drift with the handbrake, a brake tap, a lift or a flick. Hold gas to keep it, brake to dive in.' },
@@ -16,5 +20,5 @@ export const PRESETS = {
 };
 export const goalsFor = (id, p) => { const P = PRESETS[p]; return (P.goals && P.goals[id.split('~')[0]]) || DRIFT_STAMPS[id].map((n) => n * (P.drift || 1)); };
 export const wonOf = (id, p, points) => goalsFor(id, p).filter((n) => points >= n).length;
-export const DEFAULT = 'rally';
+export const DEFAULT = 'rally', MAIN = ['easy', 'medium', 'hard']; // MAIN: the three everybody is offered; the rest are earlier styles, kept with their records
 export const preset = (id) => (PRESETS[id] ? id : DEFAULT);
