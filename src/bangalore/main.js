@@ -1,7 +1,8 @@
-// First playable Bengaluru slice in Dustline's poster language.
+// Playable Bengaluru slice in Dustline's poster language.
 // Street notes used here: MG Road metro and median, Brigade Road retail, Church Street pavers,
 // Dr Ambedkar Road with Vidhana Soudha and the High Court, Cubbon trees, Avenue Road umbrellas,
-// and the KR Market flyover. No Street View imagery is used.
+// the KR Market flyover, Majestic / Gubbi Thotadappa Road, Commercial Street, Chickpet, and
+// Lalbagh West Gate on a tree-lined RV Road. No Street View imagery is used.
 import * as THREE from 'three';
 import { ink, inkMat, Geo } from '../ink.js';
 
@@ -29,9 +30,9 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(PAL.sky);
-scene.fog = new THREE.Fog(PAL.horizon, 90, 280);
+scene.fog = new THREE.Fog(PAL.horizon, 110, 360);
 
-const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 500);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 640);
 const sun = new THREE.DirectionalLight(0xffffff, Math.PI);
 sun.position.set(40, 70, 18);
 sun.castShadow = true;
@@ -54,10 +55,17 @@ const M4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
 const ROADS = [
   { name: 'Mahatma Gandhi Road', x0: -96, x1: 96, z0: -6.4, z1: 6.4 },
   { name: 'Dr Ambedkar Road', x0: -30, x1: -10, z0: -6.4, z1: 40 },
-  { name: 'Brigade Road', x0: 17, x1: 33, z0: -82, z1: 6.4 },
+  { name: 'Brigade Road', x0: 17, x1: 33, z0: -124, z1: 6.4 },
   { name: 'Church Street', x0: 47.4, x1: 58.2, z0: -62, z1: 6.4 },
   { name: 'Avenue Road', x0: -79, x1: -65, z0: -56, z1: 6.4 },
   { name: 'Nawab Hyder Ali Khan Road', x0: -92, x1: -52, z0: -68, z1: -56 },
+  { name: 'Mahatma Gandhi Road', x0: 90, x1: 124, z0: -6.4, z1: 6.4 },
+  { name: 'Commercial Street', x0: 108, x1: 118.6, z0: -4, z1: 50 },
+  { name: 'Mahatma Gandhi Road', x0: -128, x1: -90, z0: -6.4, z1: 6.4 },
+  { name: 'Chickpet', x0: -122.4, x1: -111.2, z0: -48, z1: 6.4 },
+  { name: 'Gubbi Thotadappa Road', x0: -178, x1: -118, z0: -6.4, z1: 6.4 },
+  { name: 'Gubbi Thotadappa Road', x0: -176, x1: -152, z0: -16, z1: 52 },
+  { name: 'RV Road', x0: -6, x1: 72, z0: -136, z1: -120 },
 ];
 
 function onRoad(x, z, pad = 0.4) {
@@ -70,8 +78,10 @@ function streetAt(x, z) {
 
 function ground() {
   const g = new Geo();
-  g.box(240, 0.4, 220, 0, -0.22, -6, PAL.lawn);
+  g.box(460, 0.4, 360, -28, -0.22, -22, PAL.lawn);
   g.box(70, 0.42, 52, -22, -0.18, 32, PAL.park);
+  g.box(96, 0.42, 46, 30, -0.18, -164, PAL.park);
+  g.box(36, 0.42, 28, -144, -0.18, 28, 0xc8c2b4);
   for (const r of ROADS) {
     const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
     const col = r.name === 'Church Street' ? PAL.paver : PAL.road;
@@ -84,21 +94,23 @@ function ground() {
 
 function kerbs() {
   const g = new Geo();
-  const strip = (x0, x1, z0, z1) => {
+  const insideOther = (x, z, self) => ROADS.some((o) => o !== self && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1);
+  const strip = (r) => {
+    const { x0, x1, z0, z1 } = r;
     const alongX = x1 - x0 > z1 - z0;
     if (alongX) {
       for (let x = x0; x < x1; x += 1.6) {
-        g.box(0.8, 0.28, 0.45, x, 0.14, z0 - 0.3, ((x / 1.6) | 0) & 1 ? PAL.edge : PAL.kerbB);
-        g.box(0.8, 0.28, 0.45, x, 0.14, z1 + 0.3, ((x / 1.6) | 0) & 1 ? PAL.edge : PAL.kerbB);
+        if (!insideOther(x, z0 - 0.3, r)) g.box(0.8, 0.28, 0.45, x, 0.14, z0 - 0.3, ((x / 1.6) | 0) & 1 ? PAL.edge : PAL.kerbB);
+        if (!insideOther(x, z1 + 0.3, r)) g.box(0.8, 0.28, 0.45, x, 0.14, z1 + 0.3, ((x / 1.6) | 0) & 1 ? PAL.edge : PAL.kerbB);
       }
     } else {
       for (let z = z0; z < z1; z += 1.6) {
-        g.box(0.45, 0.28, 0.8, x0 - 0.3, 0.14, z, ((z / 1.6) | 0) & 1 ? PAL.edge : PAL.kerbB);
-        g.box(0.45, 0.28, 0.8, x1 + 0.3, 0.14, z, ((z / 1.6) | 0) & 1 ? PAL.edge : PAL.kerbB);
+        if (!insideOther(x0 - 0.3, z, r)) g.box(0.45, 0.28, 0.8, x0 - 0.3, 0.14, z, ((z / 1.6) | 0) & 1 ? PAL.edge : PAL.kerbB);
+        if (!insideOther(x1 + 0.3, z, r)) g.box(0.45, 0.28, 0.8, x1 + 0.3, 0.14, z, ((z / 1.6) | 0) & 1 ? PAL.edge : PAL.kerbB);
       }
     }
   };
-  for (const r of ROADS) strip(r.x0, r.x1, r.z0, r.z1);
+  for (const r of ROADS) strip(r);
   add(g.build(), false);
 }
 
@@ -124,6 +136,13 @@ function trees() {
   }
   for (let z = -74; z < -12; z += 12) rainTree(g, 35.4, z, 0.9);
   rainTree(g, 60.5, -18, 1); rainTree(g, 45.5, -34, 0.85);
+  for (let x = -4; x <= 68; x += 10) {
+    if (x > 14 && x < 36) continue;
+    rainTree(g, x, -116.5, 1.15);
+    rainTree(g, x + 3, -140.5, 1.25);
+  }
+  for (let z = -156; z <= -146; z += 8) rainTree(g, 8, z, 1.3), rainTree(g, 48, z, 1.2);
+  for (let z = 10; z <= 48; z += 9) rainTree(g, -180.5, z, 1), rainTree(g, -147.5, z, 0.95);
   add(g.build());
 }
 
@@ -245,9 +264,9 @@ function autoMesh(body) {
   g.add(cyl(0.11, 0.11, 0.06, 8), PAL.lamp, new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0.85, 0.97));
   return g.build();
 }
-function busMesh() {
+function busMesh(body = PAL.bus) {
   const g = new Geo();
-  g.box(2.4, 2.3, 8.4, 0, 1.8, 0, PAL.bus).box(2.44, 0.5, 8.44, 0, 1.25, 0, PAL.cream);
+  g.box(2.4, 2.3, 8.4, 0, 1.8, 0, body).box(2.44, 0.5, 8.44, 0, 1.25, 0, PAL.cream);
   g.box(2.46, 0.8, 7.4, 0, 2.35, -0.2, PAL.glass).box(1.6, 0.3, 0.1, 0, 0.95, 4.22, PAL.lamp);
   for (const s of [1, -1]) for (const z of [2.7, -2.5]) g.add(cyl(0.52, 0.52, 0.34, 10), PAL.tyre, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * 1.08, 0.52, z));
   return g.build();
@@ -311,6 +330,163 @@ function traffic() {
   place(stallCart(), -80, -22, 0.4); place(stallCart(), -63.5, -40, -0.3); place(stallCart(), -78, -61, 1.2);
   const shirts = [0xe2502f, 0xf5c945, 0x2b8c96, 0xd84f8c, 0xf4efe0];
   [[-36, 7.4], [-18, 8], [10, -7.6], [26, -14], [50, -12], [-74, -14], [-20, 22], [6, 30], [-20, 48]].forEach((p, i) => place(personMesh(shirts[i % 5]), p[0], p[1], i));
+  place(busMesh(0x2f8f5a), -158, 12, 0);
+  place(busMesh(), -170, 26, Math.PI);
+  place(busMesh(0x2f8f5a), -158, 38, 0.1);
+  place(autoMesh(PAL.autoG), -156, -2, 1.4);
+  place(autoMesh(PAL.autoY), -170, 4, -1.2);
+  for (const [x, z, r] of [[109.2, 12, 0.2], [117.4, 18, 1.4], [109.4, 28, -0.3], [117.2, 36, 2], [-120.6, -16, 0.4], [-113, -28, 1.6], [-120.2, -36, 0.1]]) place(scooterMesh(), x, z, r);
+  [[107.2, 14], [119.4, 22], [107.4, 34], [119.2, 40], [-123.2, -18], [-110.2, -26], [-123, -38], [-110.4, -12], [-123.4, -30], [-146, 20], [-146, 28], [-146, 34], [-140, 42], [-150, 14], [-178, 18], [-178, 32], [18, -138], [36, -138.4], [24, -138.6]].forEach((p, i) => place(personMesh(shirts[i % 5]), p[0], p[1], i));
+  place(busMesh(), -170, 8, 0);
+  place(busMesh(0x2f8f5a), -170, 42, Math.PI);
+}
+
+const movers = [];
+function loop(points, speed, geo, phase = 0) {
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  scene.add(mesh);
+  let len = 0;
+  const seg = [];
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    seg.push(d); len += d;
+  }
+  movers.push({ mesh, points, seg, len, speed, dist: phase * len });
+}
+function startTraffic() {
+  const east = [];
+  const west = [];
+  for (let x = -88; x <= 88; x += 22) east.push([x, 3.5]);
+  for (let x = 88; x >= -88; x -= 22) west.push([x, -3.5]);
+  loop([...east, ...west], 7.5, autoMesh(PAL.autoG), 0.05);
+  loop([...east, ...west], 6.2, autoMesh(PAL.autoY), 0.42);
+  loop([...east, ...west], 5.4, busMesh(), 0.7);
+  const majesticLoop = [[-170, -2], [-170, 44], [-158, 44], [-158, -2]];
+  loop(majesticLoop, 5.8, busMesh(0x2f8f5a), 0.1);
+  loop(majesticLoop, 6.4, busMesh(), 0.55);
+  loop([[-168, 2], [-130, 2], [-130, -2], [-168, -2]], 6.8, autoMesh(PAL.autoY), 0.3);
+  loop([[4, -126], [64, -126], [64, -130], [4, -130]], 4.2, autoMesh(PAL.autoG), 0.2);
+}
+function stepTraffic(dt) {
+  for (const m of movers) {
+    m.dist = (m.dist + m.speed * dt) % m.len;
+    let left = m.dist;
+    for (let i = 0; i < m.seg.length; i++) {
+      if (left > m.seg[i]) { left -= m.seg[i]; continue; }
+      const a = m.points[i], b = m.points[(i + 1) % m.points.length];
+      const f = m.seg[i] ? left / m.seg[i] : 0;
+      const x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f;
+      m.mesh.position.set(x, 0, z);
+      m.mesh.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      break;
+    }
+  }
+  canvas.dataset.traffic = movers[0] ? movers[0].mesh.position.x.toFixed(1) : '';
+}
+
+function shelter(g, x, z, ry) {
+  const roof = new THREE.CylinderGeometry(2.4, 2.4, 7.2, 8, 1, true, 0, Math.PI);
+  g.add(roof, 0xd9d3c6, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, ry, Math.PI / 2)).setPosition(x, 2.5, z));
+  g.box(0.18, 2.5, 0.18, x - 3.2, 1.25, z, 0x8a8680, ry);
+  g.box(0.18, 2.5, 0.18, x + 3.2, 1.25, z, 0x8a8680, ry);
+}
+
+function majestic() {
+  const g = new Geo();
+  // Divided Gubbi Thotadappa Road: black-and-white median, pedestrian rail, bus bays.
+  for (let z = -12; z < 50; z += 2.2) g.box(1.2, 0.18, 1.1, -164, 0.12, z, (z / 2.2) & 1 ? PAL.edge : PAL.kerbB);
+  for (let z = -10; z < 48; z += 2.4) {
+    g.box(0.08, 0.9, 0.08, -166.2, 0.55, z, 0xd8d2c4);
+    g.box(0.08, 0.08, 2.2, -166.2, 0.95, z, 0xd8d2c4);
+  }
+  shelter(g, -148.5, 16, 0);
+  shelter(g, -148.5, 30, 0);
+  shelter(g, -180.2, 22, Math.PI);
+  shelter(g, -180.2, 36, Math.PI);
+  // Metro entrance and a simple skywalk across the station road.
+  g.box(8, 5.2, 6, -140, 2.6, 18, 0xe8e2d4);
+  g.box(8.2, 0.4, 6.2, -140, 5.4, 18, PAL.metro);
+  g.box(3.2, 2.4, 0.2, -140, 1.4, 14.9, PAL.glass);
+  g.box(28, 0.45, 3.2, -164, 6.4, 40, 0xb7b1a6);
+  g.box(1.2, 6.2, 1.2, -176.5, 3.1, 40, 0x9a948a);
+  g.box(1.2, 6.2, 1.2, -151.5, 3.1, 40, 0x9a948a);
+  g.box(28, 0.9, 0.12, -164, 6.9, 38.5, 0xd8d2c4);
+  g.box(28, 0.9, 0.12, -164, 6.9, 41.5, 0xd8d2c4);
+  // Flags and bunting on the bus-station plaza.
+  const flags = [0xe2502f, 0xf5c22e, 0x2f8f4a, 0x2f6fc0, 0xf4efe0];
+  for (let i = 0; i < 6; i++) {
+    const x = -146 + i * 3.2;
+    g.add(cyl(0.05, 0.06, 5.4, 5), 0x5a564c, M4(x, 2.7, 44));
+    g.box(1.3, 0.8, 0.06, x + 0.7, 4.8, 44, flags[i % 5]);
+  }
+  for (let i = 0; i < 10; i++) g.box(0.7, 0.45, 0.08, -147 + i * 1.5, 4.2, 41.5, flags[i % 5]);
+  add(g.build());
+}
+
+function commercialStreet() {
+  const g = new Geo();
+  const fronts = [0xe7c9a4, 0xd9b48a, 0xf0e0c4, 0xc9a07a];
+  const signs = [0xe2502f, 0x2b8c96, 0xf5c22e, 0xd84f8c, 0x2f6fc0];
+  for (let z = 8; z <= 46; z += 7) {
+    const h = 11 + ((z / 7) | 0) % 3;
+    g.box(7.2, h, 6.2, 102.2, h / 2, z, fronts[((z / 7) | 0) % 4]);
+    g.box(7.2, h + 1, 6.2, 124.6, (h + 1) / 2, z, fronts[((z / 7) | 0 + 1) % 4]);
+    g.box(0.12, 2.3, 2.6, 105.9, 1.3, z, 0x6a4030);
+    g.box(0.12, 2.3, 2.6, 120.9, 1.3, z, PAL.glass);
+    g.box(1.6, 0.7, 0.08, 106.2, 3.4, z, signs[((z / 7) | 0) % 5]);
+    g.box(1.6, 0.7, 0.08, 120.6, 3.6, z + 0.4, signs[((z / 7) | 0 + 2) % 5]);
+    g.box(0.08, 1.8, 1.1, 106.4, 5.2, z, signs[((z / 7) | 0 + 1) % 5]);
+  }
+  for (let z = 18; z <= 44; z += 8) {
+    g.box(11.2, 0.12, 0.55, 113.3, 8.6, z, signs[((z / 8) | 0) % 5]);
+    g.box(0.45, 1.5, 0.08, 108.6, 6.8, z, 0xf5c22e);
+    g.box(0.45, 1.5, 0.08, 118, 6.8, z, 0xe2502f);
+  }
+  add(g.build());
+}
+
+function chickpet() {
+  const g = new Geo();
+  const fronts = [0xd9b48a, 0xc9a07a, 0xe4c8a4, 0xcfb08a];
+  for (let z = -44; z <= 2; z += 6.5) {
+    const h = 10 + ((z / 6.5) | 0) % 3;
+    g.box(6.4, h, 5.8, -128.2, h / 2, z, fronts[((z / 6.5) | 0) % 4]);
+    g.box(6.4, h + 0.8, 5.8, -105.4, (h + 0.8) / 2, z, fronts[((z / 6.5) | 0 + 1) % 4]);
+    g.box(0.12, 2.2, 2.4, -124.9, 1.2, z, 0x5a3a2a);
+    g.box(0.12, 2.2, 2.4, -108.7, 1.2, z, 0x6a4030);
+    g.box(1.1, 0.35, 0.7, -123.6, 0.4, z + 1.6, 0xc45a3a);
+  }
+  for (let i = 0; i < 8; i++) {
+    const z = -42 + i * 5.5;
+    g.box(14, 0.04, 0.04, -116.8, 7.4, z, 0x2a2838);
+    g.box(0.04, 0.04, 5.2, -120 + (i % 3), 7.1, z + 1.4, 0x3a3850);
+    g.box(0.04, 1.6, 0.04, -121.5, 6.6, z, 0x2a2838);
+  }
+  add(g.build());
+}
+
+function lalbagh() {
+  const g = new Geo();
+  // West Gate: stone piers and an arch, with bougainvillea on the park side.
+  g.box(2.2, 7.2, 2.2, 22, 3.6, -143.5, 0xe4d2b0);
+  g.box(2.2, 7.2, 2.2, 34, 3.6, -143.5, 0xe4d2b0);
+  g.box(14.4, 1.6, 2.4, 28, 7.6, -143.5, 0xeadcc0);
+  for (let i = 0; i <= 8; i++) {
+    const t = Math.PI * (i / 8);
+    g.box(1.35, 1.05, 2.1, 28 + Math.cos(t) * 5.1, 3.4 + Math.sin(t) * 3.6, -143.5, 0xe8d8b8);
+  }
+  g.box(3.4, 2.6, 2.2, 16.5, 1.3, -139.2, 0xf0e6d0);
+  g.box(1.6, 0.7, 0.08, 16.5, 2.2, -138, 0x2f6fc0);
+  g.box(1.8, 0.7, 1.1, 38.5, 0.55, -139, 0xc47a3a);
+  g.box(0.4, 0.28, 0.4, 38.2, 1.05, -139, 0xe2502f);
+  g.box(0.35, 0.25, 0.35, 38.9, 1.02, -138.7, 0xf5c22e);
+  for (const [x, z] of [[18, -148], [38, -149], [12, -152], [46, -151]]) {
+    g.add(ico(1.3), 0xd84f8c, M4(x, 2.2, z));
+    g.add(ico(0.9), 0xc43a78, M4(x + 0.8, 2.8, z + 0.3));
+  }
+  add(g.build());
 }
 
 function lamps() {
@@ -322,7 +498,8 @@ function lamps() {
   add(g.build(), false);
 }
 
-ground(); kerbs(); trees(); shops(); umbrellas(); metro(); flyover(); vidhana(); highCourt(); traffic(); lamps();
+ground(); kerbs(); trees(); shops(); umbrellas(); metro(); flyover(); vidhana(); highCourt();
+majestic(); commercialStreet(); chickpet(); lalbagh(); traffic(); startTraffic(); lamps();
 
 const car = new THREE.Mesh(hatchMesh(), mat);
 car.castShadow = true;
@@ -337,6 +514,10 @@ addEventListener('keydown', (e) => {
   if (key === '3') hop(25, -24, Math.PI);
   if (key === '4') hop(-72, -44, 0);
   if (key === '5') hop(52.8, -22, Math.PI);
+  if (key === '6') hop(113.3, 16, 0);
+  if (key === '7') hop(-116.8, -22, Math.PI);
+  if (key === '8') hop(-158, 14, 0);
+  if (key === '9') hop(28, -128, Math.PI);
   if (key === 'r') reset();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) e.preventDefault();
 });
@@ -351,10 +532,16 @@ for (const b of document.querySelectorAll('#pad button')) {
 const state = { x: -48, z: 4.5, a: Math.PI / 2, v: 0 };
 function reset() { state.x = -48; state.z = 4.5; state.a = Math.PI / 2; state.v = 0; snapCam(); }
 function hop(x, z, a) { state.x = x; state.z = z; state.a = a; state.v = 0; snapCam(); }
+function lookHeight() {
+  const name = streetAt(state.x, state.z);
+  if (name === 'Dr Ambedkar Road' && state.z > 22) return 8;
+  if (name === 'RV Road') return 4.4;
+  if (name === 'Gubbi Thotadappa Road') return 3.6;
+  return 1.1;
+}
 function snapCam() {
   camera.position.set(state.x - Math.sin(state.a) * 11, 10.6, state.z - Math.cos(state.a) * 11);
-  const civic = streetAt(state.x, state.z) === 'Dr Ambedkar Road' && state.z > 22;
-  camera.lookAt(state.x + Math.sin(state.a) * 12, civic ? 8 : 1.1, state.z + Math.cos(state.a) * 12);
+  camera.lookAt(state.x + Math.sin(state.a) * 12, lookHeight(), state.z + Math.cos(state.a) * 12);
 }
 
 function resize() {
@@ -404,14 +591,15 @@ function tick(now) {
   const cx = state.x - Math.sin(state.a) * back;
   const cz = state.z - Math.cos(state.a) * back;
   camera.position.lerp(new THREE.Vector3(cx, height, cz), 1 - Math.pow(0.001, dt));
-  const civic = streetAt(state.x, state.z) === 'Dr Ambedkar Road' && state.z > 22;
-  camera.lookAt(state.x + Math.sin(state.a) * 12, civic ? 8 : 1.1, state.z + Math.cos(state.a) * 12);
+  camera.lookAt(state.x + Math.sin(state.a) * 12, lookHeight(), state.z + Math.cos(state.a) * 12);
   camera.fov = 46 + Math.min(11, Math.abs(state.v) * 0.45);
   camera.updateProjectionMatrix();
   sun.position.set(state.x - 28, 64, state.z - 36);
   sun.target.position.set(state.x, 0, state.z);
 
+  stepTraffic(dt);
   streetEl.textContent = streetAt(state.x, state.z);
+  streetEl.dataset.pos = `${state.x.toFixed(1)},${state.z.toFixed(1)}`;
   speedEl.textContent = String(Math.round(Math.abs(state.v) * 3.6));
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
