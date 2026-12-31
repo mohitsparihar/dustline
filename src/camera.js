@@ -3,7 +3,7 @@
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const FOLLOW = 6.6, MAX_TURN = 1.6, MAX_LOOK = 0.19; // spring speed; radians a second; radians
 export class Chase {
-  reset(c) { this.dir = c.yaw; this.rate = 0; this.look = 0; this.tip = 0; this.slope = 0; this.y = null; this.fov = 46; this.push = 0; this.v = null; this.dip = 0; this.vd = 0; return this; }
+  reset(c) { this.dir = c.yaw; this.rate = 0; this.look = 0; this.tip = 0; this.slope = 0; this.y = null; this.fov = 46; this.push = 0; this.v = null; this.dip = 0; this.vd = 0; this.swing = this.vs = this.open = this.float = this.side = 0; this.was = null; return this; }
   // The car came down: the view sinks with it and comes back once, instead of shaking. v: 0 to 1.
   land(v) { this.vd -= 3.2 * Math.min(1, v); }
   // c: the drawn car. road: { ahead: how far the road ahead turns from the direction of travel, rise: metres it climbs, ground(x, z) }
@@ -24,6 +24,17 @@ export class Chase {
     this.slope += (road.rise * 0.6 - this.slope) * ease(3); const ah = high ? 1.6 + v * 3.6 : 7 + v * 6, a = this.dir + this.look;
     this.fov += ((high ? 44 : 46) + 11 * clamp((c.speed - 10) / 45, 0, 1) - this.fov) * ease(3);
     this.tip += ((calm ? 0 : clamp(c.yawRate * c.speed * 0.0022, -0.035, 0.035)) - this.tip) * ease(4);
-    return { x: px, y: Math.max(this.y + this.dip, floor), z: pz, lx: c.x + Math.sin(a) * ah, ly: c.y + (high ? 0.5 : 0.9 + this.slope), lz: c.z + Math.cos(a) * ah, dir: this.dir, fov: this.fov, tip: calm ? 0 : this.tip };
+    if (calm || !c.how || !c.how.sway) this.swing = this.vs = this.open = this.float = 0; else this.alive(c, slide, dt, high ? 0.6 : 1);
+    return { x: px + cz * this.swing, y: Math.max(this.y + this.dip, floor) + this.float, z: pz - sx * this.swing, lx: c.x + Math.sin(a) * ah, ly: c.y + (high ? 0.5 : 0.9 + this.slope), lz: c.z + Math.cos(a) * ah, dir: this.dir, fov: this.fov + this.open, tip: calm ? 0 : this.tip };
+  }
+  // Flair only: the view hangs a little wide as the car is thrown into a bend, opens up while it slides and floats over jumps. All of
+  // it is slow and small, so the picture stays readable. The idea comes from the Enhanced car experiment.
+  alive(c, slide, dt, much) {
+    if (dt <= 0) return; const sx = Math.sin(this.dir), cz = Math.cos(this.dir), v = [c.vx, c.vz], was = this.was || v; this.was = v;
+    const across = clamp(((v[0] - was[0]) * cz - (v[1] - was[1]) * sx) / dt, -13, 13), ease = (r) => 1 - Math.exp(-dt * r);
+    this.side += (across - this.side) * ease(6); const want = clamp(-this.side * 0.05, -0.55, 0.55) * much;
+    for (let left = dt; left > 1e-6; ) { const h = Math.min(left, 1 / 240); left -= h; this.vs += ((want - this.swing) * 20 - this.vs * 8.5) * h; this.swing += this.vs * h; }
+    this.open += (clamp((Math.abs(slide) - 0.12) / 0.45, 0, 1) * 4 * much - this.open) * ease(2.4);
+    this.float += ((c.air > 0.2 ? 0.5 : 0) * much - this.float) * ease(2.2);
   }
 }
