@@ -1,0 +1,59 @@
+; Engine configuration file.
+
+config_version=5
+
+[application]
+
+config/name="Dustline"
+config/description="Dustline rally game, native Godot port of Dustline 3.16.2"
+config/version="3.16.2-modes"
+run/main_scene="res://main.tscn"
+run/max_fps=60
+config/quit_on_go_back=false
+config/icon="res://icon.png"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+boot_splash/bg_color=Color(0.137, 0.125, 0.29, 1)
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+window/handheld/orientation=4
+window/energy_saving/keep_screen_on=true
+
+[input_devices]
+
+sensors/enable_accelerometer=true
+sensors/enable_gravity=true
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0.137, 0.125, 0.29, 1)
+
+[shader_globals]
+
+ink_col={"type": "vec3", "value": Vector3(0.01, 0.05, 0.07)}
+ink_tint={"type": "vec3", "value": Vector3(1, 1, 1)}
+ink_fog={"type": "vec3", "value": Vector3(0.9, 0.9, 0.8)}
+ink_range={"type": "vec2", "value": Vector2(160, 3000)}
+ink_dot={"type": "float", "value": 3.1}
+ink_night={"type": "float", "value": 0.0}
+ink_head={"type": "vec3", "value": Vector3(0, 0, 0)}
+ink_head_dir={"type": "vec2", "value": Vector2(0, 1)}
+fx_sky={"type": "vec3", "value": Vector3(0.3, 0.5, 0.7)}
+fx_sun={"type": "vec3", "value": Vector3(1, 1, 0.9)}
+fx_sun_dir={"type": "vec3", "value": Vector3(0.5, 0.7, 0.3)}
+fx_car={"type": "vec4", "value": Vector4(0, -1000, 0, 0)}
+fx_car_v={"type": "vec4", "value": Vector4(0, 0, 0, 0)}
+fx_misc={"type": "vec4", "value": Vector4(1, 0, 0, 0)}

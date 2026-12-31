@@ -1,5 +1,7 @@
 node_modules
 dist
+godot/.godot
+godot/build
 android/build
 *.keystore
 .DS_Store

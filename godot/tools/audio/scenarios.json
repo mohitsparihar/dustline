@@ -1,0 +1,590 @@
+[
+{
+"name": "titli_idle",
+"car": "titli",
+"redline": 6600,
+"red": 0.14,
+"gas": 0,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "titli_mid",
+"car": "titli",
+"redline": 6600,
+"red": 0.55,
+"gas": 0.7,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "titli_high",
+"car": "titli",
+"redline": 6600,
+"red": 0.9,
+"gas": 1,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "titli_coast",
+"car": "titli",
+"redline": 6600,
+"red": 0.7,
+"gas": 0,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "nawab_idle",
+"car": "nawab",
+"redline": 5200,
+"red": 0.14,
+"gas": 0,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "nawab_mid",
+"car": "nawab",
+"redline": 5200,
+"red": 0.55,
+"gas": 0.7,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "nawab_high",
+"car": "nawab",
+"redline": 5200,
+"red": 0.9,
+"gas": 1,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "nawab_coast",
+"car": "nawab",
+"redline": 5200,
+"red": 0.7,
+"gas": 0,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "pahadi_idle",
+"car": "pahadi",
+"redline": 4300,
+"red": 0.14,
+"gas": 0,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "pahadi_mid",
+"car": "pahadi",
+"redline": 4300,
+"red": 0.55,
+"gas": 0.7,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "pahadi_high",
+"car": "pahadi",
+"redline": 4300,
+"red": 0.9,
+"gas": 1,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "pahadi_coast",
+"car": "pahadi",
+"redline": 4300,
+"red": 0.7,
+"gas": 0,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "raftaar_idle",
+"car": "raftaar",
+"redline": 6500,
+"red": 0.14,
+"gas": 0,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "raftaar_mid",
+"car": "raftaar",
+"redline": 6500,
+"red": 0.55,
+"gas": 0.7,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "raftaar_high",
+"car": "raftaar",
+"redline": 6500,
+"red": 0.9,
+"gas": 1,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "raftaar_coast",
+"car": "raftaar",
+"redline": 6500,
+"red": 0.7,
+"gas": 0,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "garuda_idle",
+"car": "garuda",
+"redline": 7000,
+"red": 0.14,
+"gas": 0,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "garuda_mid",
+"car": "garuda",
+"redline": 7000,
+"red": 0.55,
+"gas": 0.7,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "garuda_high",
+"car": "garuda",
+"redline": 7000,
+"red": 0.9,
+"gas": 1,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "garuda_coast",
+"car": "garuda",
+"redline": 7000,
+"red": 0.7,
+"gas": 0,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "squeal",
+"car": "titli",
+"redline": 6600,
+"red": 0.5,
+"gas": 0.5,
+"speed": 20,
+"surf": "tarmac",
+"slide": 10,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "gravel",
+"car": "titli",
+"redline": 6600,
+"red": 0.5,
+"gas": 0.5,
+"speed": 20,
+"surf": "gravel",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "gravel_fast",
+"car": "titli",
+"redline": 6600,
+"red": 0.5,
+"gas": 0.5,
+"speed": 40,
+"surf": "gravel",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "snow",
+"car": "titli",
+"redline": 6600,
+"red": 0.5,
+"gas": 0.5,
+"speed": 25,
+"surf": "snow",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "skid",
+"car": "titli",
+"redline": 6600,
+"red": 0.5,
+"gas": 0.5,
+"speed": 20,
+"surf": "gravel",
+"slide": 10,
+"boost": 0.0,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "wind",
+"car": "titli",
+"redline": 6600,
+"red": 0.5,
+"gas": 0.5,
+"speed": 60,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": true,
+"dur": 10.0
+},
+{
+"name": "turbo",
+"car": "garuda",
+"redline": 7000,
+"red": 0.9,
+"gas": 1,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 1,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "only_wind",
+"car": "titli",
+"redline": 6600,
+"red": 0.5,
+"gas": 0.5,
+"speed": 50,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": true,
+"dur": 10.0,
+"solo": "wind"
+},
+{
+"name": "only_wind_slow",
+"car": "titli",
+"redline": 6600,
+"red": 0.5,
+"gas": 0.5,
+"speed": 20,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.0,
+"air": true,
+"dur": 10.0,
+"solo": "wind"
+},
+{
+"name": "only_turbo",
+"car": "garuda",
+"redline": 7000,
+"red": 0.9,
+"gas": 1,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 1,
+"air": false,
+"dur": 10.0,
+"solo": "turbo"
+},
+{
+"name": "only_turbo_low",
+"car": "garuda",
+"redline": 7000,
+"red": 0.5,
+"gas": 1,
+"speed": 0.0,
+"surf": "tarmac",
+"slide": 0.0,
+"boost": 0.6,
+"air": false,
+"dur": 10.0,
+"solo": "turbo"
+},
+{
+"name": "only_gravel",
+"car": "titli",
+"redline": 6600,
+"red": 0.6,
+"gas": 1.0,
+"speed": 10,
+"surf": "gravel",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0,
+"solo": "gravel"
+},
+{
+"name": "only_gravel_fast",
+"car": "titli",
+"redline": 6600,
+"red": 0.6,
+"gas": 1.0,
+"speed": 45,
+"surf": "gravel",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0,
+"solo": "gravel"
+},
+{
+"name": "only_snow",
+"car": "titli",
+"redline": 6600,
+"red": 0.6,
+"gas": 1.0,
+"speed": 25,
+"surf": "snow",
+"slide": 0.0,
+"boost": 0.0,
+"air": false,
+"dur": 10.0,
+"solo": "gravel"
+},
+{
+"name": "only_skid",
+"car": "titli",
+"redline": 6600,
+"red": 0.6,
+"gas": 1.0,
+"speed": 20,
+"surf": "gravel",
+"slide": 10,
+"boost": 0.0,
+"air": false,
+"dur": 10.0,
+"solo": "skid"
+},
+{
+"name": "only_squeal",
+"car": "titli",
+"redline": 6600,
+"red": 0.6,
+"gas": 1.0,
+"speed": 20,
+"surf": "tarmac",
+"slide": 10,
+"boost": 0.0,
+"air": false,
+"dur": 10.0,
+"solo": "squeal"
+},
+{
+"name": "loud",
+"car": "garuda",
+"redline": 7000,
+"red": 0.95,
+"gas": 1,
+"speed": 40,
+"surf": "tarmac",
+"slide": 12,
+"boost": 1,
+"air": false,
+"dur": 10.0
+},
+{
+"name": "click",
+"call": "click",
+"args": [],
+"dur": 1.5
+},
+{
+"name": "score1",
+"call": "score",
+"args": [
+1
+],
+"dur": 1.5
+},
+{
+"name": "score7",
+"call": "score",
+"args": [
+7
+],
+"dur": 1.5
+},
+{
+"name": "count",
+"call": "count",
+"args": [
+false
+],
+"dur": 1.5
+},
+{
+"name": "go",
+"call": "count",
+"args": [
+true
+],
+"dur": 1.5
+},
+{
+"name": "thud",
+"call": "thud",
+"args": [
+5.0
+],
+"dur": 1.5
+},
+{
+"name": "land_light",
+"call": "land",
+"args": [
+0.3,
+690.0,
+0.0
+],
+"dur": 1.5
+},
+{
+"name": "land_mid",
+"call": "land",
+"args": [
+0.8,
+1150.0,
+0.0
+],
+"dur": 1.5
+},
+{
+"name": "land_loose",
+"call": "land",
+"args": [
+0.6,
+1420.0,
+1.0
+],
+"dur": 1.5
+},
+{
+"name": "land_heavy",
+"call": "land",
+"args": [
+1.0,
+1950.0,
+1.0
+],
+"dur": 1.5
+},
+{
+"name": "pops",
+"call": "pops",
+"args": [],
+"dur": 1.5
+},
+{
+"name": "music",
+"call": "music",
+"args": [],
+"dur": 10.0
+}
+]

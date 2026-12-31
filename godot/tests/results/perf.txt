@@ -1,0 +1,39 @@
+look=0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+munnar      draws  246  tris  124347  script 0.41 ms  load 37 ms
+delhi       draws  299  tris  126264  script 0.43 ms  load 22 ms
+khardung    draws  105  tris   49721  script 0.42 ms  load 23 ms
+sam         draws  236  tris  109711  script 0.43 ms  load 19 ms
+zuluk       draws  240  tris  161039  script 0.45 ms  load 20 ms
+ecr         draws  279  tris  159929  script 0.40 ms  load 27 ms
+copperleaf  draws  318  tris  195653  script 0.42 ms  load 22 ms
+northwind   draws  201  tris  128613  script 0.47 ms  load 26 ms
+average     draws  240  tris  131909  script 0.43 ms  load 24 ms
+look=1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+munnar      draws  257  tris  144865  script 0.47 ms  load 69 ms
+delhi       draws  307  tris  159226  script 0.44 ms  load 27 ms
+khardung    draws  116  tris   54580  script 0.44 ms  load 27 ms
+sam         draws  246  tris  111511  script 0.47 ms  load 21 ms
+zuluk       draws  231  tris  161478  script 0.49 ms  load 24 ms
+ecr         draws  289  tris  160134  script 0.44 ms  load 31 ms
+copperleaf  draws  315  tris  272574  script 0.47 ms  load 29 ms
+northwind   draws  209  tris  189249  script 0.45 ms  load 31 ms
+average     draws  246  tris  156702  script 0.46 ms  load 32 ms
+look=2
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+munnar      draws  262  tris  164371  script 0.45 ms  load 70 ms
+delhi       draws  313  tris  186117  script 0.44 ms  load 27 ms
+khardung    draws  119  tris   60989  script 0.45 ms  load 27 ms
+sam         draws  248  tris  114847  script 0.48 ms  load 22 ms
+zuluk       draws  243  tris  209683  script 0.49 ms  load 23 ms
+ecr         draws  294  tris  175001  script 0.43 ms  load 32 ms
+copperleaf  draws  331  tris  405225  script 0.48 ms  load 27 ms
+northwind   draws  219  tris  252368  script 0.46 ms  load 33 ms
+average     draws  254  tris  196075  script 0.46 ms  load 32 ms
