@@ -36,8 +36,11 @@ export const SURFACES = {
 // slide: the Drift mode's controller (src/drift.js), which takes over only once the driver starts a slide.
 // Fusion has both: Flow's guidance while gripping, fading out as a started slide takes over. tight: how hard a slide can turn,
 // cruise: the speed it settles at, scrub: how much steering it takes before the slide sheds speed. Left out, they are Drift's own.
+// Flair is Fusion with weight in it. build and settle: seconds the tail takes to swing out and to come back. pedals: how far it swings
+// with the foot off the gas, as a share of flat out. soft: how much deeper slides go on loose ground. sway: how far the body leans (drawing only).
 // guard: how firmly a slide about to leave the road is turned back, looking ahead so many seconds.
 export const HANDLING = {
+  flair: { name: 'Flair', grip: 1.32, steer: 0.76, sense: 0.27, catch: 0, spin: 1, traction: 0.45, brakes: 0.9, carry: 0.76, flow: 1, slide: 0.95, angle: 0.72, tight: 1.15, cruise: 1, scrub: 0.53, guard: 1.2, ahead: 1.13, build: 0.26, settle: 0.7, pedals: 0.82, trail: 0.6, soft: 0.41, sway: 1.5, bounce: 0.13, scrape: 0.16, wall: 0.2 },
   fusion: { name: 'Fusion', grip: 1.36, steer: 0.78, sense: 0.27, catch: 0, spin: 1, traction: 0.5, brakes: 0.9, carry: 0.44, flow: 1, slide: 0.95, angle: 0.65, tight: 1.15, cruise: 0.93, scrub: 0.53, guard: 0.95, ahead: 1.5, bounce: 0.13, scrape: 0.16, wall: 0.2 },
   drift: { name: 'Drift', grip: 1.25, steer: 0.8, sense: 0.28, catch: 0.7, spin: 1, traction: 0.75, brakes: 1, carry: 0.4, slide: 1, angle: 0.62, bounce: 0.13, scrape: 0.16, wall: 0.2 },
   flow: { name: 'Flow', grip: 1.2, steer: 0.7, sense: 0.26, catch: 0, spin: 0.8, traction: 0.5, brakes: 0.9, carry: 0.4, flow: 1, angle: 0.6, bounce: 0.13, scrape: 0.16, wall: 0.15 },
@@ -78,7 +81,7 @@ export const CARS = [
     curve: [[0.15, 0.7], [0.32, 0.98], [0.45, 1], [0.7, 0.84], [1, 0.5]], engineBrake: 0.36, launch: 0.42, travel: [0.22, 0.19], diff: { front: { preload: 30, power: 0.15, coast: 0.1 }, rear: { preload: 70, power: 0.5, coast: 0.3 }, centre: { preload: 110, power: 0.5, coast: 0.4 } } },
 ];
 
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t;
 // Force builds smoothly to the limit, stays near it over a wide range, then settles to the sliding grip.
 const tyreCurve = (x, tail) => { if (x <= 1) return (2 * x) / (1 + x * x); const t = Math.min(1, (x - 1) / 5); return 1 - (1 - tail) * t * t * (3 - 2 * t); };
 
@@ -262,7 +265,7 @@ export class Vehicle {
     // Body
     const drag = S.drag * this.speed;
     this.spinUp = up;
-    if (H.carry && this.speed > 5 && gas > 0.15 && !brake && contacts) { const push = Math.max(0, -(FF * vf + FL * vl) / this.speed) * H.carry * Math.min(1, gas * 1.4); FF += (push * vf) / this.speed; FL += (push * vl) / this.speed; }
+    if (H.carry && this.speed > 5 && (gas > 0.15 || H.pedals) && !brake && contacts) { const push = Math.max(0, -(FF * vf + FL * vl) / this.speed) * H.carry * (H.pedals ? mix(0.55, 1, Math.min(1, gas * 1.4)) : Math.min(1, gas * 1.4)); FF += (push * vf) / this.speed; FL += (push * vl) / this.speed; }
     if (H.flow) { const e = this.drift(input, gas, brake, FF, FL, fs, contacts, help(H.flow) * (this.slide ? 1 - this.slide.on : 1), dt); FF += e[0]; FL += e[1]; MZ += e[2]; }
     let dip = 0, held = 0;
     if (this.slide) { const e = this.slide.step(input, FF, FL, MZ, fs.mu * H.grip * (1 + LOOSE * S.loose * fs.loose), fs.loose, contacts, N, sf, sl, help(H.slide), dt); FF += e[0]; FL += e[1]; MZ += e[2]; dip = e[3]; held = this.slide.on * help(H.slide); }
@@ -291,14 +294,19 @@ export class Vehicle {
   // Returns extra force forward and left, and extra turning force. Grip in the bend never goes past what the tyres could give.
   drift(input, gas, brake, FF, FL, sur, contacts, most, dt) {
     // Rear-driven and powerful cars hang the tail out further, quick-handed ones swing faster, and loose ground lets every car go deeper.
-    const C = this.spec, own = (0.78 + 0.32 * C.drive[1] + 0.35 * clamp(this.bhp / C.mass - 0.13, 0, 0.25)) * (1 + 0.2 * sur.loose), quick = clamp(C.hands / 5.5, 0.7, 1.2);
+    const C = this.spec, own = (0.78 + 0.32 * C.drive[1] + 0.35 * clamp(this.bhp / C.mass - 0.13, 0, 0.25)) * (1 + (this.how.soft || 0.2) * sur.loose), quick = clamp(C.hands / 5.5, 0.7, 1.2);
     const v = this.speed, m = C.mass, steer = input.steer, turn = Math.abs(steer), slip = v > 3 ? Math.atan2(this.vl, this.vf) : 0, A = Math.abs(slip);
-    const wants = v > 7 && this.vf > 0 ? Math.max(input.hand > 0.2 ? 1 : 0, clamp((turn - 0.1) / 0.25, 0, 1) * Math.min(1, gas * 3), clamp((A - 0.05) / 0.1, 0, 1)) : 0; this.flow += (wants - this.flow) * Math.min(1, dt / (wants > this.flow ? 0.22 : 0.5));
-    const deep = clamp((turn - 0.25) / 0.7, 0, 1), aim = Math.sign(steer) * this.how.angle * own * deep * (0.45 + 0.4 * gas + 0.15 * input.hand) * (1 - 0.5 * Math.min(1, brake)) * clamp((v - 6) / 6, 0, 1);
-    this.lean += (aim - this.lean) * Math.min(1, (dt * quick) / 0.11); // smooth hands: the asked-for angle glides, it never jumps
+    const H = this.how, foot = H.pedals ? mix(mix(0.45, H.pedals, clamp((turn - 0.55) / 0.3, 0, 1)), 0.85, gas) : 0.45 + 0.4 * gas; // share of the slide asked for by the pedals
+    const wants = v > 7 && this.vf > 0 ? Math.max(input.hand > 0.2 ? 1 : 0, clamp((turn - 0.1) / 0.25, 0, 1) * (H.pedals ? 1 : Math.min(1, gas * 3)), clamp((A - 0.05) / 0.1, 0, 1)) : 0; this.flow += (wants - this.flow) * Math.min(1, dt / (wants > this.flow ? 0.22 : 0.5));
+    const deep = clamp((turn - 0.25) / 0.7, 0, 1), aim = Math.sign(steer) * this.how.angle * own * deep * (foot + 0.15 * input.hand) * (1 - (H.trail || 0.5) * Math.min(1, brake)) * clamp((v - 6) / 6, 0, 1);
+    // Flair takes its time: the tail swings out as the weight moves over, and comes back slowly. A swing to the other side is quicker.
+    if (H.settle && this.slide && this.slide.on > 0.5) this.lean = slip;
+    const slow = !H.settle ? 0.11 : aim * this.lean < 0 ? H.build * 0.8 : Math.abs(aim) > Math.abs(this.lean) ? H.build : H.settle;
+    this.lean += (aim - this.lean) * Math.min(1, (dt * quick) / slow); // smooth hands: the asked-for angle glides, it never jumps
     if (v < 5 || !contacts || A > 1.4) return [0, 0, 0];
     const on = this.flow * most * (contacts / 4) * clamp((v - 5) / 4, 0, 1), limit = sur.mu * this.how.grip * G * m, pull = (-FF * this.vl + FL * this.vf) / v;
-    const add = (clamp(pull + ((-2 * steer) / (1 + turn * turn) * limit * 0.95 - pull) * (0.65 + 0.25 * turn * turn), -limit, limit) - pull) * on, path = (pull + add) / (m * v);
+    const way = H.settle && this.edge ? clamp(steer + this.edge * (H.guard || 0) * Math.min(1, A / 0.2), -1, 1) : steer, far = Math.abs(way);
+    const add = (clamp(pull + ((-2 * way) / (1 + far * far) * limit * 0.95 - pull) * (0.65 + 0.25 * far * far), -limit, limit) - pull) * on, path = (pull + add) / (m * v);
     const rate = clamp(path - 4.2 * quick * (this.lean - slip), -2.6, 2.6), twist = clamp((rate - this.yawRate) * 9 - this.tyreYaw * 0.35, -14, 14) * on;
     return [(-add * this.vl) / v, (add * this.vf) / v, twist * this.Iy];
   }
