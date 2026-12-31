@@ -158,7 +158,8 @@ func apply_quality() -> void:
 	var vp := get_viewport()
 	var px := Vector2(get_window().size)
 	var dpr := px.y / maxf(1.0, vp.get_visible_rect().size.y)
-	var fine: float = minf(dpr, [1.0, 1.6, 2.2][q])
+	# Balanced: 2 canvas pixels per CSS pixel. Large windows still drop to the budget.
+	var fine: float = minf(dpr, [1.0, 2.0, 2.2][q])
 	var most: float = [1.4e6, 2.2e6, 1e12][q]
 	var css := px / dpr
 	fine = minf(fine, maxf(sqrt(most / maxf(1.0, css.x * css.y)), minf(fine, 0.85)))
@@ -176,8 +177,9 @@ func _adapt(dt: float) -> void:
 	var raw := dt * 1000.0
 	if save.quality == 2 or raw > 250 or opts.has("fixed"): return
 	ema += (raw - ema) * 0.05; held += raw
-	if held > 1200 and ema > 20 and scale3d > 0.5:
-		scale3d = maxf(0.5, scale3d * 0.84); held = 0; ema = 16; apply_quality()
+	var floor_scale := 0.5 if save.quality == 0 else 0.75  # Balanced stays near the old picture
+	if held > 1200 and ema > 20 and scale3d > floor_scale:
+		scale3d = maxf(floor_scale, scale3d * 0.84); held = 0; ema = 16; apply_quality()
 
 
 func go(s: String) -> void:
