@@ -145,27 +145,35 @@ function conifer(g, parts, R, lod) {
 function palm(g, parts, R, lod) {
   const b = new B(), trunk = parts.find((p) => p.type === 'CylinderGeometry'), fr = parts.filter((p) => p.type === 'box'), balls = parts.filter((p) => p.type === 'IcosahedronGeometry');
   const H = trunk.par.height, ti = info(trunk), y0 = ti.c.y - H / 2, crown = info(balls[0]).c;
-  const sw = (q) => Math.pow(Math.max(0, q.y / H), 2) * 0.6;
-  const n = lod ? 2 : 6;
+  const sw = (q) => Math.pow(Math.max(0, q.y / H), 2) * 0.55;
+  const n = lod ? 4 : 9, lean = 0.42 + R() * 0.28, face = R() * 6.283, lx = Math.sin(face), lz = Math.cos(face);
+  let px = 0, pz = 0;
   for (let i = 0; i < n; i++) {
-    const a = y0 + (H * i) / n, e = y0 + (H * (i + 1)) / n, r = (y) => trunk.par.radiusBottom + ((trunk.par.radiusTop - trunk.par.radiusBottom) * (y - y0)) / H;
-    limb(b, V(0, a, 0), V(0, e, 0), r(a) * (lod ? 1 : 1.15), r(e) * (lod ? 1 : 0.85), shade(trunk.col, i % 2 ? 1.08 : 0.92), lod ? 4 : 5, sw);
+    const a = y0 + (H * i) / n, e = y0 + (H * (i + 1)) / n, t = (i + 1) / n, r = (y) => trunk.par.radiusBottom + ((trunk.par.radiusTop - trunk.par.radiusBottom) * (y - y0)) / H;
+    const nx = lx * lean * t * t, nz = lz * lean * t * t;
+    limb(b, V(px, a, pz), V(nx, e, nz), r(a) * (lod ? 1.15 : 1.35), r(e) * (lod ? 0.95 : 1.05), shade(trunk.col, i % 2 ? 1.12 : 0.86), lod ? 5 : 7, sw);
+    px = nx; pz = nz;
   }
-  for (const q of balls) { const i = info(q); puff(b, i.c, i.r, q.col, R, { seg: 5, rings: 2, sw: 0.55, lump: 0.05 }); }
-  const L = fr[0].par.d * 1.2, W = fr[0].par.w * 1.9, cnt = lod ? 7 : fr.length + 1;
+  if (!lod) limb(b, V(0, y0 - 0.15, 0), V(0, y0 + 0.55, 0), trunk.par.radiusBottom * 1.7, trunk.par.radiusBottom * 1.15, shade(trunk.col, 0.82), 7);
+  const top = crown.clone().add(V(px, 0.05, pz));
+  puff(b, top, V(0.42, 0.32, 0.42), balls[0].col, R, { seg: 6, rings: 3, sw: 0.45, lump: 0.08 });
+  if (!lod) for (let k = 0; k < 5; k++) { const a = k * 1.256 + R() * 0.2; puff(b, top.clone().add(V(Math.cos(a) * 0.28, -0.18, Math.sin(a) * 0.28)), V(0.13, 0.15, 0.13), new THREE.Color(0xc4923a), R, { seg: 5, rings: 2, sw: 0.2, lump: 0.04 }); }
+  const cnt = lod ? 9 : 14, len0 = Math.max(3.1, fr[0].par.d * 1.15), wide = Math.max(0.42, fr[0].par.w * 1.15);
   for (let k = 0; k < cnt; k++) {
-    const a = (k / cnt) * 6.283 + R() * 0.3, d = V(Math.sin(a), 0, Math.cos(a)), s = V(d.z, 0, -d.x), col = fr[k % 2].col, lift = k % 2 ? 0.55 : 0.25, len = L * (0.85 + R() * 0.25);
-    const seg = lod ? 3 : 5, at = (t) => crown.clone().addScaledVector(d, len * t).add(V(0, len * (lift * t - (0.55 + lift) * t * t), 0));
-    const nrm = (q) => V(d.x * 0.5, 1, d.z * 0.5).normalize(), fs = (q) => 0.55 + 0.45 * Math.min(1, Math.hypot(q.x, q.z) / len);
+    const a = (k / cnt) * 6.283 + R() * 0.18, d = V(Math.sin(a), 0, Math.cos(a)), s = V(d.z, 0, -d.x), col = fr[k % fr.length].col, len = len0 * (0.86 + R() * 0.22), young = k % 5 === 0;
+    const at = (t) => top.clone().addScaledVector(d, len * t * (young ? 0.55 : 1)).add(V(0, (young ? 1.15 : 0.72) * Math.sin(t * Math.PI) - (young ? 0.35 : 2.15) * t * t, 0));
+    const nrm = (q) => V(d.x * 0.35, 1, d.z * 0.35).normalize(), fs = (q) => 0.4 + 0.6 * Math.min(1, Math.hypot(q.x - top.x, q.z - top.z) / len);
+    const seg = lod ? 4 : 8;
     for (let i = 0; i < seg; i++) {
-      const t0 = i / seg, t1 = (i + 1) / seg, A = at(t0), E = at(t1), w = W * Math.sin(Math.PI * Math.min(0.95, t0 + 0.18)) * 0.5 + 0.04;
-      const wid = (t) => W * Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.08)) * 0.5;
-      const edgeAt = (t, sd, f) => at(t).addScaledVector(s, sd * wid(t) * f).add(V(0, -wid(t) * f * 0.5, 0));
+      const t0 = i / seg, t1 = (i + 1) / seg, A = at(t0), E = at(t1), fan = (t) => wide * Math.sin(Math.PI * Math.min(1, t * 1.08 + 0.04)) * (0.55 + 0.45 * t);
+      b.both(A, E, E.clone().add(V(0, -0.05, 0)), shade(col, 0.78), nrm, fs);
       for (const sd of [1, -1]) {
-        const k = shade(col, (sd > 0 ? 1.08 : 0.9) * (0.9 + t0 * 0.25), t0 > 0.6 ? 0.08 : 0);
-        const f = lod ? 0.9 : 0.6, P0 = edgeAt(t0, sd, f), P1 = edgeAt(t1, sd, f);
-        b.both(A, P0, P1, k, nrm, fs); b.both(A, P1, E, k, nrm, fs);
-        if (!lod) b.both(P0, edgeAt(Math.min(1, t1 + 0.1), sd, 1.15), P1, shade(k, 0.95), nrm, fs);
+        const hang = (t) => fan(t) * (lod ? 0.7 : 1);
+        const tip = (t, f) => at(t).addScaledVector(s, sd * hang(t) * f).add(V(0, -hang(t) * f * 0.85, 0));
+        const kcol = shade(col, (sd > 0 ? 1.1 : 0.88) * (0.92 + t0 * 0.18), t0 > 0.55 ? 0.06 : 0);
+        b.both(A, tip(t0, 1), tip(t1, 1), kcol, nrm, fs);
+        b.both(A, tip(t1, 1), E, shade(kcol, 0.96), nrm, fs);
+        if (!lod) b.both(tip(t0, 0.55), tip((t0 + t1) / 2, 1.18), tip(t1, 0.55), shade(kcol, 1.05, 0.05), nrm, fs);
       }
     }
   }

@@ -54,10 +54,13 @@ export class City {
       (this.squares ||= []).push([cx, cz]); // paved between the buildings
       const mid = Math.abs(cx) + Math.abs(cz) < 130, n = mid ? 2 : 3, size = 88 / n; // tall ones in the middle, small ones further out
       for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { if (n === 3 && a === 1 && b === 1) continue; add(cx - 44 + size * (a + 0.5), cz - 44 + size * (b + 0.5), size - 4 - R() * 6, size - 4 - R() * 6, mid ? 34 + R() * 34 : 10 + R() * 16, mid ? 'tower' : R() < 0.35 ? 'shop' : 'flats'); }
+      for (const [u, v] of [[-36, 0], [36, 0], [0, -36], [0, 36]]) add(cx + u, cz + v, 11, 8, 6.5 + R() * 3, 'shop');
     }
     // Houses between the middle and the ring.
-    for (let k = 0; k < 260; k++) { const a = R() * 360 * D, r = 262 + R() * 150, x = Math.sin(a) * r, z = Math.cos(a) * r, q = this.nearest(x, z); if (Math.max(Math.abs(x), Math.abs(z)) < 2 * G + 22) continue; add(x, z, 11 + R() * 7, 10 + R() * 5, 5 + R() * 7, 'house', q.d < 1e4 ? this.a[q.i] : a); }
+    for (let k = 0; k < 520; k++) { const a = R() * 360 * D, r = 262 + R() * 150, x = Math.sin(a) * r, z = Math.cos(a) * r, q = this.nearest(x, z); if (Math.max(Math.abs(x), Math.abs(z)) < 2 * G + 22) continue; add(x, z, 11 + R() * 7, 10 + R() * 5, 5 + R() * 7, 'house', q.d < 1e4 ? this.a[q.i] : a); }
+    for (let k = 0; k < 180; k++) { const a = R() * 360 * D, r = 398 + R() * 26, x = Math.sin(a) * r, z = Math.cos(a) * r, q = this.nearest(x, z); add(x, z, 10 + R() * 6, 9 + R() * 5, 5 + R() * 6, 'house', q.d < 1e4 ? this.a[q.i] : a); }
     for (let k = -4; k <= 4; k++) add(k * 52, -492 + (k & 1) * 4, 15, 10, 6 + (k & 1) * 3, 'shop'); // along the sea
+    for (let k = -5; k <= 5; k++) add(k * 46, -466 + (k & 1) * 5, 13, 9, 5.5 + (k & 1) * 2.5, k & 1 ? 'house' : 'shop');
     return out;
   }
   // The nearest street point. Beyond every street d is large and the point is the last one known.
