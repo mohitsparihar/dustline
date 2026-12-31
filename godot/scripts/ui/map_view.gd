@@ -47,7 +47,6 @@ func _ready() -> void:
 	wide.add_child(pins)
 	legend = UI.panel(UI.INK, 18, 16, 18, 18)
 	legend.position = Vector2(20, 16)
-	wide.add_child(legend)
 	flap = UI.panel(UI.SHEET, 22, 12, 20, 14, 0)
 	flap.clip_contents = true
 	add_child(flap)
@@ -61,11 +60,13 @@ func _ready() -> void:
 	unfold = Control.new(); unfold.mouse_filter = MOUSE_FILTER_IGNORE
 	unfold.draw.connect(_draw_unfold)
 	add_child(unfold)
+	add_child(legend)
 	resized.connect(func(): if is_node_ready() and visible: paint())
 
 
 func flap_w() -> float:
-	return minf(330.0, size.x * 0.42)
+	# Leave the title card, including Sign in and Friends, uncovered.
+	return minf(minf(330.0, size.x * 0.42), maxf(180.0, size.x - 282.0))
 
 
 func view_w() -> float:
@@ -107,7 +108,7 @@ func _legend(pages: Array) -> void:
 	var s: StyleBoxFlat = legend.get_theme_stylebox("panel")
 	s.content_margin_left = 14 if small else 18; s.content_margin_right = s.content_margin_left
 	s.content_margin_top = 10 if small else 16; s.content_margin_bottom = 12 if small else 18
-	legend.position.y = 10 if small else 16
+	_place_legend()
 	legend.custom_minimum_size.x = 250
 	var v := UI.vbox(0)
 	legend.add_child(v)
@@ -289,6 +290,8 @@ func _layout() -> void:
 	flap.visible = flap_t > 0.0
 	flap.size = Vector2(fw, size.y)
 	flap.position = Vector2(size.x - fw * e, 0)
+	unfold.size = size
+	_place_legend()
 
 
 func _draw_unfold() -> void:
@@ -300,6 +303,11 @@ func _draw_unfold() -> void:
 		var t := clampf((unfold_t - 0.07 * mini(i, 3)) / 0.8, 0.0, 1.0)
 		var e := 1.0 - pow(1.0 - t, 3.0)
 		unfold.draw_rect(Rect2(i * w - scroll, 0, w * cos(e * PI / 2.0), size.y), Color(c, clampf((1.0 - t) * 5.0, 0.0, 1.0)))
+
+
+func _place_legend() -> void:
+	var small := size.y <= 440
+	legend.position = Vector2(20, 10 if small else 16)
 
 
 func _process(dt: float) -> void:
@@ -316,6 +324,8 @@ func _process(dt: float) -> void:
 	if unfold_t < 1.3:
 		unfold_t += dt
 		unfold.queue_redraw()
+	elif unfold.visible:
+		unfold.visible = false
 	_layout()
 
 

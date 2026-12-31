@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// The folding map's paper: contour lines, river, grid and folds, as drawn by src/map.js.
+// The map paper: contour lines, river and grid, as drawn by src/map.js.
 uniform vec2 size = vec2(2500.0, 720.0);
 uniform vec3 k0; uniform vec3 k1; uniform vec3 k2; uniform vec4 k3; uniform vec4 k4; uniform vec3 k5;
 
@@ -42,13 +42,5 @@ void fragment() {
 	vec3 ink = vec3(0.137, 0.125, 0.29);
 	vec2 g = abs(mod(p + 45.0, 90.0) - 45.0);
 	c = mix(c, ink, 0.133 * clamp(1.0 - min(g.x, g.y), 0.0, 1.0));
-	// folds
-	float fx = UV.x * 8.0; float fi = floor(fx); float u = fx - fi;
-	if (mod(fi, 2.0) < 0.5) {
-		c = mix(c, ink, 0.18 * clamp(1.0 - u / 0.09, 0.0, 1.0) + 0.09 * clamp((u - 0.88) / 0.12, 0.0, 1.0));
-	} else {
-		c = mix(c, vec3(1.0), 0.44 * clamp(1.0 - u / 0.10, 0.0, 1.0));
-		c = mix(c, ink, 0.14 * clamp((u - 0.90) / 0.10, 0.0, 1.0));
-	}
 	COLOR = vec4(c, 1.0);
 }
