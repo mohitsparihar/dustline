@@ -1,6 +1,8 @@
 # Career mode: the plan
 
-Status: a plan. Nothing here is built.
+Status: chapters 1 and 2 are built (3.18, on trial on a phone, not live). The rest is a plan.
+
+Built: `src/career.js` holds the chapters, targets and rules, `tools/lab/careergoals.mjs` measures targets, and the screens are in the Career part of `src/main.js`. Progress is kept on the device only for now, and signing out does not clear it.
 
 ## Why
 New players meet 31 roads and eight cars at once, and many start in the fastest car on a hard road. The career gives them a path: slow car, easy roads, then a faster car as the reward.
@@ -21,7 +23,7 @@ New players meet 31 roads and eight cars at once, and many start in the fastest 
 | 5. Japan Tour | Cheetal, 205 hp, rear drive | Old Post Road, Steam Valley, Wayfarer, Crater Rim, Azalea, Seaward | Garuda |
 | 6. High Himalaya | Garuda, 300 hp, 4x4 | Kibber, Zuluk, Khardung La, then Copper Leaf Steps as the finale | The last stamp |
 
-27 events of 1.5 to 3.5 minutes. An unlocked car can be used in any later chapter, and to replay earlier ones.
+27 events of 1.5 to 3.5 minutes. Every event is driven in its chapter's car, because the targets belong to that car.
 
 Chapters 1 to 4 use only roads that are part of the game, so they work without internet. The Japan roads are downloaded, so chapter 5 and the finale need a connection once.
 

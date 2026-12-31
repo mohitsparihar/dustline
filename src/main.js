@@ -22,6 +22,7 @@ import { Input } from './input.js';
 import { Haptics } from './haptics.js';
 import { DRIFT_NAMES } from './score.js';
 import { WAYS, wayOf } from './easy.js';
+import * as career from './career.js';
 import { drawMap, mapWidth, pages, pageOf, rowsFor, paperOf, HOME_PAGE } from './map.js';
 import { passing } from './landmarks.js';
 import { Account } from './account.js';
@@ -34,15 +35,16 @@ const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0,
 if (save.tune !== 2) { if (save.tiltSens === 6) save.tiltSens = 5; if (save.tiltSmooth === 3) save.tiltSmooth = 4; save.tune = 2; }
 // These roads were reshaped, so runs recorded on the old shape no longer fit.
 if (save.roads !== 3) { delete save.best.munnar; delete save.best.zuluk; delete save.best.khardung; save.roads = 3; }
-let race = null;
+let race = null, trip = null; // trip: the career event being driven, which decides the car and the handling
 upgrade(save);
+const mode = () => (trip ? career.MODE : preset(save.handling));
 // Records of the handling in use: the current race's, or the one chosen in settings.
 // Cars from the database go by name instead of number. Their paint and tuning are kept apart, because the old lists only take numbers.
 const added = []; save.more ||= {};
-const OLD = PRESETS.legacy.physics.CARS.length, carNow = () => (CARS[save.car] && (save.car < OLD || preset(save.handling) !== 'legacy') ? save.car : 0); // the 3.3 handling only knows its own cars
+const OLD = PRESETS.legacy.physics.CARS.length, carNow = () => trip ? trip.car : (CARS[save.car] && (save.car < OLD || preset(save.handling) !== 'legacy') ? save.car : 0); // the 3.3 handling only knows its own cars
 const look = (k, what) => (typeof k === 'number' ? save[what][k] : (save.more[k] && save.more[k][what])) || 0;
 const setLook = (k, what, v) => { if (typeof k === 'number') save[what][k] = v; else (save.more[k] ||= {})[what] = v; };
-const records = () => book(save, race ? race.preset : preset(save.handling));
+const records = () => book(save, race ? race.preset : mode());
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const touched = () => { save.touched = Date.now(); store(); account.sync.run(); }; // the garage or handling was changed by hand
 const LAPTOP = matchMedia('(hover: hover) and (pointer: fine)').matches && !web.inApp(); if (LAPTOP) B.classList.add('keys', 'laptop');
@@ -88,7 +90,7 @@ function openSheet(kind, html) { haptics.stop(); sheet = kind; $('#card').innerH
 function closeSheet() { sheet = null; B.classList.remove('sheet'); }
 
 // Each handling preset has its own pace, so its time stamps are scaled to match.
-const nowPreset = () => (race ? race.preset : preset(save.handling)), stampTimes = (id) => (STAMPS[id] || STAGES.find((s) => s.id === id).times).map((t, i) => Math.round(t * PRESETS[nowPreset()].pace * (i ? 1 : HOME[STAGES.find((s) => s.id === id).level])));
+const nowPreset = () => (race ? race.preset : mode()), stampTimes = (id) => (STAMPS[id] || STAGES.find((s) => s.id === id).times).map((t, i) => Math.round(t * PRESETS[nowPreset()].pace * (i ? 1 : HOME[STAGES.find((s) => s.id === id).level])));
 // ---- Map
 const stampsHTML = (id, t) => `<div class="stamps">${stampTimes(id).map((s, i) => `<div class="stamp ${t && t <= s ? 'got' : ''}">${SNAME[i]}<br>${fmt(s, 0)}</div>`).join('')}</div>`;
 let spots = [];
@@ -110,7 +112,7 @@ function pick(i) {
   const s = STAGES[i], b = records().best[s.id];
   $('#flap').innerHTML = `<h2>${s.name}</h2><p>${levelHTML(s)}${s.road}, ${s.region}. ${newHere() && s.level > 2 ? 'A tough place to begin: try an Easy road first.' : s.place}</p>${s.draft ? '<p class="draft">Preview only. Not published yet, so times stay on this device.</p>' : ''}<dl><dt>${s.surfaceName}</dt><dd>${((tracks[i].finish - tracks[i].start) / 1000).toFixed(1)} km</dd><dt>Best time</dt><dd>${b ? fmt(b.t, 2) : 'Not driven yet'}</dd><dt>Best drift</dt><dd>${records().drift[s.id] ? num(records().drift[s.id]) : 'No points yet'}</dd></dl>${stampsHTML(s.id, b && b.t)}${driftHTML(s.id, records().drift[s.id] || 0)}<div class="two"><button class="go" data-act="garage">Choose a car</button>${s.draft ? '' : '<button class="plain" data-act="board">Friends</button>'}</div>`;
 }
-$('#map').addEventListener('click', (e) => { const p = e.target.closest('[data-stage]'), pg = e.target.closest('[data-page]'); if (pg) { if (pg.getAttribute('aria-pressed') !== 'true') { save.page = pg.dataset.page; store(); pick(-1); $('#scroll').scrollLeft = 0; } } else if (p) pick(sel === +p.dataset.stage ? -1 : +p.dataset.stage); else if (e.target.closest('[data-act=garage]')) garage(); else if (e.target.closest('[data-act=board]')) friends.board(STAGES[sel].id); else if (e.target.closest('#friends-open')) friends.home(); else if (e.target.closest('#account-open')) account.home(); else if (e.target.closest('#settings-open')) settings(); else if (e.target.closest('#fill')) bigger(); else if (e.target.id === 'paper' || e.target.id === 'pins' || e.target.id === 'wide') pick(-1); });
+$('#map').addEventListener('click', (e) => { const p = e.target.closest('[data-stage]'), pg = e.target.closest('[data-page]'); if (pg) { if (pg.getAttribute('aria-pressed') !== 'true') { save.page = pg.dataset.page; store(); pick(-1); $('#scroll').scrollLeft = 0; } } else if (p) pick(sel === +p.dataset.stage ? -1 : +p.dataset.stage); else if (e.target.closest('[data-act=garage]')) garage(); else if (e.target.closest('[data-act=board]')) friends.board(STAGES[sel].id); else if (e.target.closest('#friends-open')) friends.home(); else if (e.target.closest('#account-open')) account.home(); else if (e.target.closest('#settings-open')) settings(); else if (e.target.closest('#career-open')) careerHome(); else if (e.target.closest('#fill')) bigger(); else if (e.target.id === 'paper' || e.target.id === 'pins' || e.target.id === 'wide') pick(-1); });
 
 // ---- Garage
 function garage() {
@@ -133,8 +135,9 @@ function card() {
 const free = (r) => r.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
 $('#garage').addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.car) { save.car = added.includes(t.dataset.car) ? t.dataset.car : +t.dataset.car; touched(); card(); } else if (t.dataset.paint) { setLook(carNow(), 'paint', +t.dataset.paint); touched(); card(); } else if (t.dataset.tune) { setLook(carNow(), 'setup', +t.dataset.tune); touched(); card(); } else if ('back' in t.dataset) back(); else if (t.dataset.act === 'drive') { if (web.phone() && save.fill !== false) web.fill(); if (save.tilt && web.mustAsk() && web.tilt.state === 'unknown') web.allowTilt().then(load); else { if (save.tilt && web.phone()) web.allowTilt(); load(); } }
+  if (t.dataset.car) { save.car = added.includes(t.dataset.car) ? t.dataset.car : +t.dataset.car; touched(); card(); } else if (t.dataset.paint) { setLook(carNow(), 'paint', +t.dataset.paint); touched(); card(); } else if (t.dataset.tune) { setLook(carNow(), 'setup', +t.dataset.tune); touched(); card(); } else if ('back' in t.dataset) back(); else if (t.dataset.act === 'drive') leave();
 });
+function leave() { if (web.phone() && save.fill !== false) web.fill(); if (save.tilt && web.mustAsk() && web.tilt.state === 'unknown') web.allowTilt().then(load); else { if (save.tilt && web.phone()) web.allowTilt(); load(); } }
 $('#garage').addEventListener('pointerdown', (e) => { if (e.target.id === 'garage') show.drag = e.clientX; });
 addEventListener('pointermove', (e) => { if (show && show.drag !== null) { show.spin += (e.clientX - show.drag) * 0.01; show.drag = e.clientX; } });
 addEventListener('pointerup', () => { if (show) show.drag = null; });
@@ -161,14 +164,14 @@ $('#card').addEventListener('click', (e) => {
   if (t.dataset.fr) return friends.press(t); if (t.dataset.ac) return account.press(t);
   if (t.dataset.tab) { tab = t.dataset.tab; $('#card').scrollTop = 0; return settings(); } if (t.dataset.lab) return loadLab(t.dataset.lab); if (a === 'buzztest') { t.textContent = haptics.test() ? 'Buzzing' : 'Not available'; setTimeout(() => (t.textContent = 'Test vibration'), 1200); return; } if (a === 'tilt') { web.allowTilt().then(() => setTimeout(settings, 250)); return; } if (a === 'centre') { input.centre(); store(); t.textContent = 'Set'; return; }
   if (t.dataset.set) { save[t.dataset.set] = JSON.parse(t.dataset.v); if (t.dataset.set === 'steerBy') { save.tilt = save.steerBy === 'tilt'; if (!input.simple) save.autoGas = false; controls(); } if (t.dataset.set === 'autoGas') controls(); if (t.dataset.set === 'handling') touched(); else store(); scale = 1; audio.levels(); if (race) { race.help(save.assist / 10); if (race.ghost) race.ghost.root.visible = race.friend ? true : save.ghost; } resize(); settings(); }
-  else if (a === 'close') shut(); else if (a === 'restart') { closeSheet(); restart(); } else if (a === 'settings') settings(); else if (a === 'quit') { closeSheet(); toMap(); } else if (a === 'car') { closeSheet(); garage(); }
+  else if (a === 'close') shut(); else if (a === 'restart') { closeSheet(); restart(); } else if (a === 'settings') settings(); else if (a === 'quit') { closeSheet(); toMap(); } else if (a === 'car') { closeSheet(); garage(); } else if (a === 'career') { closeSheet(); if (screen === 'map') careerHome(); else toMap(); } else if (a === 'event') eventCard(t.dataset.road); else if (a === 'go') { const e = career.eventFor(t.dataset.road); closeSheet(); trip = e; sel = STAGES.findIndex((s) => s.id === e.road); leave(); }
 });
 // Full screen. iPhone Safari cannot do it from a page, but a game opened from the home screen has no address bar.
 function bigger() { if (web.canFill()) web.fill(); else openSheet('fill', `<h2>Play without the address bar</h2><p>In Safari, tap Share, then Add to Home Screen. Open Dustline from its new icon. Your times in this tab stay here, so do this before you set records.</p><div class="row"><button class="go" data-act="close">Got it</button></div>`); }
 document.addEventListener('click', () => { if (web.phone() && web.canFill() && innerHeight > innerWidth) web.fill(); }); // held upright: a tap turns the game sideways
 web.setup();
-function shut() { if (sheet === 'settings' && resume === 'pause') { closeSheet(); resume = null; pause(); } else if (sheet === 'friends' && race && race.state === 'done') { closeSheet(); toMap(); } else closeSheet(); }
-function toMap() { friends.drop(); dropRace(); go('map'); pick(sel); }
+function shut() { if (sheet === 'settings' && resume === 'pause') { closeSheet(); resume = null; pause(); } else if ((sheet === 'friends' || sheet === 'career') && race && race.state === 'done') { closeSheet(); toMap(); } else closeSheet(); }
+function toMap() { friends.drop(); dropRace(); const was = trip; trip = null; if (was) sel = -1; go('map'); pick(sel); if (was) careerHome(); }
 function back() { if (sheet === 'result') { closeSheet(); toMap(); } else if (sheet) shut(); else if (screen === 'race') pause(); else if (screen === 'garage') toMap(); else if (sel >= 0) pick(-1); else return false; return true; }
 window.dustlineBack = back; window.dustlineTicket = (t) => account.back(t); window.dustlinePause = (p) => { if (p) pause(); audio.pause(p); };
 document.addEventListener('visibilitychange', () => { window.dustlinePause(document.hidden); if (!document.hidden) friends.net.flush(); });
@@ -185,7 +188,7 @@ function load() { B.classList.add('wait'); audio.wantMusic = false; setTimeout((
 // Developer courses run freely: no countdown, finish, records or automatic resets.
 function loadLab(id) { closeSheet(); resume = null; B.classList.add('wait'); audio.wantMusic = false; setTimeout(() => { start(-1, new Track(labStage(id, save.labSurface))); B.classList.remove('wait'); }, 80); }
 function start(i, lab = null) {
-  dropRace(); const mine = carNow(), track = (lab || tracks[i]).prepare(), stage = track.stage, world = new World(track), how = preset(save.handling), P = PRESETS[how].physics, car = new P.Vehicle(P === PRESETS.legacy.physics ? P.CARS[mine] : CARS[mine], (x, z) => track.ground(x, z), look(mine, 'setup'), PRESETS[how].how); car.assist = save.assist / 10;
+  dropRace(); const mine = carNow(), track = (lab || tracks[i]).prepare(), stage = track.stage, world = new World(track), how = mode(), P = PRESETS[how].physics, car = new P.Vehicle(P === PRESETS.legacy.physics ? P.CARS[mine] : CARS[mine], (x, z) => track.ground(x, z), trip ? 0 : look(mine, 'setup'), PRESETS[how].how); car.assist = save.assist / 10;
   const model = buildCar(mine, look(mine, 'paint')); world.scene.add(model.root);
   race = Object.assign(new Run(track, car, P, (x, z) => world.near(x, z), { lab: !!lab, on: ON }), { i, mine, preset: how, stage, world, model, fx: new Fx(world.scene, stage.colors.dust, stage.colors.ink), cp: new THREE.Vector3(), look: new THREE.Vector3(), auto: Q.has('auto') });
   haunt(); go('race'); restart(); resize(); gl.compile(world.scene, cam);
@@ -193,13 +196,13 @@ function start(i, lab = null) {
 // The ghost on the road: the friend being raced, or your own best run.
 function haunt() {
   const r = race; if (r.ghost) { r.world.scene.remove(r.ghost.root); free(r.ghost.root); r.ghost = null; }
-  const f = r.lab ? null : friends.rivalFor(r.stage.id, r.preset), best = r.lab ? null : records().best[r.stage.id], b = f || (best && best.g && save.chase !== 'pace' ? best : pacer(r, best)) || best; r.friend = f; r.chase0 = b && b.g ? b : null;
+  const f = r.lab || trip ? null : friends.rivalFor(r.stage.id, r.preset), best = r.lab ? null : trip ? null : records().best[r.stage.id], b = f || (best && best.g && save.chase !== 'pace' ? best : pacer(r, best)) || best; r.friend = f; r.chase0 = b && b.g ? b : null;
   if (r.chase0) { r.ghost = buildCar(GARAGE[b.car] ? b.car : 0, 0, true); if (b.pace) r.ghost.root.traverse((o) => o.material && o.material.color.set(0xffc52e)); r.ghost.root.visible = f ? true : save.ghost; r.world.scene.add(r.ghost.root); }
 }
 // A car that reaches the finish exactly on the next stamp still to be won.
 function pacer(r, best) {
-  if (r.lab || !save.ghost) return null; const l = stampTimes(r.stage.id), i = l.findIndex((t) => !best || best.t > t); if (i < 0) return null; const key = [r.stage.id, r.preset, r.mine].join(); if (!r.pace0 || r.pace0.key !== key) { const P = r.P, car = new P.Vehicle(r.car.spec, (x, z) => r.track.ground(x, z), r.car.tune, r.car.how); car.assist = 0.5; const p = paceCar(r.track, car, P, r.near, 1); if (!p) return null; r.pace0 = { ...p, key }; }
-  const p = r.pace0, t = l[i]; return { ...p, t, rate: p.rate / t, splits: p.splits.map((s) => s * t), car: r.mine, pace: SNAME[i], name: SNAME[i] };
+  if (r.lab || !save.ghost) return null; const l = trip ? [trip.time, ...(trip.fast ? [trip.fast] : [])].filter((_, k) => !(career.mine(save, trip.road).stars & (k ? 4 : 2))) : stampTimes(r.stage.id), i = l.findIndex((t) => !best || best.t > t); if (i < 0) return null; const key = [r.stage.id, r.preset, r.mine].join(); if (!r.pace0 || r.pace0.key !== key) { const P = r.P, car = new P.Vehicle(r.car.spec, (x, z) => r.track.ground(x, z), r.car.tune, r.car.how); car.assist = 0.5; const p = paceCar(r.track, car, P, r.near, 1); if (!p) return null; r.pace0 = { ...p, key }; }
+  const p = r.pace0, t = l[i]; return { ...p, t, rate: p.rate / t, splits: p.splits.map((s) => s * t), car: r.mine, pace: trip ? 'star' : SNAME[i], name: trip ? 'the star' : SNAME[i] };
 }
 function restart() {
   const r = race; if (r.stale) { r.stale = false; haunt(); } r.begin();
@@ -227,6 +230,7 @@ function say(t, d) { $('#msg').textContent = t; race.msgT = d; }
 function award(e) {
   const r = race, el = $('#drift'); if (!e || !save.points) return;
   if (e.type === 'bank') { el.className = 'show bank'; el.innerHTML = `<b>+${num(e.points)}</b><span>${e.links ? (e.links > 1 ? `${e.links} links` : 'Linked') + ', ' : ''}${e.streak > 1 ? `streak x${e.streak}` : 'clean slide'}</span>`;
+    if (trip) { const goal = trip.drift, had = career.mine(save, trip.road).stars & 4; if (goal && !had && r.drift.total >= goal && r.drift.total - e.points < goal) { el.innerHTML = `<b>Drift star</b><span>${num(r.drift.total)} points</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; return; }
     const id = r.stage.id, now = wonOf(id, r.preset, r.drift.total), had = Math.max(wonOf(id, r.preset, r.drift.total - e.points), wonOf(id, r.preset, records().drift[id] || 0)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
   else { el.className = 'show lost'; el.innerHTML = `<b>${e.why}</b><span>Streak lost</span>`; r.driftT = 1.1; }
 }
@@ -239,6 +243,7 @@ function drawDrift(dt) {
 // How far the time was from the next stamp, so a near miss is a reason to go again.
 const nextStamp = (id, t) => stampNews(stampTimes(id), t, SNAME);
 function finish() {
+  if (trip) return arrived();
   const r = race, id = r.stage.id, old = records().best[id], better = !old || r.t < old.t, f = r.friend; haptics.stop();
   const pts = r.drift.total, was = records().drift[id] || 0; if (save.points && pts > was) { records().drift[id] = pts; store(); }
   if (better) { records().best[id] = { t: +r.t.toFixed(3), car: r.mine, tune: r.car.tune, preset: r.preset, splits: r.splits, g: r.rec }; store(); r.stale = !f; } else if (r.chase0 && r.chase0.pace) r.stale = true;
@@ -246,6 +251,27 @@ function finish() {
   setTimeout(() => { if (race !== r || r.state !== 'done') return; audio.drive(null);
     openSheet('result', `<p>${r.stage.name} in the ${GARAGE[r.mine].name}, ${r.car.bhp} bhp, ${PRESETS[r.preset].name}</p><div class="big">${fmt(r.t, 2)}</div>${f ? `<p><strong>${r.t < f.t ? `You beat ${esc(f.name)} by ${(f.t - r.t).toFixed(2)} s.` : r.t > f.t ? `${esc(f.name)} was ${(r.t - f.t).toFixed(2)} s quicker.` : `Dead level with ${esc(f.name)}.`}</strong></p>` : ''}<p>${!old ? 'First time recorded. Your ghost is waiting.' : better ? `New best, ${(old.t - r.t).toFixed(2)} s quicker.` : `${(r.t - old.t).toFixed(2)} s off your best.`} ${nextStamp(id, r.t)}</p>${save.points ? `<p class="drifted"><strong>${num(pts)} drift points.</strong> ${pts > was ? (was ? `New best, up ${num(pts - was)}.` : 'Your first score here.') : pts ? `Your best is ${num(was)}.` : 'Hold a slide to score.'}${r.drift.longest > 0.5 ? ` Longest slide ${r.drift.longest.toFixed(1)} s${r.drift.best > 1 ? `, best streak x${r.drift.best}` : ''}.` : ''}</p>` : ''}<div id="standing"></div><div class="both">${stampsHTML(id, r.t)}${driftHTML(id, pts)}</div><div class="row"><button class="go" data-act="restart">Run it again</button><button class="plain" data-act="car">Change car</button><button class="plain" data-act="quit">Back to map</button></div>`);
     if (!r.stage.draft) friends.standing(r); }, 1300);
+}
+// ---- Career
+const STAR = (on) => `<svg class="star${on ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>`, starRow = (bits) => `<span class="stars" role="img" aria-label="${career.count(bits)} of 3 stars">${[1, 2, 4].map((b) => STAR(bits & b)).join('')}</span>`;
+const roadName = (id) => { const s = STAGES.find((q) => q.id === id); return s ? s.name : id; };
+const third = (e) => (e.fast ? `Finish in ${fmt(e.fast, 0)}` : `Score ${num(e.drift)} drift points`);
+function careerHome() {
+  const next = career.suggest(save);
+  openSheet('career', `<div class="tabs"><h2>Career</h2><button class="go" data-act="close">Done</button></div>` + career.CHAPTERS.map((c, k) => { const open = career.isOpen(save, k), have = career.starsIn(save, k); return `<div class="chapter${open ? '' : ' shut'}"><h3>${k + 1}. ${c.name}<small>${GARAGE[c.car].name}, ${CARS[c.car].bhp[0]} bhp</small><b>${have} / ${c.events.length * 3}${STAR(1)}</b></h3>${open ? `<div class="events">${c.events.map((e) => { const m = career.mine(save, e.road); return `<button class="plain event${next && next.road === e.road ? ' next' : ''}" data-act="event" data-road="${e.road}"><span>${roadName(e.road)}</span>${starRow(m.stars)}<small>${m.t === null ? 'Not driven yet' : 'Best ' + fmt(m.t)}</small></button>`; }).join('')}</div>` : `<p>Win ${career.needed(k) - career.starsIn(save, k - 1)} more star${career.needed(k) - career.starsIn(save, k - 1) === 1 ? '' : 's'} in ${career.CHAPTERS[k - 1].name} to open this and drive the ${GARAGE[c.car].short}.</p>`}</div>`; }).join('') + '<p class="hint">More chapters are on the way. All cars and roads stay open in free driving.</p>');
+}
+function eventCard(road) {
+  const e = career.eventFor(road), c = career.CHAPTERS[e.chapter], m = career.mine(save, road), s = STAGES.find((q) => q.id === road), line = (bit, text) => `<li class="${m.stars & bit ? 'got' : ''}">${STAR(m.stars & bit)}${text}</li>`;
+  openSheet('career', `<p>${c.name}, event ${e.at + 1} of ${c.events.length}</p><h2>${s.name}</h2><p>${levelHTML(s)}${s.surfaceName}. You drive the ${GARAGE[e.car].name}.</p><ul class="goals">${line(1, 'Reach the finish')}${line(2, `Finish in ${fmt(e.time, 0)}`)}${line(4, third(e))}</ul><p class="hint">${c.tip}</p><div class="row"><button class="go" data-act="go" data-road="${road}">Drive</button><button class="plain" data-act="career">All events</button></div>`);
+}
+// The end of a career run. It is an ordinary Flair run as well, so it counts for records and leaderboards.
+function arrived() {
+  const r = race, e = trip, id = r.stage.id, pts = r.drift.total, old = records().best[id]; haptics.stop();
+  if (pts > (records().drift[id] || 0)) records().drift[id] = pts; if (!old || r.t < old.t) records().best[id] = { t: +r.t.toFixed(3), car: r.mine, tune: r.car.tune, preset: r.preset, splits: r.splits, g: r.rec };
+  const q = r.auto ? { fresh: 0, now: 0, stars: career.mine(save, e.road).stars, opened: null } : career.record(save, e.road, +r.t.toFixed(3), pts); store(); r.stale = true; if (!r.tried) friends.finished(r, r.mine); if (!r.auto) account.sync.run();
+  const n = career.nextOf(e.road), on = n && career.isOpen(save, n.chapter) ? n : null, c = q.opened === null ? null : career.CHAPTERS[q.opened], row = (bit, text, miss) => `<li class="${q.stars & bit ? 'got' : ''}${q.fresh & bit ? ' fresh' : ''}">${STAR(q.stars & bit)}${text}${q.now & bit ? '' : `<small>${miss}</small>`}</li>`;
+  setTimeout(() => { if (race !== r || r.state !== 'done') return; audio.drive(null); if (q.fresh) audio.score(3 + career.count(q.fresh));
+    openSheet('result', `<p>${r.stage.name} in the ${GARAGE[r.mine].name}</p><div class="big">${fmt(r.t, 2)}</div>${c ? `<p class="opened"><strong>Chapter ${q.opened + 1} is open: ${c.name}.</strong> You have won the ${GARAGE[c.car].name}.</p>` : ''}<ul class="goals">${row(1, 'Reached the finish', '')}${row(2, `Finish in ${fmt(e.time, 0)}`, `${(r.t - e.time).toFixed(1)} s too slow this time`)}${row(4, third(e), e.fast ? `${(r.t - e.fast).toFixed(1)} s too slow this time` : `${num(pts)} this time`)}</ul><div class="row">${on && q.stars & 1 ? `<button class="go" data-act="event" data-road="${on.road}">Next event</button><button class="plain" data-act="restart">Run it again</button>` : '<button class="go" data-act="restart">Run it again</button>'}<button class="plain" data-act="career">All events</button></div>`); }, 1300);
 }
 const ARC = [165, 105, 80, 58, 40, 24, 14], GN = ['Hairpin', 'Tight', 'Sharp', 'Medium', 'Open', 'Fast', 'Flat'];
 function noteSVG(n) { const a = (ARC[n.grade] * Math.PI) / 180, R = 15, pts = []; let x = 0, y = 16, h = 0; pts.push([x, y]); y -= 14; pts.push([x, y]); for (let i = 0; i < 12; i++) { h += a / 12; x += Math.sin(h) * (R * a) / 12; y -= Math.cos(h) * (R * a) / 12; pts.push([x, y]); } for (let i = 0; i < 2; i++) { x += Math.sin(h) * 5; y -= Math.cos(h) * 5; pts.push([x, y]); }

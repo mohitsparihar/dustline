@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.17.2
+- **Current version:** 3.18.0
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards and saved progress use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -73,6 +73,9 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 
 - Arrow keys or WASD on a laptop, with help that softens a held arrow at speed. It can be switched off, and the handbrake suspends it.
 - The corner sign turns red and says Brake when the car is too fast for the next bend. Off the road, an arrow points the way back.
+
+### Career
+- Chapters of roads with three stars each, starting in the slowest car ([CAREER.md](CAREER.md)). Free driving keeps every car and road open.
 
 ### Scoring
 - Three time stamps per stage: Home, Quick and Flying.
