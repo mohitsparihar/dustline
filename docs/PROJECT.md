@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.17.0
+- **Current version:** 3.17.1
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards and saved progress use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -77,7 +77,7 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 ### Scoring
 - Three time stamps per stage: Home, Quick and Flying.
 - Three drift stamps per stage: Loose, Sideways and Wild.
-- Drift mode has its own targets per road (`DRIFT_GOALS` in `src/score.js`, from `tools/lab/driftgoals.mjs`), and at most three swings add to one slide.
+- Drift mode has its own targets per road (`DRIFT_GOALS` and, for Flair, `FLAIR_GOALS` in `src/score.js`, from `tools/lab/driftgoals.mjs`), and at most three swings add to one slide.
 - Drift points reward angle, speed and time. Linked slides and streaks (up to x6) multiply them. A crash, a spin, leaving the road or a reset ends the streak.
 - A car to chase on every stage: your own best run, or before you have one, a pace car that finishes exactly on the next time stamp.
 - Real places beside the roads, such as India Gate, Girgaum Chowpatty and Penukonda Fort, with their names as you pass. Where each stands comes from OpenStreetMap; the shapes are original (`src/landmarks.js`). India Gate and a few others are drawn larger or nearer than life so they can be seen.
