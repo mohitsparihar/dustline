@@ -7,7 +7,7 @@ const quads = (n, parts) => { const g = new THREE.InstancedBufferGeometry(); g.s
 export class FxRich extends Fx {
   // leaves: { colours, much }: what lies beside the road.
   constructor(scene, colour, inkColour, { leaves = [], much = 0, wet = false } = {}) {
-    super(scene, colour, inkColour); this.points.visible = false; Object.assign(this, { dust: new THREE.Color(colour), leaves: leaves.map((c) => new THREE.Color(c)), much: leaves.length ? much : 0, wet, amount: look.grass < 0.8 ? 0.55 : 0.75 });
+    super(scene, colour, inkColour); this.points.visible = false; Object.assign(this, { dust: new THREE.Color(colour), leaves: leaves.map((c) => new THREE.Color(c)), much: leaves.length ? much : 0, wet, amount: look.grass < 0.4 ? 0.5 : 0.7 });
     const s = (this.sq = quads(PUFF, { at: 4, tint: 4, seed: 2 })), b = (this.bq = quads(BITS, { at: 4, dir: 4, tint: 3 })); this.pl = Array.from({ length: PUFF }, () => ({ t: 0 })); this.bl = Array.from({ length: BITS }, () => ({ t: 0 })); this.pi = this.bi = 0; this.busy = false;
     const sm = plainMat({}, 'attribute vec4 at, tint; attribute vec2 seed; varying vec2 u; varying vec4 c; varying float sd, z; void main(){ float a = seed.x*6.28+seed.y; vec4 e = viewMatrix*vec4(at.xyz,1.); z = -e.z; u = position.xy; c = tint; sd = seed.x; gl_Position = tint.a<=0. ? vec4(2.,2.,2.,1.) : projectionMatrix*vec4(e.xyz+vec3(mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy*at.w*.5,0.),1.); }',
       // A darker rim keeps sand and snow readable on ground of the same colour.

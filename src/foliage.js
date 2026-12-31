@@ -95,13 +95,13 @@ function broadleaf(g, parts, R, lod) {
     const grow = big.length > 2 && q.R < 1.4 ? 1.15 : 1.0; q.r.multiplyScalar(grow);
     puff(b, q.c, q.r.clone().multiplyScalar(lod ? 1.02 : 0.86), q.col, R, { seg: lod ? 6 : 7, rings: lod ? 3 : 4, lump: 0.12, sw: s, whole, flat: 0.25 });
     if (lod) return;
-    const n = big.length > 3 ? 2 : big.length > 2 ? 3 : 4;
+    const n = big.length > 2 ? 1 : 2;
     for (let k = 0; k < n; k++) {
       const a = (k / n) * 6.283 + R() * 1.2 + i, up = (k % 2 ? 0.45 : -0.05) + R() * 0.2;
       const o = V(q.c.x + Math.cos(a) * q.r.x * 0.66, q.c.y + up * q.r.y, q.c.z + Math.sin(a) * q.r.z * 0.66), f = 0.4 + R() * 0.14;
-      puff(b, o, V(q.r.x * f, Math.max(q.r.y, q.r.x * 0.6) * f, q.r.z * f), shade(q.col, up > 0.3 ? 1.12 : 0.95, up > 0.3 ? 0.06 : 0), R, { seg: 6, rings: 3, lump: 0.1, sw: s + 0.1, whole, flat: 0.3 });
+      puff(b, o, V(q.r.x * f, Math.max(q.r.y, q.r.x * 0.6) * f, q.r.z * f), shade(q.col, up > 0.3 ? 1.12 : 0.95, up > 0.3 ? 0.06 : 0), R, { seg: 5, rings: 3, lump: 0.1, sw: s + 0.1, whole, flat: 0.3 });
     }
-    leaves(b, q.c, q.r.clone().multiplyScalar(1.05), q.col, R, Math.round(Math.min(26, 12 * q.R) / (big.length > 3 ? 2 : 1)), Math.min(0.5, 0.25 + q.R * 0.13), s, whole);
+    leaves(b, q.c, q.r.clone().multiplyScalar(1.05), q.col, R, Math.round(Math.min(14, 7 * q.R) / (big.length > 3 ? 2 : 1)), Math.min(0.5, 0.25 + q.R * 0.13), s, whole);
   });
   if (!lod) for (const q of small) puff(b, q.c, q.r.clone().multiplyScalar(1.1), q.col, R, { seg: 4, rings: 2, sw: 0.6, lump: 0.1 });
   return b;
@@ -133,9 +133,9 @@ function conifer(g, parts, R, lod) {
   for (const p of cones) {
     const c = info(p).c, r = p.par.radius, h = p.par.height, cap = white(p.col);
     if (cap) { tier(c.clone().add(V(0, 0.08, 0)), r * 1.12, h, p.col, lod ? 4 : 6, 0.1, true); continue; }
-    const n = lod ? 1 : h > 3.2 ? 2 : 1;
+    const n = 1;
     for (let k = 0; k < n; k++) {
-      if (n === 1) tier(c, r, h, p.col, lod ? 5 : 8, 0.16);
+      if (n === 1) tier(c, r, h, p.col, lod ? 5 : 7, 0.16);
       else { const hh = h * (k ? 0.72 : 0.62), rr = r * (k ? 0.74 : 1.04), cc = V(c.x, k ? c.y + h / 2 - hh / 2 : c.y - h / 2 + hh / 2, c.z); tier(cc, rr, hh, shade(p.col, k ? 1.08 : 0.96), 7, 0.16); }
     }
   }
@@ -274,6 +274,7 @@ const LOOK = {
   trail: { grass: 4, gh: 0.7, flower: [0xf4f0e0, 0xe8c040], leaf: [0x44834c, 0x7fae48], leaves: 0.5, cloud: 0.8 },
   woodland: { grass: 3, gh: 0.55, flower: [0xf6f2e6, 0xf2d060], cloud: 0.5 },
   streets: { grass: 0, cloud: 0.4 },
+  city: { grass: 0, cloud: 0.45, leaf: [0x6aa24c, 0xe0708a, 0xd8b050], leaves: 0.2 },
 };
 
 
@@ -307,8 +308,8 @@ export class Grass {
     const proto = (fn) => { const b = new B(); fn(b); return built(b); };
     if (L.grass > 0) {
       const gh = L.gh || 0.5, from = L.from ?? 0.5;
-      this.kind(proto((b) => tuft(b, V(0, 0, 0), gh, 0.09, 6, gc[0], gc[1], R, 2)), L.grass * 0.6, from, 16, 70);
-      this.kind(proto((b) => tuft(b, V(0, 0, 0), gh * 1.3, 0.06, 5, shade(gc[0], 1.1), shade(gc[1], 0.9, 0.1), R, 2)), L.grass * 0.4, from + 0.6, 22, 70, { patch: 0.4 });
+      this.kind(proto((b) => tuft(b, V(0, 0, 0), gh, 0.09, 6, gc[0], gc[1], R, 2)), L.grass * 0.6, from, 16, 55);
+      this.kind(proto((b) => tuft(b, V(0, 0, 0), gh * 1.3, 0.06, 5, shade(gc[0], 1.1), shade(gc[1], 0.9, 0.1), R, 2)), L.grass * 0.4, from + 0.6, 22, 55, { patch: 0.4 });
       if (L.flower) this.kind(proto((b) => { tuft(b, V(0, 0, 0), gh * 0.8, 0.06, 4, gc[0], gc[1], R, 1); for (let i = 0; i < 4; i++) { const c = V((R() - 0.5) * 0.5, gh * (0.8 + R() * 0.4), (R() - 0.5) * 0.5), col = new THREE.Color(L.flower[i % L.flower.length]), r = 0.08, n = () => V(0, 1, 0); b.both(c.clone().add(V(-r, 0, 0)), c.clone().add(V(0, 0.03, r)), c.clone().add(V(r, 0, 0)), col, n, 1); b.both(c.clone().add(V(-r, 0, 0)), c.clone().add(V(r, 0, 0)), c.clone().add(V(0, 0.03, -r)), col, n, 1); } }), 0.35, from + 0.3, 10, 55, { patch: 0.55 });
     }
     if (L.pebbles) this.kind(proto((b) => { for (let i = 0; i < 3; i++) { const c = V((R() - 0.5) * 0.8, 0, (R() - 0.5) * 0.8), r = 0.1 + R() * 0.14, col = shade(lands[3], 0.8 + R() * 0.4), t = c.clone().add(V(0.03, r, 0)), ring = [0, 1, 2, 3].map((k) => c.clone().add(V(Math.cos(k * 1.57) * r * 1.3, -0.03, Math.sin(k * 1.57) * r))); for (let k = 0; k < 4; k++) b.tri(ring[k], ring[(k + 1) % 4], t, col, c); } }), L.pebbles, 0.4, 14, 60);

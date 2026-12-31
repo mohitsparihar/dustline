@@ -14,7 +14,7 @@ const flag = (g, x, y, z, h, c) => g.add(cyl(0.06, 0.09, h, 5), 0x8a7a70, M4(x, 
 const spire = (g, x, y, z, w, n, a, b) => { for (let k = 0; k < n; k++) { const s = w * (1 - Math.pow(k / n, 1.6) * 0.72); g.box(s, w * 0.26, s, x, y + w * 0.13 + k * w * 0.25, z, k & 1 ? a : b); } const t = y + n * w * 0.25; return g.add(cyl(w * 0.24, w * 0.28, w * 0.14, 10), b, M4(x, t + w * 0.07, z)).add(cone(w * 0.1, w * 0.4, 8), GOLD, M4(x, t + w * 0.34, z)); };
 
 // Every shape has its face at x = 0 looking towards the road (-x). z runs along the road. The ground is y = 0; feet go deeper for slopes.
-const SHAPES = {
+export const SHAPES = {
   gurdwara() { // white marble hall, golden dome, flagpole and a pool in front
     const g = new Geo().box(22, 10, 30, 13, 0, 0, WHITE).box(23, 0.5, 31, 13, 5.2, 0, 0xe8dcc0).box(18, 5, 24, 13, 7.5, 0, WHITE).box(19, 0.5, 25, 13, 10.2, 0, 0xe8dcc0); arches(g.box(0.1, 0.1, 0.1, 1, 0, 0, WHITE), 7, -12, 4, 0.4, 2, 2.4, 0x7a93a8);
     g.add(cyl(5, 5.4, 2, 16), GOLD, M4(13, 11.2, 0)).add(new THREE.SphereGeometry(5.6, 16, 10), GOLD, M4(13, 14.6, 0).scale(V(1, 0.92, 1))).add(cone(0.7, 3.2, 8), GOLD, M4(13, 21, 0)); for (const [x, z] of [[4, 11], [4, -11], [22, 11], [22, -11]]) g.add(cyl(1.2, 1.3, 2, 8), WHITE, M4(x, 11, z)).add(dome(1.5), GOLD, M4(x, 12, z)).add(cone(0.2, 0.9, 6), GOLD, M4(x, 13.9, z));

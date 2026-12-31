@@ -46,4 +46,4 @@ export class Easy {
   }
 }
 // The next proper bend within reach: 1 right, -1 left, 0 none.
-export function bendAhead(track, car) { const q = track.nearest(car.x, car.z, track.hint); let sum = 0; for (let d = 4; d < 12 + car.speed * 0.9; d += 4) sum += track.k[Math.min(track.n - 1, Math.round((q.s + d) / 2))]; return Math.abs(sum) > 0.03 ? -Math.sign(sum) : 0; }
+export function bendAhead(track, car) { if (track.city) return 0; const q = track.nearest(car.x, car.z, track.hint); let sum = 0; for (let d = 4; d < 12 + car.speed * 0.9; d += 4) sum += track.k[Math.min(track.n - 1, Math.round((q.s + d) / 2))]; return Math.abs(sum) > 0.03 ? -Math.sign(sum) : 0; }

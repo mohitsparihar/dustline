@@ -234,7 +234,7 @@ a.go{display:inline-flex;align-items:center;text-decoration:none}#google{min-hei
 @media (max-height:440px){#legend.paged{padding:10px 14px 12px;top:10px}#legend.paged h1{font-size:44px}#legend.paged p{margin:6px 0 8px;font-size:13px}#pages{margin-top:8px}#pages button{min-height:36px;padding:5px 8px 3px}#legend.paged nav{gap:6px}#legend.paged nav .plain{min-height:38px;padding:6px 10px 4px}}
 
 /* Career */
-#career-open{font-size:17px;min-height:42px;padding:7px 16px 5px}
+#legend nav .go{font-size:17px;min-height:42px;padding:7px 16px 5px}
 .star{width:20px;height:20px;fill:#23204a22;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;flex:none;vertical-align:-4px}.star.on{fill:var(--sun)}
 .stars{display:inline-flex;gap:2px}
 .chapter{margin:14px 0 0}.chapter h3{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;font:900 24px/1.1 var(--big)}.chapter h3 small{font:700 14px/1.2 Overpass;opacity:.75;flex:1}.chapter h3 b{font:800 16px/1 Overpass;white-space:nowrap}.chapter.shut{opacity:.65}.chapter.shut p{margin:0}
@@ -244,3 +244,7 @@ a.go{display:inline-flex;align-items:center;text-decoration:none}#google{min-hei
 .goals .fresh .star{animation:starpop .5s ease-out}@keyframes starpop{0%{transform:scale(.3)}60%{transform:scale(1.35)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.goals .fresh .star{animation:none}}
 .opened{background:var(--sun);padding:8px 12px 6px}
+
+/* The city */
+#minimap{display:none;position:absolute;left:var(--l);top:12px;width:132px;height:132px;background:#8fb765d9;border:3px solid var(--ink);border-radius:50%}
+.roaming #minimap{display:block}.roaming #clock,.roaming #note{display:none}.roaming #points{left:calc(var(--l) + 148px);top:18px}.roaming #place{left:50%;transform:translateX(-50%);top:14px;font-size:18px}

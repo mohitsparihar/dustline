@@ -25,6 +25,8 @@ import { Haptics } from './haptics.js';
 import { DRIFT_NAMES } from './score.js';
 import { WAYS, wayOf } from './easy.js';
 import * as career from './career.js';
+import { City } from './city.js';
+import { CityWorld, drawCity } from './cityworld.js';
 import { drawMap, mapWidth, pages, pageOf, rowsFor, paperOf, HOME_PAGE } from './map.js';
 import { passing } from './landmarks.js';
 import { Account } from './account.js';
@@ -37,7 +39,7 @@ const save = Object.assign({ car: 0, paint: [0, 0, 0, 0, 0], setup: [0, 0, 0, 0,
 if (save.tune !== 2) { if (save.tiltSens === 6) save.tiltSens = 5; if (save.tiltSmooth === 3) save.tiltSmooth = 4; save.tune = 2; }
 // These roads were reshaped, so runs recorded on the old shape no longer fit.
 if (save.roads !== 3) { delete save.best.munnar; delete save.best.zuluk; delete save.best.khardung; save.roads = 3; }
-let race = null, trip = null; // trip: the career event being driven, which decides the car and the handling
+let race = null, trip = null, roam = null, city = null; // trip: the career event being driven, which decides the car and the handling
 upgrade(save);
 const mode = () => (trip ? career.MODE : preset(save.handling));
 // Records of the handling in use: the current race's, or the one chosen in settings.
@@ -114,7 +116,7 @@ function pick(i) {
   const s = STAGES[i], b = records().best[s.id];
   $('#flap').innerHTML = `<h2>${s.name}</h2><p>${levelHTML(s)}${s.road}, ${s.region}. ${newHere() && s.level > 2 ? 'A tough place to begin: try an Easy road first.' : s.place}</p>${s.draft ? '<p class="draft">Preview only. Not published yet, so times stay on this device.</p>' : ''}<dl><dt>${s.surfaceName}</dt><dd>${((tracks[i].finish - tracks[i].start) / 1000).toFixed(1)} km</dd><dt>Best time</dt><dd>${b ? fmt(b.t, 2) : 'Not driven yet'}</dd><dt>Best drift</dt><dd>${records().drift[s.id] ? num(records().drift[s.id]) : 'No points yet'}</dd></dl>${stampsHTML(s.id, b && b.t)}${driftHTML(s.id, records().drift[s.id] || 0)}<div class="two"><button class="go" data-act="garage">Choose a car</button>${s.draft ? '' : '<button class="plain" data-act="board">Friends</button>'}</div>`;
 }
-$('#map').addEventListener('click', (e) => { const p = e.target.closest('[data-stage]'), pg = e.target.closest('[data-page]'); if (pg) { if (pg.getAttribute('aria-pressed') !== 'true') { save.page = pg.dataset.page; store(); pick(-1); $('#scroll').scrollLeft = 0; } } else if (p) pick(sel === +p.dataset.stage ? -1 : +p.dataset.stage); else if (e.target.closest('[data-act=garage]')) garage(); else if (e.target.closest('[data-act=board]')) friends.board(STAGES[sel].id); else if (e.target.closest('#friends-open')) friends.home(); else if (e.target.closest('#account-open')) account.home(); else if (e.target.closest('#settings-open')) settings(); else if (e.target.closest('#career-open')) careerHome(); else if (e.target.closest('#fill')) bigger(); else if (e.target.id === 'paper' || e.target.id === 'pins' || e.target.id === 'wide') pick(-1); });
+$('#map').addEventListener('click', (e) => { const p = e.target.closest('[data-stage]'), pg = e.target.closest('[data-page]'); if (pg) { if (pg.getAttribute('aria-pressed') !== 'true') { save.page = pg.dataset.page; store(); pick(-1); $('#scroll').scrollLeft = 0; } } else if (p) pick(sel === +p.dataset.stage ? -1 : +p.dataset.stage); else if (e.target.closest('[data-act=garage]')) garage(); else if (e.target.closest('[data-act=board]')) friends.board(STAGES[sel].id); else if (e.target.closest('#friends-open')) friends.home(); else if (e.target.closest('#account-open')) account.home(); else if (e.target.closest('#settings-open')) settings(); else if (e.target.closest('#career-open')) careerHome(); else if (e.target.closest('#city-open')) toCity(); else if (e.target.closest('#fill')) bigger(); else if (e.target.id === 'paper' || e.target.id === 'pins' || e.target.id === 'wide') pick(-1); });
 
 // ---- Garage
 function garage() {
@@ -159,21 +161,24 @@ function settings() {
   $('#card').scrollTop = y;
 }
 $('#card').addEventListener('input', (e) => { const k = e.target.dataset.range; if (!k) return; save[k] = +e.target.value; store(); if (race) race.help(save.assist / 10); });
-function pause() { if (!race || sheet || race.state === 'done') return; audio.drive(null); openSheet('pause', `<h2>Paused</h2><p>${race.stage.name}, ${fmt(race.t)}</p><div class="row"><button class="go" data-act="close">Keep driving</button><button class="plain" data-act="restart">Restart stage</button><button class="plain" data-act="settings">Settings</button><button class="plain" data-act="quit">Leave stage</button></div>`); }
+function pause() { if (!race || sheet || race.state === 'done') return; audio.drive(null); if (race.track.city) return openSheet('pause', `<h2>Dustline City</h2><p>Drive into a gate to start its road. The yard with the cones is for drifting.</p><div class="row"><button class="go" data-act="close">Keep driving</button><button class="plain" data-act="restart">Back to the start</button><button class="plain" data-act="settings">Settings</button><button class="plain" data-act="quit">Leave the city</button></div>`); openSheet('pause', `<h2>Paused</h2><p>${race.stage.name}, ${fmt(race.t)}</p><div class="row"><button class="go" data-act="close">Keep driving</button><button class="plain" data-act="restart">Restart stage</button><button class="plain" data-act="settings">Settings</button><button class="plain" data-act="quit">Leave stage</button></div>`); }
 $('#pause').addEventListener('click', pause);
 $('#card').addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return; const a = t.dataset.act;
   if (t.dataset.fr) return friends.press(t); if (t.dataset.ac) return account.press(t);
   if (t.dataset.tab) { tab = t.dataset.tab; $('#card').scrollTop = 0; return settings(); } if (t.dataset.lab) return loadLab(t.dataset.lab); if (a === 'buzztest') { t.textContent = haptics.test() ? 'Buzzing' : 'Not available'; setTimeout(() => (t.textContent = 'Test vibration'), 1200); return; } if (a === 'tilt') { web.allowTilt().then(() => setTimeout(settings, 250)); return; } if (a === 'centre') { input.centre(); store(); t.textContent = 'Set'; return; }
   if (t.dataset.set) { save[t.dataset.set] = JSON.parse(t.dataset.v); if (t.dataset.set === 'steerBy') { save.tilt = save.steerBy === 'tilt'; if (!input.simple) save.autoGas = false; controls(); } if (t.dataset.set === 'autoGas') controls(); if (t.dataset.set === 'handling') touched(); else store(); scale = 1; audio.levels(); if (race) { race.help(save.assist / 10); if (race.ghost) race.ghost.root.visible = race.friend ? true : save.ghost; } resize(); settings(); }
-  else if (a === 'close') shut(); else if (a === 'restart') { closeSheet(); restart(); } else if (a === 'settings') settings(); else if (a === 'quit') { closeSheet(); toMap(); } else if (a === 'car') { closeSheet(); garage(); } else if (a === 'career') { closeSheet(); if (screen === 'map') careerHome(); else toMap(); } else if (a === 'event') eventCard(t.dataset.road); else if (a === 'go') { const e = career.eventFor(t.dataset.road); closeSheet(); trip = e; sel = STAGES.findIndex((s) => s.id === e.road); leave(); }
+  else if (a === 'close') shut(); else if (a === 'restart') { closeSheet(); restart(); } else if (a === 'settings') settings(); else if (a === 'quit') { closeSheet(); toMap(); } else if (a === 'car') { closeSheet(); garage(); } else if (a === 'career') { closeSheet(); if (screen === 'map') careerHome(); else toMap(); } else if (a === 'through') { closeSheet(); sel = STAGES.findIndex((s) => s.id === t.dataset.road); leave(); } else if (a === 'event') eventCard(t.dataset.road); else if (a === 'go') { const e = career.eventFor(t.dataset.road); closeSheet(); trip = e; sel = STAGES.findIndex((s) => s.id === e.road); leave(); }
 });
 // Full screen. iPhone Safari cannot do it from a page, but a game opened from the home screen has no address bar.
 function bigger() { if (web.canFill()) web.fill(); else openSheet('fill', `<h2>Play without the address bar</h2><p>In Safari, tap Share, then Add to Home Screen. Open Dustline from its new icon. Your times in this tab stay here, so do this before you set records.</p><div class="row"><button class="go" data-act="close">Got it</button></div>`); }
 document.addEventListener('click', () => { if (web.phone() && web.canFill() && innerHeight > innerWidth) web.fill(); }); // held upright: a tap turns the game sideways
 web.setup();
 function shut() { if (sheet === 'settings' && resume === 'pause') { closeSheet(); resume = null; pause(); } else if ((sheet === 'friends' || sheet === 'career') && race && race.state === 'done') { closeSheet(); toMap(); } else closeSheet(); }
-function toMap() { friends.drop(); dropRace(); const was = trip; trip = null; if (was) sel = -1; go('map'); pick(sel); if (was) careerHome(); }
+// The city. gate: the road just driven, to come back out of its gate.
+function toCity(gate) { sel = -1; trip = null; if (web.phone() && save.fill !== false) web.fill(); if (!city || city.gates.length !== STAGES.length) city = new City(STAGES); city.begin(gate); roam = { by: gate || null }; closeSheet(); B.classList.add('wait'); audio.wantMusic = false; setTimeout(() => { start(-1, city); B.classList.remove('wait'); }, 80); }
+function gateCard(g) { const s = g.stage, b = records().best[s.id], m = career.eventFor(s.id) && career.mine(save, s.id); openSheet('gate', `<h2>${s.name}</h2><p>${levelHTML(s)}${s.surfaceName}. ${s.place}</p><p>${b ? `Your best is <strong>${fmt(b.t, 2)}</strong>.` : 'You have not driven this road yet.'}${m && m.stars ? ` Career: ${starRow(m.stars)}` : ''}</p><div class="row"><button class="go" data-act="through" data-road="${s.id}">Drive this road</button><button class="plain" data-act="close">Stay in the city</button></div>`); }
+function toMap() { if (roam && race && !race.track.city) return toCity(race.stage.id); roam = null; friends.drop(); dropRace(); const was = trip; trip = null; if (was) sel = -1; go('map'); pick(sel); if (was) careerHome(); }
 function back() { if (sheet === 'result') { closeSheet(); toMap(); } else if (sheet) shut(); else if (screen === 'race') pause(); else if (screen === 'garage') toMap(); else if (sel >= 0) pick(-1); else return false; return true; }
 window.dustlineBack = back; window.dustlineTicket = (t) => account.back(t); window.dustlinePause = (p) => { if (p) pause(); audio.pause(p); };
 document.addEventListener('visibilitychange', () => { window.dustlinePause(document.hidden); if (!document.hidden) friends.net.flush(); });
@@ -190,9 +195,10 @@ function load() { B.classList.add('wait'); audio.wantMusic = false; setTimeout((
 // Developer courses run freely: no countdown, finish, records or automatic resets.
 function loadLab(id) { closeSheet(); resume = null; B.classList.add('wait'); audio.wantMusic = false; setTimeout(() => { start(-1, new Track(labStage(id, save.labSurface))); B.classList.remove('wait'); }, 80); }
 function start(i, lab = null) {
-  dropRace(); const mine = carNow(), track = (lab || tracks[i]).prepare(), stage = track.stage, world = (style.rich = save.style !== 'classic', style.grass = [0.5, 0.75, 1][save.quality] ?? 0.75, new World(track)), how = mode(), P = PRESETS[how].physics, car = new P.Vehicle(P === PRESETS.legacy.physics ? P.CARS[mine] : CARS[mine], (x, z) => track.ground(x, z), trip ? 0 : look(mine, 'setup'), PRESETS[how].how); car.assist = save.assist / 10;
+  dropRace(); const mine = carNow(), track = (lab || tracks[i]).prepare(), stage = track.stage, world = (style.rich = save.style !== 'classic', style.grass = [0.3, 0.5, 1][save.quality] ?? 0.5, new (track.city ? CityWorld : World)(track)), how = mode(), P = PRESETS[how].physics, car = new P.Vehicle(P === PRESETS.legacy.physics ? P.CARS[mine] : CARS[mine], (x, z) => track.ground(x, z), trip ? 0 : look(mine, 'setup'), PRESETS[how].how); car.assist = save.assist / 10;
   const model = buildCar(mine, look(mine, 'paint'), false, world.rich ? (stage.night ? 1 : stage.weather || stage.fog[1] < 1500 ? 0.5 : 0) : null); world.scene.add(model.root);
   race = Object.assign(new Run(track, car, P, (x, z) => world.near(x, z), { lab: !!lab, on: ON }), { i, mine, preset: how, stage, world, model, fx: world.rich ? new FxRich(world.scene, stage.colors.dust, stage.colors.ink, { leaves: world.dressed.leaf, much: world.dressed.leaves, wet: stage.weather === 'rain' }) : new Fx(world.scene, stage.colors.dust, stage.colors.ink), cp: new THREE.Vector3(), look: new THREE.Vector3(), auto: Q.has('auto') });
+  ema = 16; held = -2500; scale = Math.min(1, scale / 0.84); // a new road gets another chance at a sharper picture, and its first seconds do not count
   haunt(); go('race'); restart(); resize(); gl.compile(world.scene, cam);
 }
 // The ghost on the road: the friend being raced, or your own best run.
@@ -214,7 +220,7 @@ function restart() {
   $('#delta').className = ''; $('#msg').textContent = ''; input.release(); if (LAPTOP) { const e = $('#keyhelp'); e.classList.add('show'); clearTimeout(helpT); helpT = setTimeout(() => e.classList.remove('show'), 9000); }
   const ch = r.friend || (save.ghost && r.chase0 && r.chase0.pace ? r.chase0 : null); if (ch) { const e = $('#delta'); e.textContent = ch.pace ? `Chase the ${ch.pace} car, ${fmt(ch.t, 0)}` : `Racing ${ch.name}, ${fmt(ch.t, 2)}`; e.style.cssText = 'background:#ffc52e;color:#23204a'; e.className = 'show'; clearTimeout(tagT); tagT = setTimeout(() => (e.className = ''), 7000); }
 }
-function recover() { const r = race; if (r && r.lab) return restart(); if (r) r.recover(true); }
+function recover() { const r = race; if (r && r.track.city) { const c = r.car, q = r.track.nearest(c.x, c.z), p = r.track.pose(q.i * 2 || 2), back = Math.cos(c.yaw - p.a) < 0; c.launch(p.x, p.z, p.a + (back ? Math.PI : 0), 0); r.snap = true; r.chase.reset(c); r.fx.last = [null, null, null, null]; return; } if (r && r.lab) return restart(); if (r) r.recover(true); }
 let tagT = 0, helpT = 0;
 // What a run tells the game. The run itself knows nothing about screens, sound or vibration.
 const ON = {
@@ -233,7 +239,7 @@ function award(e) {
   const r = race, el = $('#drift'); if (!e || !save.points) return;
   if (e.type === 'bank') { el.className = 'show bank'; el.innerHTML = `<b>+${num(e.points)}</b><span>${e.links ? (e.links > 1 ? `${e.links} links` : 'Linked') + ', ' : ''}${e.streak > 1 ? `streak x${e.streak}` : 'clean slide'}</span>`;
     if (trip) { const goal = trip.drift, had = career.mine(save, trip.road).stars & 4; if (goal && !had && r.drift.total >= goal && r.drift.total - e.points < goal) { el.innerHTML = `<b>Drift star</b><span>${num(r.drift.total)} points</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; return; }
-    const id = r.stage.id, now = wonOf(id, r.preset, r.drift.total), had = Math.max(wonOf(id, r.preset, r.drift.total - e.points), wonOf(id, r.preset, records().drift[id] || 0)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
+    if (r.track.city) { audio.score(e.streak); r.driftT = 1.3; return; } const id = r.stage.id, now = wonOf(id, r.preset, r.drift.total), had = Math.max(wonOf(id, r.preset, r.drift.total - e.points), wonOf(id, r.preset, records().drift[id] || 0)); if (now > had) { el.innerHTML = `<b>${DRIFT_NAMES[now - 1]} stamp</b><span>+${num(e.points)}, ${num(r.drift.total)} in all</span>`; e.stamp = true; } audio.score(e.stamp ? 7 : e.streak); r.driftT = e.stamp ? 2.2 : 1.3; }
   else { el.className = 'show lost'; el.innerHTML = `<b>${e.why}</b><span>Streak lost</span>`; r.driftT = 1.1; }
 }
 function drawDrift(dt) {
@@ -251,7 +257,7 @@ function finish() {
   if (better) { records().best[id] = { t: +r.t.toFixed(3), car: r.mine, tune: r.car.tune, preset: r.preset, splits: r.splits, g: r.rec }; store(); r.stale = !f; } else if (r.chase0 && r.chase0.pace) r.stale = true;
   if (!r.tried && !r.stage.draft) friends.finished(r, r.mine); if (!r.auto && !r.stage.draft) account.sync.run();
   setTimeout(() => { if (race !== r || r.state !== 'done') return; audio.drive(null);
-    openSheet('result', `<p>${r.stage.name} in the ${GARAGE[r.mine].name}, ${r.car.bhp} bhp, ${PRESETS[r.preset].name}</p><div class="big">${fmt(r.t, 2)}</div>${f ? `<p><strong>${r.t < f.t ? `You beat ${esc(f.name)} by ${(f.t - r.t).toFixed(2)} s.` : r.t > f.t ? `${esc(f.name)} was ${(r.t - f.t).toFixed(2)} s quicker.` : `Dead level with ${esc(f.name)}.`}</strong></p>` : ''}<p>${!old ? 'First time recorded. Your ghost is waiting.' : better ? `New best, ${(old.t - r.t).toFixed(2)} s quicker.` : `${(r.t - old.t).toFixed(2)} s off your best.`} ${nextStamp(id, r.t)}</p>${save.points ? `<p class="drifted"><strong>${num(pts)} drift points.</strong> ${pts > was ? (was ? `New best, up ${num(pts - was)}.` : 'Your first score here.') : pts ? `Your best is ${num(was)}.` : 'Hold a slide to score.'}${r.drift.longest > 0.5 ? ` Longest slide ${r.drift.longest.toFixed(1)} s${r.drift.best > 1 ? `, best streak x${r.drift.best}` : ''}.` : ''}</p>` : ''}<div id="standing"></div><div class="both">${stampsHTML(id, r.t)}${driftHTML(id, pts)}</div><div class="row"><button class="go" data-act="restart">Run it again</button><button class="plain" data-act="car">Change car</button><button class="plain" data-act="quit">Back to map</button></div>`);
+    openSheet('result', `<p>${r.stage.name} in the ${GARAGE[r.mine].name}, ${r.car.bhp} bhp, ${PRESETS[r.preset].name}</p><div class="big">${fmt(r.t, 2)}</div>${f ? `<p><strong>${r.t < f.t ? `You beat ${esc(f.name)} by ${(f.t - r.t).toFixed(2)} s.` : r.t > f.t ? `${esc(f.name)} was ${(r.t - f.t).toFixed(2)} s quicker.` : `Dead level with ${esc(f.name)}.`}</strong></p>` : ''}<p>${!old ? 'First time recorded. Your ghost is waiting.' : better ? `New best, ${(old.t - r.t).toFixed(2)} s quicker.` : `${(r.t - old.t).toFixed(2)} s off your best.`} ${nextStamp(id, r.t)}</p>${save.points ? `<p class="drifted"><strong>${num(pts)} drift points.</strong> ${pts > was ? (was ? `New best, up ${num(pts - was)}.` : 'Your first score here.') : pts ? `Your best is ${num(was)}.` : 'Hold a slide to score.'}${r.drift.longest > 0.5 ? ` Longest slide ${r.drift.longest.toFixed(1)} s${r.drift.best > 1 ? `, best streak x${r.drift.best}` : ''}.` : ''}</p>` : ''}<div id="standing"></div><div class="both">${stampsHTML(id, r.t)}${driftHTML(id, pts)}</div><div class="row"><button class="go" data-act="restart">Run it again</button><button class="plain" data-act="car">Change car</button><button class="plain" data-act="quit">${roam ? 'Back to the city' : 'Back to map'}</button></div>`);
     if (!r.stage.draft) friends.standing(r); }, 1300);
 }
 // ---- Career
@@ -266,7 +272,7 @@ function eventCard(road) {
   const e = career.eventFor(road), c = career.CHAPTERS[e.chapter], m = career.mine(save, road), s = STAGES.find((q) => q.id === road), line = (bit, text) => `<li class="${m.stars & bit ? 'got' : ''}">${STAR(m.stars & bit)}${text}</li>`;
   openSheet('career', `<p>${c.name}, event ${e.at + 1} of ${c.events.length}</p><h2>${s.name}</h2><p>${levelHTML(s)}${s.surfaceName}. You drive the ${GARAGE[e.car].name}.</p><ul class="goals">${line(1, 'Reach the finish')}${line(2, `Finish in ${fmt(e.time, 0)}`)}${line(4, third(e))}</ul><p class="hint">${c.tip}</p><div class="row"><button class="go" data-act="go" data-road="${road}">Drive</button><button class="plain" data-act="career">All events</button></div>`);
 }
-// The end of a career run. It is an ordinary Flair run as well, so it counts for records and leaderboards.
+// The end of a career run. It is an ordinary Medium run as well, so it counts for records and leaderboards.
 function arrived() {
   const r = race, e = trip, id = r.stage.id, pts = r.drift.total, old = records().best[id]; haptics.stop();
   if (pts > (records().drift[id] || 0)) records().drift[id] = pts; if (!old || r.t < old.t) records().best[id] = { t: +r.t.toFixed(3), car: r.mine, tune: r.car.tune, preset: r.preset, splits: r.splits, g: r.rec };
@@ -282,7 +288,7 @@ function noteSVG(n) { const a = (ARC[n.grade] * Math.PI) / 180, R = 15, pts = []
   return `<svg viewBox="${cx - 28} ${cy - 28} 56 56"><g transform="${n.dir < 0 ? `translate(${2 * cx} 0) scale(-1 1)` : ''}" fill="none" stroke-linejoin="round" stroke-linecap="round"><polyline points="${m}" stroke="#23204a" stroke-width="13"/><polygon points="${head}" fill="#23204a" stroke="#23204a" stroke-width="7"/><polyline points="${m}" stroke="${n.grade < 3 ? '#ffc52e' : '#fff'}" stroke-width="7"/><polygon points="${head}" fill="${n.grade < 3 ? '#ffc52e' : '#fff'}"/></g></svg>`; }
 
 function simulate(dt) {
-  const r = race, c = r.car, inp = r.auto ? autopilot(r.track, c, r.test ? 0.8 : 0.98, r.P) : input.read(dt, (input.drift = !!c.slide, input.at = r, input.road = input.wantsRoad ? lean(r.track, c) : null)); r.thudT -= dt;
+  const r = race, c = r.car, inp = r.auto ? autopilot(r.track, c, r.test ? 0.8 : 0.98, r.P) : input.read(dt, (input.drift = !!c.slide, input.at = r, input.road = input.wantsRoad && !r.track.city ? lean(r.track, c) : null)); r.thudT -= dt;
   if (r.state === 'count') c.rpm += (input.read(0).gas * 5200 - c.rpm) * 0.05; // engine note only
   r.step(inp);
   if (r.state === 'run') { haptics.update(c, dt, r.stage.off === r.stage.surface ? null : r.stage.off); $('#reset').className = r.stuck > 0.6 || r.wrong > 0.6 || r.d > r.track.w + 5 ? 'need' : ''; }
@@ -311,8 +317,8 @@ function present(dt, now, part = 1) {
     const fov = (hi ? 44 : 46) + 11 * Math.min(1, Math.max(0, c.speed - 10) / 45); cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 3)); cam.updateProjectionMatrix();
     r.tip = (r.tip || 0) + ((calmView ? 0 : Math.max(-0.035, Math.min(0.035, c.yawRate * c.speed * 0.0022))) - (r.tip || 0)) * (1 - Math.exp(-dt * 4)); cam.rotateZ(r.tip);
   } else {
-    const T = r.track, travel = c.speed > 3 ? c.yaw + Math.atan2(c.vl, c.vf) : c.yaw, see = 10 + c.speed * 0.8, at = (d) => T.y[Math.min(T.n - 1, Math.max(0, Math.round((r.s + d) / DS)))];
-    const o = r.chase.update(c, { ahead: angle(T.pose(r.s + see).a - travel), rise: at(16 + c.speed * 0.16) - at(0), ground: (x, z) => T.ground(x, z).h }, dt, { high: !!save.view, calm: calmView }); T.hint = hint;
+    const T = r.track, travel = c.speed > 3 ? c.yaw + Math.atan2(c.vl, c.vf) : c.yaw, see = 10 + c.speed * 0.8, at = T.city ? () => 0 : (d) => T.y[Math.min(T.n - 1, Math.max(0, Math.round((r.s + d) / DS)))];
+    const o = r.chase.update(c, { ahead: T.city ? 0 : angle(T.pose(r.s + see).a - travel), rise: at(16 + c.speed * 0.16) - at(0), ground: (x, z) => T.ground(x, z).h }, dt, { high: !!save.view, calm: calmView }); T.hint = hint;
     r.shake *= Math.exp(-dt * 6); const k = r.shake * 0.35 + o.rumble * 0.025; cam.position.set(o.x + Math.sin(now * 61) * k, o.y + Math.sin(now * 77) * k, o.z); cam.lookAt(o.lx, o.ly, o.lz); cam.rotateZ(o.tip);
     cam.fov = o.fov; cam.updateProjectionMatrix(); r.dir = o.dir; sx = Math.sin(o.dir); cz = Math.cos(o.dir);
   }
@@ -321,13 +327,19 @@ function present(dt, now, part = 1) {
   const b = r.chase0; if (r.ghost && b) { const f = Math.min(b.g.length / 4 - 1.001, (r.t - (1 - part) * H) * 10 * (b.rate || 1)), i = Math.max(0, f | 0), u = f - i, G = b.g, o = i * 4; if (o + 7 < G.length) { r.ghost.root.position.set(G[o] + (G[o + 4] - G[o]) * u, G[o + 1] + (G[o + 5] - G[o + 1]) * u, G[o + 2] + (G[o + 6] - G[o + 2]) * u); r.ghost.root.rotation.y = G[o + 3] + (G[o + 7] - G[o + 3]) * u; const run = Math.hypot(G[o + 4] - G[o], G[o + 6] - G[o + 2]); if (run > 0.3) r.ghost.chassis.rotation.x += (-Math.atan2(G[o + 5] - G[o + 1], run) - r.ghost.chassis.rotation.x) * 0.15; } }
   audio.drive(sheet ? null : r.car);
   if (save.tele && r.tele) { $('#tele').hidden = false; if (now - (r.teleAt || 0) > 0.1) { r.teleAt = now; tele.draw($('#tele'), r.tele, pace.stats, `${PRESETS[r.preset].name}, ${GARAGE[r.mine].short}, ${r.car.bhp} bhp`); } } else $('#tele').hidden = true;
+  B.classList.toggle('roaming', !!r.track.city); if (r.track.city) roaming(r, c, now);
   // Off the road: an arrow points the way back.
   const back = r.state === 'run' && !r.lab ? wayBack(r.track, r.car) : null, ar = $('#wayback'); ar.classList.toggle('show', back !== null); if (back !== null) ar.firstElementChild.style.transform = `rotate(${(-(back + r.car.yaw - r.dir) * 57.3).toFixed(0)}deg)`;
   // The name of a real place, shown for a few seconds as it comes up.
-  if (r.state === 'run' && !r.lab) { const L = r.track.length, p = passing(r.stage).find((q) => r.s > q[1] * L - 110 && r.s < q[1] * L + 10), el = $('#place'); if (p && r.sight !== p) { r.sight = p; el.textContent = p[4]; } el.classList.toggle('show', !!p); } else $('#place').classList.remove('show');
+  if (!r.track.city) if (r.state === 'run' && !r.lab) { const L = r.track.length, p = passing(r.stage).find((q) => r.s > q[1] * L - 110 && r.s < q[1] * L + 10), el = $('#place'); if (p && r.sight !== p) { r.sight = p; el.textContent = p[4]; } el.classList.toggle('show', !!p); } else $('#place').classList.remove('show');
   drawDrift(dt); $('#time').textContent = fmt(r.t); drawSpeed(c.speed * 3.6);
   const n = r.track.nextNote(r.s), away = n ? n.s - r.s : 999, el = $('#note'), hot = r.state === 'run' && !r.stage.lab && tooFast(r.track, r.car, r.s), vis = n && away < Math.max(130, c.speed * 5) && r.state !== 'done' && !r.stage.lab; el.classList.toggle('show', !!vis);
   if (vis) { if (r.lastNote !== n) { r.lastNote = n; el.innerHTML = noteSVG(n) + `<div>${GN[n.grade]} ${n.dir > 0 ? 'right' : 'left'}<small></small></div>`; } r.hot = hot ? 0.35 : Math.max(0, (r.hot || 0) - dt); el.classList.toggle('brake', r.hot > 0); el.querySelector('small').textContent = r.hot > 0 ? `Brake${away > 6 ? `, ${Math.round(away / 10) * 10 || 10} m` : ''}` : away > 6 ? `${Math.round(away / 10) * 10 || 10} m` : 'Now'; }
+}
+// The city's own screen: the little map, the name of the gate ahead, and the card when the car stops in one.
+function roaming(r, c, now) {
+  if (now - (r.mapAt || 0) > 0.05 || r.mapAt > now) { r.mapAt = now; drawCity($('#minimap'), r.track, c, (id) => !!records().best[id]); const s = Math.sin(c.yaw), k = Math.cos(c.yaw), g = r.track.gates.map((q) => [Math.hypot(q.x - c.x, q.z - c.z), q]).filter(([d, q]) => d < 90 && (q.x - c.x) * s + (q.z - c.z) * k > -4).sort((a, b) => a[0] - b[0])[0], el = $('#place'); if (g) el.textContent = `${g[1].stage.name}, ${LEVELS[g[1].stage.level]}`; r.gateNear = !!g; }
+  $('#place').classList.toggle('show', !!r.gateNear); const at = r.track.gateAt(c.x, c.z); if (!at) roam.by = null; else if (roam.by !== at.id && !sheet && r.t > 1) { roam.by = at.id; gateCard(at); }
 }
 const calmView = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let prev = performance.now(), acc = 0; const H = 1 / 60; let pace = new tele.Pace(); let lastX = 0, lastZ = 0; const beat = new Beat();
@@ -355,7 +367,7 @@ async function selfTest(seconds = 20, how = 'rally') {
   }
   for (const k of Object.keys(save)) if (!(k in keep)) delete save[k]; Object.assign(save, keep); audio.levels(); toMap(); removeEventListener('error', note); removeEventListener('unhandledrejection', note); say2({ done: true, stages: all.length, errors }); return all;
 }
-window.__d = { selfTest, friends, account, content, get stages() { return STAGES; }, loadLab, present, audio, recover, input, cam, get scale() { return scale; }, get ema() { return ema; }, get race() { return race; }, save, step(sec) { for (let i = 0; i < sec * 60; i++) { simulate(H); if (i % 2 === 0) present(H * 2, i / 60); } gl.render(race.world.scene, cam); }, gl };
+window.__d = { selfTest, start, set scale(v) { scale = v; resize(); }, shared, friends, account, content, get stages() { return STAGES; }, loadLab, present, audio, recover, input, cam, get scale() { return scale; }, get ema() { return ema; }, get race() { return race; }, save, step(sec) { for (let i = 0; i < sec * 60; i++) { simulate(H); if (i % 2 === 0) present(H * 2, i / 60); } gl.render(race.world.scene, cam); }, gl };
 document.fonts.load('900 40px "Big Shoulders Display"').finally(() => {
   resize(); B.classList.add('unfold'); setTimeout(() => B.classList.remove('unfold'), 1200); audio.wantMusic = true;
   const named = Q.has('stage') && !/^\d+$/.test(Q.get('stage')); if (Q.has('car') && Q.has('stage')) save.car = +Q.get('car'); if (Q.has('stage') && !named) { sel = +Q.get('stage'); start(sel); }

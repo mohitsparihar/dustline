@@ -18,7 +18,7 @@ const KINDS = ['tea', 'ladakh', 'sikkim', 'desert', 'highdesert', 'cliff', 'pass
 export class World {
   constructor(track) {
     this.track = track; const st = (this.stage = track.stage), c = st.colors;
-    this.scene = new THREE.Scene(); this.solids = new Solids(); this.rich = look.rich && !st.lab; Geo.parts = this.rich; this.tick = []; this.cull = []; this.n = 0; if (this.rich) this.dressUp(); else this.mat = inkMat();
+    this.scene = new THREE.Scene(); this.solids = new Solids(); this.rich = look.rich && (!st.lab || !!track.city); Geo.parts = this.rich; this.tick = []; this.cull = []; this.n = 0; if (this.rich) this.dressUp(); else this.mat = inkMat();
     ink.uInk.value.set(c.ink); ink.uTint.value.set(st.tint); ink.uNight.value = st.night ? 1 : 0;
     this.scene.fog = new THREE.Fog(c.sky2, st.fog[0], st.fog[1]); this.scene.background = new THREE.Color(c.sky);
     const L = (this.sun = new THREE.DirectionalLight(0xffffff, Math.PI)); this.dir = V(...st.light).normalize();
@@ -28,6 +28,7 @@ export class World {
   }
   // The richer look: its own materials and light for this stage (rich.js), and richer plants (foliage.js).
   dressUp() {
+    ink.uNight.value = this.stage.night ? 1 : 0; // the shading for night roads is a different one
     const st = this.stage, c = st.colors, L = (this.dressed = dressing(st)), dir = V(...st.light).normalize(), wet = st.weather === 'rain', tint = (i) => ({ value: new THREE.Color(L.leaf[i] ?? 0x808080) });
     fx.uSky.value.set(c.sky); fx.uSun.value.set(c.sun); fx.uSunDir.value.copy(dir); fx.uHaze.value.set(c.sky2); fx.uRange.value.set(...st.fog); fx.uMisc.value.set(wet ? 1.6 : 1, wet ? 1 : 0, -30, 1);
     this.mat = richMat(); this.land = richMat('TERRAIN', { defs: { SANDY: st.scenery === 'desert' ? 1 : 0 } }); this.tar = richMat('ROAD', { defs: { HALF: this.track.w, LITTER: L.leaf.length ? L.litter : 0 }, uniforms: { uLitA: tint(0), uLitB: tint(L.leaf.length - 1) } });
@@ -127,7 +128,9 @@ export class World {
     const cells = new Map(), o = new THREE.Object3D(); for (const t of list) { const k = Math.floor(t.x / 90) + ':' + Math.floor(t.z / 90); (cells.get(k) || cells.set(k, []).get(k)).push(t); }
     for (const l of cells.values()) { const m = new THREE.InstancedMesh(swap ? swap.near : geo, swap ? this.greens[swap.kind === 'rock' ? 'rock' : ['bush', 'scrub', 'hedge'].includes(swap.kind) ? 'low' : 'tree'] : this.mat, l.length); l.forEach((t, i) => { o.position.set(t.x, t.y, t.z); o.rotation.set(0, t.r, 0); o.scale.set(t.s * (t.w || 1), t.s, t.s * (t.w || 1)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = shadow; m.receiveShadow = true; m.computeBoundingSphere(); this.scene.add(m); const mid = m.boundingSphere.center, end = far + m.boundingSphere.radius; if (!swap || !swap.far) { this.cull.push([m, mid, end]); continue; }
       // Far away a plant is drawn with fewer corners.
-      const cut = ['bush', 'hedge', 'rock'].includes(swap.kind) ? 70 : 100, f = new THREE.InstancedMesh(swap.far, m.material, l.length); f.instanceMatrix = m.instanceMatrix; f.boundingSphere = m.boundingSphere; f.receiveShadow = true; f.visible = false; this.scene.add(f); this.cull.push([m, mid, cut], [f, mid, end, cut]); }
+      const cut = ['bush', 'hedge', 'rock'].includes(swap.kind) ? 55 : 80, f = new THREE.InstancedMesh(swap.far, m.material, l.length); f.instanceMatrix = m.instanceMatrix; f.boundingSphere = m.boundingSphere; f.receiveShadow = true; f.visible = false; this.scene.add(f); this.cull.push([m, mid, cut], [f, mid, end, cut]);
+      // The simple shape also casts the shadow, which nobody can tell apart. It is left out of the picture itself.
+      if (shadow) { m.castShadow = false; const d = new THREE.InstancedMesh(swap.far, this.mat, l.length); d.instanceMatrix = m.instanceMatrix; d.boundingSphere = m.boundingSphere; d.castShadow = true; d.onBeforeRender = () => { d.count = 0; }; d.onAfterRender = () => { d.count = l.length; }; this.scene.add(d); this.cull.push([d, mid, 100]); } }
   }
   spots(n, min, max, test) {
     const T = this.track, R = this.R, out = [];

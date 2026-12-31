@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.18.0
+- **Current version:** 3.19.0, on trial. The live site serves Cursor's Godot edition since 31 December 2026 (`master`); this branch has not been joined with it
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards and saved progress use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -56,7 +56,8 @@ Made-up names and original shapes, each a common type of car in India. Power can
 Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi. They are not in Legacy 3.3, which only knows the first five. New built-in cars go at the end of the list, because saves and leaderboards know a car by its place.
 
 ### Driving
-- Eight handling modes, each with its own records: **Flair** (Fusion with weight in it, described below), **Fusion** (the best of the others, described below), **Drift** (drifts you start on purpose and hold, described below), **Flow** (smooth, easy drifts: the wheel sets how deep the slide is, and the car is eased into it, holds it and swings to the next), **Rally** (the default on laptops and for saves from before 3.16.2; new phone players start on Fusion with thumb steering), **Arcade** (high grip, strong help), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
+- **Easy, Medium and Hard** are the three everybody is offered. They drive the enhanced car from the Godot edition (`src/physics_plus.js`, `src/drift_plus.js`), with its body movement (`src/body_motion.js`). `test/enhanced.test.js` holds it to the times Godot's own test wrote down; `tools/lab/godotmatch.mjs` compares every road. Medium has Fusion's settings and is where new players start.
+- Eight earlier handling modes, each with its own records: **Flair** (Fusion with weight in it, described below), **Fusion** (the best of the others, described below), **Drift** (drifts you start on purpose and hold, described below), **Flow** (smooth, easy drifts: the wheel sets how deep the slide is, and the car is eased into it, holds it and swings to the next), **Rally** (the default on laptops and for saves from before 3.16.2; new phone players start on Fusion with thumb steering), **Arcade** (high grip, strong help), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
 - Every tyre has its own grip, and weight shifts as you brake, turn and lift off.
 - In Rally and Pro only the tyres turn the car. Help works through the steering, gas and brakes, and has its own slider.
 - Drifts can be started with steering, a lift, the brakes, the handbrake or power, and linked from bend to bend.
@@ -73,6 +74,12 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 
 - Arrow keys or WASD on a laptop, with help that softens a held arrow at speed. It can be switched off, and the handbrake suspends it.
 - The corner sign turns red and says Brake when the car is too fast for the next bend. Off the road, an arrow points the way back.
+
+### The city
+A free-roam city with a gate for every road, opened with City on the map. Drive into a gate to start its road; leaving the road brings you back out of the gate. It has a middle with towers, a ring road, a beach road, a hill road and a yard for drifting. Slides count, there is no clock. `src/city.js` holds streets, ground and walls without any drawing, `src/cityworld.js` the looks and the little map. First version: every gate is open.
+
+### The look
+`src/rich.js` (light, sky, water, haze), `src/foliage.js` (plants and grass) and `src/fx_rich.js` (smoke, sparks, leaves) bring over the look of the Godot edition. Settings, Picture and sound, Look switches back to the classic printed look. Distant plants, and all plant shadows, use the simple shapes: on the realme XT the number of corners drawn costs more than the shading.
 
 ### Career
 - Chapters of roads with three stars each, starting in the slowest car ([CAREER.md](CAREER.md)). Free driving keeps every car and road open.

@@ -1,6 +1,6 @@
 # Career mode: the plan
 
-Status: chapters 1 and 2 are built (3.18, on trial on a phone, not live). The rest is a plan.
+Status: chapters 1 and 2 are built (3.18, on trial on a phone, not live). Since 3.19 the career drives **Medium** with the enhanced car instead of Flair; the targets were measured again and did not need to change. The idea for free play is the city: roads won in the career would open their gates. The rest is a plan.
 
 Built: `src/career.js` holds the chapters, targets and rules, `tools/lab/careergoals.mjs` measures targets, and the screens are in the Career part of `src/main.js`. Progress is kept on the device only for now, and signing out does not clear it.
 

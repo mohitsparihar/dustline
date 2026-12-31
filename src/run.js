@@ -36,8 +36,10 @@ export class Run {
     this.tick++; this.inp = inp; if (c.slide && c.how.guard) c.edge = (c.slide.mode === 1 || (c.how.settle && Math.abs(c.slipAngle) > 0.1)) && !this.lab ? edge(T, c, c.how.ahead) : 0; if (c.plus && c.how.guard && !this.lab && !(c.slide && c.slide.mode === 1)) c.sense_road(T); c.update(inp, dt);
     this.bump(T.fence(c, T.hint), 'fence'); for (const [x, z, r] of this.near(c.x, c.z)) this.bump(c.collide(x, z, r), 'solid');
     const q = T.nearest(c.x, c.z, T.hint); this.s = q.s; this.d = q.d;
-    if (this.lab) this.t += dt; else if (this.state === 'run') this.race(q, inp, dt);
+    if (this.lab) { this.t += dt; if (T.city && this.t > 0.5) this.cruise(q, dt); } else if (this.state === 'run') this.race(q, inp, dt);
   }
+  // Driving about in the city: no clock and no finish, but slides still count.
+  cruise(q, dt) { const c = this.car; this.odo = (this.odo || 0) + c.speed * dt; this.on.drift(this.hit > 2.5 ? this.drift.crash('Crashed') : this.drift.update(dt, { slip: c.speed > 4 ? Math.atan2(c.vl, c.vf) : 0, speed: c.speed, loose: this.P.SURFACES[c.wheels[2].surface].loose, onRoad: true, s: this.odo })); this.hit = 0; }
   race(q, inp, dt) {
     const c = this.car, T = this.track, st = T.stage; this.t += dt; this.recT -= dt;
     if (this.recT <= 0) { this.recT += 0.1; this.rec.push(+c.x.toFixed(2), +(c.y - c.spec.cg).toFixed(2), +c.z.toFixed(2), +c.yaw.toFixed(3)); }
