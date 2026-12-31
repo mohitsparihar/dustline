@@ -12,10 +12,26 @@ h1 { margin: 2px 0 4px; font-size: 34px; line-height: .9; font-weight: 800; }
 #street { margin: 0; font-size: 15px; }
 #speed { margin: 0; font-size: 14px; }
 #speed b { font-size: 28px; }
+#map {
+  position: absolute; right: 16px; top: 62px; width: 220px; height: 166px;
+  background: #f6f1e2; border: 3px solid #243044; box-shadow: 4px 4px 0 #243044;
+}
+#hint {
+  position: absolute; left: 18px; bottom: 52px; margin: 0;
+  display: grid; gap: 2px; padding: 10px 12px;
+  color: #243044; background: #f6f1e2; border: 3px solid #243044;
+  font: 14px/1.35 Overpass, "Trebuchet MS", sans-serif;
+  box-shadow: 4px 4px 0 #243044; pointer-events: none;
+}
+#hint b { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #b4453a; }
+#hint kbd {
+  display: inline-block; min-width: 1.3em; padding: 0 5px; margin-right: 2px;
+  border: 2px solid #243044; background: #fffaf0; font: 700 12px/1.4 Overpass, sans-serif;
+}
 #help {
-  position: absolute; left: 18px; bottom: 14px; margin: 0;
-  color: #f6f1e2; font: 13px/1.4 Overpass, "Trebuchet MS", sans-serif;
-  text-shadow: 0 1px 0 #243044; pointer-events: none; max-width: 70vw;
+  position: absolute; left: 18px; bottom: 12px; margin: 0;
+  color: #f6f1e2; font: 12px/1.35 Overpass, "Trebuchet MS", sans-serif;
+  text-shadow: 0 1px 0 #243044; pointer-events: none; max-width: 62vw;
 }
 #pad { display: none; position: absolute; right: 12px; bottom: 12px; grid-template-columns: 52px 52px 52px; gap: 6px; }
 #pad button {
@@ -25,4 +41,6 @@ h1 { margin: 2px 0 4px; font-size: 34px; line-height: .9; font-weight: 800; }
 @media (pointer: coarse) {
   #pad { display: grid; }
   #help { display: none; }
+  #hint { bottom: 78px; }
+  #map { top: auto; bottom: 150px; }
 }

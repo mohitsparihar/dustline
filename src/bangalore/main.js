@@ -12,6 +12,9 @@ import { ink, inkMat, Geo } from '../ink.js';
 const canvas = document.getElementById('view');
 const streetEl = document.getElementById('street');
 const speedEl = document.querySelector('#speed b');
+const mapEl = document.getElementById('map');
+const map = mapEl.getContext('2d');
+canvas.tabIndex = 0;
 
 const PAL = {
   sky: 0x86bdd6, horizon: 0xf6e3bd, sun: 0xfff3c8, ink: 0x243044,
@@ -299,11 +302,31 @@ function autoMesh(body) {
   g.add(cyl(0.11, 0.11, 0.06, 8), PAL.lamp, new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0.85, 0.97));
   return g.build();
 }
+function wheel(g, x, z, r = 0.34, w = 0.22) {
+  const spin = new THREE.Matrix4().makeRotationZ(Math.PI / 2);
+  g.add(cyl(r, r, w, 10), PAL.tyre, spin.clone().setPosition(x, r, z));
+  g.add(cyl(r * 0.48, r * 0.48, w + 0.02, 8), 0xe7e0cc, spin.clone().setPosition(x, r, z));
+}
 function busMesh(body = PAL.bus) {
   const g = new Geo();
-  g.box(2.4, 2.3, 8.4, 0, 1.8, 0, body).box(2.44, 0.5, 8.44, 0, 1.25, 0, PAL.cream);
-  g.box(2.46, 0.8, 7.4, 0, 2.35, -0.2, PAL.glass).box(1.6, 0.3, 0.1, 0, 0.95, 4.22, PAL.lamp);
-  for (const s of [1, -1]) for (const z of [2.7, -2.5]) g.add(cyl(0.52, 0.52, 0.34, 10), PAL.tyre, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * 1.08, 0.52, z));
+  g.box(2.35, 1.85, 7.7, 0, 1.55, -0.15, body);
+  g.box(2.42, 0.22, 7.85, 0, 2.55, -0.15, body);
+  g.box(2.42, 0.32, 7.75, 0, 1.18, -0.15, PAL.cream);
+  g.box(2.1, 0.95, 0.1, 0, 1.95, 3.72, PAL.glass);
+  g.box(1.55, 0.28, 0.08, 0, 2.48, 3.7, 0xf0c43a);
+  g.box(2.15, 0.7, 0.08, 0, 1.85, -4.02, PAL.glass);
+  for (const z of [-2.5, -1.15, 0.2, 1.55]) {
+    g.box(0.07, 0.72, 1.05, 1.2, 1.9, z, PAL.glass);
+    g.box(0.07, 0.72, 1.05, -1.2, 1.9, z, PAL.glass);
+  }
+  g.box(0.08, 1.45, 0.72, 1.2, 1.2, 2.75, 0x1b2838);
+  g.box(2.2, 0.18, 0.16, 0, 0.52, 3.78, 0x2a2838);
+  g.box(2.2, 0.16, 0.14, 0, 0.5, -4.05, 0x2a2838);
+  g.box(0.32, 0.18, 0.08, 0.72, 0.82, 3.82, PAL.lamp);
+  g.box(0.32, 0.18, 0.08, -0.72, 0.82, 3.82, PAL.lamp);
+  g.box(0.26, 0.14, 0.06, 0.78, 0.78, -4.08, 0xc43a32);
+  g.box(0.26, 0.14, 0.06, -0.78, 0.78, -4.08, 0xc43a32);
+  for (const s of [1, -1]) for (const z of [2.45, -2.35]) wheel(g, s * 1.12, z, 0.5, 0.28);
   return g.build();
 }
 function scooterMesh() {
@@ -327,13 +350,50 @@ function personMesh(shirt) {
   g.add(ico(0.13), 0x2a2030, M4(0, 1.16, -0.03));
   return g.build();
 }
+function sedanMesh(paint, stripe = 0x243044) {
+  const g = new Geo();
+  g.box(1.68, 0.4, 3.7, 0, 0.5, 0, paint);
+  g.box(1.58, 0.2, 1.25, 0, 0.76, 1.05, paint, 0, -0.16);
+  g.box(1.52, 0.28, 0.85, 0, 0.72, -1.35, paint, 0, 0.12);
+  g.box(1.46, 0.58, 1.7, 0, 1.08, -0.15, paint);
+  g.box(1.34, 0.46, 0.08, 0, 1.02, 0.72, PAL.glass, 0, -0.5);
+  g.box(1.32, 0.4, 0.08, 0, 1.05, -1.02, PAL.glass, 0, 0.42);
+  g.box(0.06, 0.36, 1.25, 0.74, 1.1, -0.12, PAL.glass);
+  g.box(0.06, 0.36, 1.25, -0.74, 1.1, -0.12, PAL.glass);
+  g.box(1.42, 0.08, 1.55, 0, 1.4, -0.18, stripe);
+  g.box(1.74, 0.16, 0.14, 0, 0.36, 1.88, 0x2a2838);
+  g.box(1.74, 0.16, 0.14, 0, 0.36, -1.88, 0x2a2838);
+  g.box(0.3, 0.14, 0.07, 0.5, 0.58, 1.9, PAL.lamp);
+  g.box(0.3, 0.14, 0.07, -0.5, 0.58, 1.9, PAL.lamp);
+  g.box(0.26, 0.12, 0.06, 0.52, 0.56, -1.9, 0xc43a32);
+  g.box(0.26, 0.12, 0.06, -0.52, 0.56, -1.9, 0xc43a32);
+  g.box(0.16, 0.1, 0.12, 0.9, 0.92, 0.42, paint);
+  g.box(0.16, 0.1, 0.12, -0.9, 0.92, 0.42, paint);
+  for (const s of [1, -1]) for (const z of [1.15, -1.2]) wheel(g, s * 0.8, z);
+  return g.build();
+}
 function hatchMesh() {
   const g = new Geo();
-  g.box(1.7, 0.55, 3.6, 0, 0.55, 0, 0xe8efe0);
-  g.box(1.55, 0.5, 1.8, 0, 1.05, -0.15, PAL.glass);
-  g.box(1.72, 0.12, 3.62, 0, 0.86, 0, 0x2f8f5a);
-  g.box(1.4, 0.16, 0.08, 0, 0.55, 1.82, PAL.lamp);
-  for (const s of [1, -1]) for (const z of [1.15, -1.15]) g.add(cyl(0.32, 0.32, 0.24, 8), PAL.tyre, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * 0.78, 0.32, z));
+  const paint = 0xf3efe4, stripe = 0x2f8f5a;
+  g.box(1.7, 0.42, 3.35, 0, 0.52, 0.02, paint);
+  g.box(1.6, 0.22, 1.05, 0, 0.78, 1.05, paint, 0, -0.2);
+  g.box(1.5, 0.62, 1.55, 0, 1.12, -0.28, paint);
+  g.box(1.38, 0.48, 0.08, 0, 1.06, 0.55, PAL.glass, 0, -0.48);
+  g.box(1.36, 0.46, 0.08, 0, 1.08, -1.08, PAL.glass, 0, 0.38);
+  g.box(0.06, 0.38, 1.15, 0.77, 1.12, -0.25, PAL.glass);
+  g.box(0.06, 0.38, 1.15, -0.77, 1.12, -0.25, PAL.glass);
+  g.box(1.46, 0.08, 1.45, 0, 1.46, -0.3, stripe);
+  g.box(1.72, 0.1, 2.6, 0, 0.74, -0.05, stripe);
+  g.box(1.78, 0.16, 0.14, 0, 0.36, 1.74, 0x2a2838);
+  g.box(1.78, 0.16, 0.14, 0, 0.36, -1.7, 0x2a2838);
+  g.box(0.3, 0.15, 0.07, 0.5, 0.6, 1.76, PAL.lamp);
+  g.box(0.3, 0.15, 0.07, -0.5, 0.6, 1.76, PAL.lamp);
+  g.box(0.26, 0.12, 0.06, 0.52, 0.56, -1.72, 0xc43a32);
+  g.box(0.26, 0.12, 0.06, -0.52, 0.56, -1.72, 0xc43a32);
+  g.box(0.16, 0.1, 0.12, 0.92, 0.94, 0.38, paint);
+  g.box(0.16, 0.1, 0.12, -0.92, 0.94, 0.38, paint);
+  g.box(0.42, 0.16, 0.04, 0, 0.58, 1.72, 0xf7f1df);
+  for (const s of [1, -1]) for (const z of [1.08, -1.12]) wheel(g, s * 0.82, z);
   return g.build();
 }
 function stallCart() {
@@ -357,6 +417,9 @@ function traffic() {
     [52.6, -20, 1.5], [-72, -18, 1.6], [-72, -36, -1.5], [-60, -62, 1.4],
   ];
   spots.forEach((s, i) => place(autos[i % 2], s[0], s[1], s[2]));
+  place(sedanMesh(0xd9e4f2, 0x2f6fc0), -22, 3.6, Math.PI / 2);
+  place(sedanMesh(0xf0d2b0, 0xb4453a), 16, -3.8, -Math.PI / 2);
+  place(sedanMesh(0xe7f0d8, 0x2f8f5a), 54, 3.4, Math.PI / 2);
   place(busMesh(), -8, -4.4, Math.PI / 2);
   place(busMesh(), -84, -62, 0);
   place(truckMesh(), 22, -30, 0.1);
@@ -1092,6 +1155,7 @@ const touch = { gas: false, brake: false, left: false, right: false };
 addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   keys.add(key);
+  if (['w', 'a', 's', 'd'].includes(key)) e.preventDefault();
   if (key === '2') hop(-20, 18, 0);
   if (key === '3') hop(25, -24, Math.PI);
   if (key === '4') hop(-72, -44, 0);
@@ -1142,7 +1206,7 @@ function lookHeight() {
   if (name === 'Banashankari' || name === 'Kanakapura Road') return 4.6;
   if (name === 'Vijayanagar') return 4.4;
   if (name === 'JP Nagar 24th Main' || name === 'Rajajinagar 17th Main') return 2.2;
-  if (name === 'Whitefield Main Road') return 2.0;
+  if (name === 'Whitefield Main Road') return 1.6;
   if (name === 'BTM Ring Road' || name === 'BTM Link' || name === 'BTM 7th Cross') return 3.6;
   if (name === 'Bannerghatta Road' || name === 'Magadi Road') return 4.5;
   if (name === 'Yeshwanthpur') return 4.2;
@@ -1150,8 +1214,41 @@ function lookHeight() {
   return 1.1;
 }
 function snapCam() {
-  camera.position.set(state.x - Math.sin(state.a) * 11, 10.6, state.z - Math.cos(state.a) * 11);
-  camera.lookAt(state.x + Math.sin(state.a) * 12, lookHeight(), state.z + Math.cos(state.a) * 12);
+  camera.position.set(state.x - Math.sin(state.a) * 8.4, 5.1, state.z - Math.cos(state.a) * 8.4);
+  camera.lookAt(state.x + Math.sin(state.a) * 10, lookHeight(), state.z + Math.cos(state.a) * 10);
+}
+function drawMap() {
+  const w = mapEl.width, h = mapEl.height;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const r of ROADS) {
+    x0 = Math.min(x0, r.x0); x1 = Math.max(x1, r.x1);
+    z0 = Math.min(z0, r.z0); z1 = Math.max(z1, r.z1);
+  }
+  const pad = 18;
+  x0 -= pad; x1 += pad; z0 -= pad; z1 += pad;
+  const sx = (w - 16) / (x1 - x0), sz = (h - 16) / (z1 - z0), s = Math.min(sx, sz);
+  const ox = (w - (x1 - x0) * s) / 2, oz = (h - (z1 - z0) * s) / 2;
+  const px = (x) => ox + (x - x0) * s;
+  const pz = (z) => oz + (z1 - z) * s;
+  map.fillStyle = '#f6f1e2';
+  map.fillRect(0, 0, w, h);
+  map.fillStyle = '#5c616c';
+  for (const r of ROADS) map.fillRect(px(r.x0), pz(r.z1), Math.max(2, (r.x1 - r.x0) * s), Math.max(2, (r.z1 - r.z0) * s));
+  const x = px(state.x), z = pz(state.z);
+  map.save();
+  map.translate(x, z);
+  map.rotate(-state.a);
+  map.fillStyle = '#b4453a';
+  map.beginPath();
+  map.moveTo(0, -7);
+  map.lineTo(5, 6);
+  map.lineTo(-5, 6);
+  map.closePath();
+  map.fill();
+  map.restore();
+  map.fillStyle = '#243044';
+  map.font = '700 11px Overpass, sans-serif';
+  map.fillText('MAP', 8, 14);
 }
 
 function resize() {
@@ -1164,18 +1261,28 @@ snapCam();
 
 let last = performance.now();
 function tick(now) {
-  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const gas = keys.has('w') || keys.has('arrowup') || touch.gas;
-  const brake = keys.has('s') || keys.has('arrowdown') || keys.has(' ') || touch.brake;
+  const back = keys.has('s') || keys.has('arrowdown') || touch.brake;
+  const brake = back || keys.has(' ');
   const left = keys.has('a') || keys.has('arrowleft') || touch.left;
   const right = keys.has('d') || keys.has('arrowright') || touch.right;
-  if (gas) state.v += 14 * dt;
-  else state.v -= 6 * dt;
-  if (brake) state.v -= 22 * dt;
-  state.v = Math.max(-5, Math.min(14, state.v));
-  if (!gas && !brake && Math.abs(state.v) < 0.2) state.v = 0;
+  if (gas) {
+    state.v += (state.v < 0 ? 42 : 30) * dt;
+    if (state.v >= 0 && state.v < 5.5) state.v = 5.5;
+  } else if (back) {
+    if (state.v > 0.35) state.v -= 38 * dt;
+    else state.v -= 18 * dt;
+  } else if (keys.has(' ')) {
+    state.v -= Math.sign(state.v || 1) * 36 * dt;
+  } else {
+    state.v -= Math.sign(state.v) * 12 * dt;
+  }
+  state.v = Math.max(-7, Math.min(16, state.v));
+  if (!gas && !brake && Math.abs(state.v) < 0.25) state.v = 0;
   const steer = (right ? 1 : 0) - (left ? 1 : 0);
-  state.a += steer * 2.1 * dt * Math.min(1, Math.abs(state.v) / 5) * Math.sign(state.v || 1);
+  const grip = Math.min(1, Math.abs(state.v) / 2.4);
+  if (steer && grip > 0.08) state.a -= steer * 2.7 * dt * (0.55 + 0.45 * grip) * Math.sign(state.v);
 
   const nx = state.x + Math.sin(state.a) * state.v * dt;
   const nz = state.z + Math.cos(state.a) * state.v * dt;
@@ -1196,12 +1303,12 @@ function tick(now) {
   car.position.set(state.x, 0, state.z);
   car.rotation.y = state.a;
 
-  const back = 11 + Math.abs(state.v) * 0.06;
-  const height = 10.6 + Math.abs(state.v) * 0.03;
-  const cx = state.x - Math.sin(state.a) * back;
-  const cz = state.z - Math.cos(state.a) * back;
+  const backCam = 8.4 + Math.abs(state.v) * 0.05;
+  const height = 5.1 + Math.abs(state.v) * 0.03;
+  const cx = state.x - Math.sin(state.a) * backCam;
+  const cz = state.z - Math.cos(state.a) * backCam;
   camera.position.lerp(new THREE.Vector3(cx, height, cz), 1 - Math.pow(0.001, dt));
-  camera.lookAt(state.x + Math.sin(state.a) * 12, lookHeight(), state.z + Math.cos(state.a) * 12);
+  camera.lookAt(state.x + Math.sin(state.a) * 10, lookHeight(), state.z + Math.cos(state.a) * 10);
   camera.fov = 46 + Math.min(11, Math.abs(state.v) * 0.45);
   camera.updateProjectionMatrix();
   sun.position.set(state.x - 28, 64, state.z - 36);
@@ -1211,6 +1318,7 @@ function tick(now) {
   streetEl.textContent = streetAt(state.x, state.z);
   streetEl.dataset.pos = `${state.x.toFixed(1)},${state.z.toFixed(1)}`;
   speedEl.textContent = String(Math.round(Math.abs(state.v) * 3.6));
+  drawMap();
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
