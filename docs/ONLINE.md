@@ -10,7 +10,7 @@ Leaderboards, friend groups and racing a friend's ghost. For groups of friends: 
 
 ## Choices made
 - **Friends only.** A public board would need name moderation, stronger cheat checks and a privacy policy.
-- **The server drives every run again** from the recorded steering and pedals, using the game's own code (`src/run.js`). It ignores the time the phone claims. This stops made-up times, but not a program that drives the car.
+- **The server drives every run again** from the recorded steering and pedals, using the game's own code (`src/run.js`). It ignores the time the phone claims. This stops made-up times, but not a program that drives the car. Classic handling uses the current car. Enhanced handling uses its own car, and its boards are named with a `+`, such as `fusion+`.
 - **Same maths everywhere.** Browsers round `sin`, `atan2` and `pow` differently, so the driving code uses `src/exact.js`. Safari's engine and Node gave identical results.
 - **Legacy 3.3 has no leaderboard**: its code is frozen and uses the browser's own maths.
 - **Old best times are not sent.** They have no recording to check.

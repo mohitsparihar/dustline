@@ -1,19 +1,19 @@
 // Which pieces of a save are kept online, and how two copies are joined. A piece's rank says which copy is better: the quicker
 // time, the higher score, or the later choice of car. No screens and no internet in here.
 import { packGhost, unpackGhost } from './packing.js';
-const MODES = ['fusion', 'drift', 'flow', 'arcade', 'rally', 'pro', 'legacy'], part = (save, mode) => (mode === 'legacy' ? save : (save.books || {})[mode]) || {};
+const MODES = ['fusion', 'drift', 'flow', 'arcade', 'rally', 'pro', 'legacy', 'fusion+', 'drift+', 'flow+', 'rally+', 'arcade+', 'pro+'], part = (save, mode) => (mode === 'legacy' ? save : (save.books || {})[mode]) || {};
 // Name of each piece this save has, with its rank.
 export function ranks(save) {
   const o = {}; for (const m of MODES) { const b = part(save, m); for (const [id, r] of Object.entries(b.best || {})) if (r && r.t > 0) o[`best.${m}.${id}`] = -r.t; for (const [id, p] of Object.entries(b.drift || {})) if (p > 0) o[`drift.${m}.${id}`] = p; }
   o.garage = save.touched || 1; return o;
 }
 export function read(save, name) {
-  const [kind, mode, id] = name.split('.'); if (kind === 'garage') return { at: save.touched || 1, car: save.car, paint: Array.from(save.paint, (v) => v || 0), setup: Array.from(save.setup, (v) => v || 0), more: save.more || {}, handling: save.handling };
+  const [kind, mode, id] = name.split('.'); if (kind === 'garage') return { at: save.touched || 1, car: save.car, paint: Array.from(save.paint, (v) => v || 0), setup: Array.from(save.setup, (v) => v || 0), more: save.more || {}, handling: save.handling, plus: !!save.plus };
   const b = part(save, mode)[kind][id]; return kind === 'drift' ? { points: b } : { t: b.t, car: b.car, tune: b.tune || 0, splits: b.splits || [], g: b.g && b.g.length ? packGhost(b.g) : null };
 }
 // Puts a piece from the server into the save, unless the save has something better by now.
 export function write(save, name, d) {
-  const [kind, mode, id] = name.split('.'); if (kind === 'garage') { if (d.at <= (save.touched || 1)) return false; Object.assign(save, { touched: d.at, car: d.car, paint: d.paint, setup: d.setup, more: { ...save.more, ...d.more }, handling: d.handling }); return true; }
+  const [kind, mode, id] = name.split('.'); if (kind === 'garage') { if (d.at <= (save.touched || 1)) return false; Object.assign(save, { touched: d.at, car: d.car, paint: d.paint, setup: d.setup, more: { ...save.more, ...d.more }, handling: d.handling, plus: !!d.plus }); return true; }
   if (!MODES.includes(mode) || !id || !['best', 'drift'].includes(kind)) return false; const b = mode === 'legacy' ? save : ((save.books ||= {})[mode] ||= { best: {}, drift: {} }), l = (b[kind] ||= {});
   if (kind === 'drift') { if (!(d.points > (l[id] || 0))) return false; l[id] = d.points; return true; }
   if (l[id] && l[id].t <= d.t) return false; l[id] = { t: d.t, car: d.car, tune: d.tune, preset: mode, splits: d.splits, ...(d.g ? { g: unpackGhost(d.g) } : {}) }; return true;

@@ -57,6 +57,7 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 
 ### Driving
 - Seven handling modes, each with its own records: **Fusion** (the best of the others, described below), **Drift** (drifts you start on purpose and hold, described below), **Flow** (smooth, easy drifts: the wheel sets how deep the slide is, and the car is eased into it, holds it and swings to the next), **Rally** (the default on laptops and for saves from before 3.16.2; new phone players start on Fusion with thumb steering), **Arcade** (high grip, strong help), **Pro** (almost no help) and **Legacy 3.3** (the earlier handling).
+- **Car physics:** Classic, the current car, or Enhanced, the Godot enhanced car. Enhanced keeps its own records. Legacy handling always uses Classic.
 - Every tyre has its own grip, and weight shifts as you brake, turn and lift off.
 - In Rally and Pro only the tyres turn the car. Help works through the steering, gas and brakes, and has its own slider.
 - Drifts can be started with steering, a lift, the brakes, the handbrake or power, and linked from bend to bend.

@@ -3,6 +3,7 @@
 // goals: a preset's own drift targets per road; roads added later fall back to the shared ones times drift.
 import * as legacy from './legacy/physics33.js';
 import * as current from './physics.js';
+import * as plus from './physics_plus.js';
 import { DRIFT_GOALS, DRIFT_STAMPS } from './score.js';
 export const PRESETS = {
   fusion: { name: 'Fusion', physics: current, how: current.HANDLING.fusion, pace: 1.14, drift: 15, goals: DRIFT_GOALS, about: 'Easy to drive, with long drifts. Tap the handbrake in a bend, hold the gas to keep sliding, brake to tighten.' },
@@ -13,7 +14,12 @@ export const PRESETS = {
   pro: { name: 'Pro', physics: current, how: current.HANDLING.pro, pace: 1.28, about: 'Real grip and almost no help.' },
   legacy: { name: 'Legacy 3.3', physics: legacy, pace: 1, about: 'The handling from version 3.3, with its own records.' }, // frozen: never edit src/legacy
 };
+// Enhanced keeps the same handling, with the Godot car, and its own records. Legacy always uses the current car.
+for (const id of ['fusion', 'drift', 'flow', 'arcade', 'rally', 'pro']) PRESETS[id + '+'] = { ...PRESETS[id], name: PRESETS[id].name + ' Enhanced', physics: plus, plus: true };
+export const bookId = (mode, enhanced) => (enhanced && mode !== 'legacy' && PRESETS[mode] && !String(mode).endsWith('+') ? mode + '+' : mode);
+export const baseMode = (id) => (String(id || '').endsWith('+') ? id.slice(0, -1) : id);
 export const goalsFor = (id, p) => { const P = PRESETS[p]; return (P.goals && P.goals[id.split('~')[0]]) || DRIFT_STAMPS[id].map((n) => n * (P.drift || 1)); };
 export const wonOf = (id, p, points) => goalsFor(id, p).filter((n) => points >= n).length;
 export const DEFAULT = 'rally';
 export const preset = (id) => (PRESETS[id] ? id : DEFAULT);
+export const HANDLING_MODES = Object.entries(PRESETS).filter(([, v]) => !v.plus);
