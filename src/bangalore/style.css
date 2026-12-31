@@ -33,10 +33,21 @@ h1 { margin: 2px 0 4px; font-size: 34px; line-height: .9; font-weight: 800; }
   color: #f6f1e2; font: 12px/1.35 Overpass, "Trebuchet MS", sans-serif;
   text-shadow: 0 1px 0 #243044; pointer-events: none; max-width: 62vw;
 }
-#pad { display: none; position: absolute; right: 12px; bottom: 12px; grid-template-columns: 52px 52px 52px; gap: 6px; }
+#pad {
+  display: none; position: absolute; right: 12px; bottom: 12px;
+  grid-template-columns: 52px 52px 52px; gap: 6px;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  touch-action: none;
+}
 #pad button {
   width: 52px; height: 52px; border: 0; border-radius: 10px;
   background: #f6f1e2; color: #243044; font-size: 18px;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent; touch-action: none;
+  outline: none; box-shadow: none;
+}
+#pad button:focus, #pad button:focus-visible, #pad button:active {
+  outline: none; box-shadow: none;
 }
 @media (pointer: coarse) {
   #pad { display: grid; }

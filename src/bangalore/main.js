@@ -1186,9 +1186,26 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 for (const b of document.querySelectorAll('#pad button')) {
   const set = (v) => { touch[b.dataset.k] = v; };
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); set(true); });
-  b.addEventListener('pointerup', () => set(false));
-  b.addEventListener('pointerleave', () => set(false));
+  const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+  const release = () => { set(false); b.blur(); };
+  b.addEventListener('pointerdown', (e) => {
+    stop(e);
+    if (e.pointerId != null) {
+      try { b.setPointerCapture(e.pointerId); } catch {}
+    }
+    set(true);
+    b.blur();
+  });
+  b.addEventListener('pointerup', release);
+  b.addEventListener('pointercancel', release);
+  b.addEventListener('lostpointercapture', release);
+  addEventListener('pointerup', release);
+  b.addEventListener('contextmenu', stop);
+  b.addEventListener('selectstart', stop);
+  b.addEventListener('dragstart', stop);
+  b.addEventListener('touchstart', stop, { passive: false });
+  b.addEventListener('touchend', stop, { passive: false });
+  b.addEventListener('touchcancel', release, { passive: false });
 }
 
 const state = { x: -48, z: 4.5, a: Math.PI / 2, v: 0 };
