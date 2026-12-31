@@ -116,7 +116,11 @@ func _go() -> void:
 
 	# settings
 	await click("friends")
-	ok(g.sheet == "offline", "Friends explains it is off")
+	ok(g.sheet == "friends", "Friends opens the friends screen")
+	ok(find("fr_name") != null or find("fr_join") != null, "Friends asks for a nickname or shows groups")
+	await click("close")
+	await click("account")
+	ok(g.sheet == "account", "Sign in opens the account screen")
 	await click("close")
 	await click("settings")
 	ok(g.sheet == "settings", "settings open")

@@ -47,6 +47,10 @@ export const HANDLING = {
   arcade: { name: 'Arcade', grip: 1.4, steer: 0.85, sense: 0.28, catch: 0.7, spin: 1, traction: 0.8, brakes: 1, carry: 0.5, bounce: 0.12, scrape: 0.12, wall: 0.25 },
   rally: { name: 'Rally', grip: 1.06, steer: 0.62, sense: 0.24, catch: 0, spin: 0.6, traction: 0.35, brakes: 0.7, carry: 0, bounce: 0.15, scrape: 0.25, wall: 0 },
   pro: { name: 'Pro', grip: 0.96, steer: 0.2, sense: 0.08, catch: 0, spin: 0, traction: 0, brakes: 0, carry: 0, bounce: 0.18, scrape: 0.3, wall: 0 },
+  // Godot website modes. Medium is Fusion's handling under a new name. Easy and Hard are their own cars.
+  easy: { name: 'Easy', grip: 1.4, steer: 0.85, sense: 0.28, catch: 0.7, spin: 1, traction: 0.8, brakes: 1, carry: 0.5, bounce: 0.12, scrape: 0.12, wall: 0.25, flow: 1, angle: 0.65, tight: 1.15, cruise: 0.93, scrub: 0.53, guard: 0.95, ahead: 1.5 },
+  medium: { name: 'Medium', grip: 1.36, steer: 0.78, sense: 0.27, catch: 0, spin: 1, traction: 0.5, brakes: 0.9, carry: 0.44, flow: 1, slide: 0.95, angle: 0.65, tight: 1.15, cruise: 0.93, scrub: 0.53, guard: 0.95, ahead: 1.5, bounce: 0.13, scrape: 0.16, wall: 0.2 },
+  hard: { name: 'Hard', grip: 1.06, steer: 0.62, sense: 0.24, catch: 0, spin: 0.6, traction: 0.35, brakes: 0.7, carry: 0, slide: 1, angle: 0.62, bounce: 0.13, scrape: 0.16, wall: 0.2 },
 };
 
 // curve: engine torque by share of the redline, as [revs, torque]. launch: revs held by the clutch when setting off, as a share of the redline. travel: suspension [up, down] in metres before the stops.

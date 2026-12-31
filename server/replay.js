@@ -7,7 +7,7 @@ import { PRESETS } from '../src/handling.js';
 import { Solids } from '../src/solids.js';
 import { Run, RULES, STEP } from '../src/run.js';
 import { unpackInputs } from '../src/packing.js';
-export const BOARDS = ['flair', 'fusion', 'drift', 'flow', 'rally', 'arcade', 'pro']; // Legacy keeps the frozen 3.3 code, whose maths differs between browsers
+export const BOARDS = ['flair', 'fusion', 'drift', 'flow', 'rally', 'arcade', 'pro', 'easy', 'medium', 'hard']; // Legacy keeps the frozen 3.3 code, whose maths differs between browsers. Easy, Medium and Hard are the Godot website boards, kept apart from the older names.
 const LONGEST = 10 * 60; // seconds
 const roads = new Map();
 // extra: a road from the database, with its own list of things to hit.

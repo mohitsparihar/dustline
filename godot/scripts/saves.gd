@@ -15,7 +15,7 @@ static func defaults() -> Dictionary:
 	return {"car": 0, "paint": z.duplicate(), "setup": z.duplicate(), "assist": 5, "tilt": true, "tiltSens": 5, "tiltDead": 2, "tiltSmooth": 4, "tiltCentre": 0.0,
 		"wheelSens": 5, "steerBy": "", "steerHelp": 6, "autoGas": false, "pedal": 7, "analog": true, "view": 0, "buzz": true, "buzzAmt": 6, "sound": true, "music": true, "ghost": true, "chase": "best",
 		"keyHelp": true, "fill": true, "quality": 1, "look": 1, "plus": true, "points": true, "dev": false, "tele": false, "labSurface": "tarmac",
-		"handling": "medium", "page": "india", "books": {}}
+		"handling": "medium", "page": "india", "books": {}, "touched": 0, "more": {}}
 
 
 func load_from(p := "user://dustline.json", phone := false) -> void:

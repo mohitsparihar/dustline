@@ -10,6 +10,10 @@ const GarageView = preload("res://scripts/ui/garage_view.gd")
 const Hud = preload("res://scripts/ui/hud.gd")
 const Sheets = preload("res://scripts/ui/sheets.gd")
 const Race = preload("res://scripts/race.gd")
+const Online = preload("res://scripts/online.gd")
+const Friends = preload("res://scripts/friends.gd")
+const Account = preload("res://scripts/account.gd")
+const Progress = preload("res://scripts/progress.gd")
 
 var opts := {}
 var saves := Saves.new()
@@ -37,6 +41,10 @@ var frozen := false
 var scale3d := 1.0
 var ema := 16.0
 var held := 0.0
+var online
+var friends
+var account
+var sync
 
 
 func _ready() -> void:
@@ -55,6 +63,11 @@ func _ready() -> void:
 		laptop = not web_phone
 	saves.load_from(opts.get("save", "user://dustline.json"), not laptop)
 	save = saves.d
+	online = Online.new(); online.name = "Online"; add_child(online)
+	friends = Friends.new(); friends.name = "Friends"; friends.game = self; friends.net = online; add_child(friends)
+	sync = Progress.new(); sync.game = self; sync.net = online
+	account = Account.new(); account.name = "Account"; account.game = self; account.net = online; account.sync = sync; add_child(account)
+	online.changed = func(): if sheet == "friends" and friends.view == "home": friends.home()
 	UI.init()
 	ctl = Controls.new(save)
 	audio = load("res://scripts/audio.gd").new()
@@ -94,6 +107,10 @@ func _ready() -> void:
 		var i := stage_index(opts.stage)
 		if i >= 0:
 			sel = i; start(i)
+	if opts.has("join"):
+		friends.open(str(opts.join))
+	if online.signed():
+		sync.run()
 
 
 func stage_index(id: String) -> int:
@@ -185,6 +202,7 @@ func garage() -> void:
 
 
 func to_map() -> void:
+	if friends: friends.drop()
 	drop_race(); garage_view.close(); go("map"); map.pick(sel)
 
 
@@ -232,13 +250,23 @@ func settings() -> void:
 	sheets.settings()
 
 
+func touched() -> void:
+	save.touched = Time.get_unix_time_from_system() * 1000.0
+	saves.store()
+	if online and online.signed():
+		sync.run()
+
+
 func setting_changed(k: String) -> void:
 	if k == "steerBy":
 		save.tilt = save.steerBy == "tilt"
 		if not ctl.simple(): save.autoGas = false
 	if k == "steerBy" or k == "autoGas":
 		ctl.release()
-	saves.store()
+	if k == "handling":
+		touched()
+	else:
+		saves.store()
 	if race:
 		race.run.help(save.assist / 10.0)
 		if race.ghost: race.ghost.visible = save.ghost
@@ -280,20 +308,51 @@ func show_result(r) -> void:
 		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		both.add_child(t)
 	b.add_child(both)
+	if friends:
+		var standing: String = friends.standing_text()
+		if standing != "":
+			sheets.hint(standing)
+		sheets.row([UI.plain("Friends", board_here, "result_board")])
 	sheets.row([UI.go("Run it again", func(): sheets.close(); restart(), "restart"), UI.plain("Change car", func(): sheets.close(); garage(), "car"),
 		UI.plain("Back to map", func(): sheets.close(); to_map(), "quit")])
 
 
-func offline(what: String) -> void:
-	var b: VBoxContainer = sheets.open("offline")
-	b.add_child(UI.title("%s is off in this version" % ("Signing in" if what == "Sign in" else "Playing with friends")))
-	b.add_child(UI.spacer(8))
-	sheets.text("This Godot edition of Dustline is offline only. Your best times, ghosts and drift points are kept on this device.")
-	sheets.hint("The Dustline score server checks every run by driving it again with the original game's code. This edition drives the same way but cannot promise identical results to the last digit on every device, so it does not send runs. Friend groups, leaderboards and cloud saves stay off in this Godot edition.")
-	sheets.row([UI.go("Got it", shut, "close")])
+func account_home() -> void:
+	account.home()
+
+
+func friends_home() -> void:
+	friends.open()
+
+
+func board_here() -> void:
+	if sel >= 0:
+		friends.board(Data.stages()[sel].id)
+	else:
+		friends.home()
+
+
+func drive_stage(id: String) -> void:
+	var i := stage_index(id)
+	if i >= 0:
+		sel = i
+		start(i)
+
+
+func signed() -> void:
+	if screen == "map":
+		map.paint()
+
+
+func cloud_changed(_names: Array) -> void:
+	if screen == "map":
+		map.paint()
+	elif screen == "garage":
+		garage_view.open(self)
 
 
 func shut() -> void:
+	if account: account.hide_google()
 	if sheet == "settings" and resume == "pause":
 		sheets.close(); resume = ""; pause()
 	else:

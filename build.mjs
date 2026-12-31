@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync
 
 // The live site serves the Godot web export in web/. `npm run dev` still plays the JavaScript game from src/.
 if (!process.argv.includes('--serve')) {
-  const need = ['index.html', 'index.js', 'index.wasm', 'index.pck'];
+  const need = ['index.html', 'index.js', 'index.wasm', 'index.pck', 'dustline-online.js'];
   for (const f of need) if (!existsSync(`web/${f}`)) throw new Error(`Godot web export is missing web/${f}. Export from godot/ first.`);
   rmSync('dist', { recursive: true, force: true });
   mkdirSync('dist', { recursive: true });

@@ -145,7 +145,7 @@ func show_card() -> void:
 		h.add_child(bar)
 		v.add_child(h)
 	v.add_child(UI.spacer(8))
-	v.add_child(UI.seg([[0, "Stock"], [1, "Tuned"], [2, "Rally"]], tune, func(k): save.setup[i] = k; game.saves.store(); show_card(), "tune", true, UI.bold))
+	v.add_child(UI.seg([[0, "Stock"], [1, "Tuned"], [2, "Rally"]], tune, func(k): save.setup[i] = k; game.touched(); show_card(), "tune", true, UI.bold))
 	v.add_child(UI.spacer(6, true))
 	var st: Dictionary = Data.stages()[maxi(0, game.sel)]
 	var fs := int(minf(26.0, (w - 58.0) / ((st.name.length() + 6) * 0.44)))
@@ -158,7 +158,7 @@ func show_card() -> void:
 	var paints := UI.hbox(8)
 	paints.mouse_filter = MOUSE_FILTER_IGNORE
 	for k in c.paints.size():
-		var b := UI.button("", func(): save.paint[i] = k; game.saves.store(); show_card(), "paint_%d" % k)
+		var b := UI.button("", func(): save.paint[i] = k; game.touched(); show_card(), "paint_%d" % k)
 		UI.style(b, Color(0, 0, 0, 0), UI.INK, 0, UI.INK, 3, 0, 0, Color(0, 0, 0, 0))
 		b.custom_minimum_size = Vector2(46, 44)
 		var sw := Swatch.new()
@@ -171,7 +171,7 @@ func show_card() -> void:
 	var cars := UI.flow(8)
 	cars.mouse_filter = MOUSE_FILTER_IGNORE
 	for k in Sim.car_count(save.handling):
-		cars.add_child(UI.plain(Data.garage()[k].short, func(): save.car = k; game.saves.store(); show_card(), "car_%d" % k, k == i))
+		cars.add_child(UI.plain(Data.garage()[k].short, func(): save.car = k; game.touched(); show_card(), "car_%d" % k, k == i))
 	nav.add_child(cars)
 	_layout()
 	_layout.call_deferred()
