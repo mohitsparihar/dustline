@@ -68,7 +68,34 @@ Object.assign(SHAPES, {
   inn() { const g = new Geo().box(10, 14, 18, 7, 1, 0, 0xeee4cc).box(10.2, 0.4, 18.2, 7, 4, 0, 0x6a4a3c).box(12, 0.4, 20, 7, 4.4, 0, 0x4a5068); for (let k = 0; k < 5; k++) for (const y of [2, 6]) g.box(0.12, 1.6, 2.4, 1.96, y, -7 + k * 3.5, 0xf2c46a); g.add(cone(9, 4, 4).rotateY(Math.PI / 4), 0x3c4258, M4(7, 10, 0).scale(V(1, 1, 1.7))); for (const [x, y, z, r] of [[9, 13, 6, 1.8], [9.6, 15.6, 6.6, 2.3], [10.6, 18.8, 7.4, 2.8]]) g.add(ico(r, 1), 0xf6f6f2, M4(x, y, z)); return g.box(1.4, 4, 1.4, 9, 10, 6, 0x8a8680); },
 });
 // Flat things that follow the ground instead: a beach with stalls, or a lake.
-const beach = (w, m, s) => { const g = new Geo(), T = w.track; for (let i = m - 60; i < m + 60; i += 4) { const e = (q) => 12 + 34 * Math.max(0, 1 - Math.pow((q - m) / 60, 2)), y = (o) => 0.35 - o * 0.028, P = (q, o) => w.at(q, s * (T.w + o), y(o)), a = [P(i, 9.5), P(i + 4, 9.5), P(i + 4, e(i + 4)), P(i, e(i))]; g.quad(...(s > 0 ? a : a.reverse()), 0xf0cf94); } const c = [0xe2502f, 0xf5c22e, 0x2f8f5a, 0x2f6fc0]; for (let k = 0; k < 15; k++) { const q = m - 42 + k * 6, o = 15 + ((k * 7) % 5) * 4, [x, , z] = w.at(q, s * (T.w + o)), y = T.y[q] + 0.35 - o * 0.028; if (Math.abs(q - m) > 40 && o > 20) continue; g.add(cyl(0.06, 0.06, 2.4, 5), 0x6a5a50, M4(x, y + 1.2, z)).add(cone(1.7, 0.8, 8), c[k % 4], M4(x, y + 2.5, z)).box(1.4, 0.8, 0.9, x + 1.5, y + 0.4, z, c[(k + 1) % 4]); } return g; };
+const beach = (w, m, s) => {
+  const g = new Geo(), T = w.track, sea = -T.route.base + 1, inner = 7.35;
+  const spot = (q, o) => w.at(q, s * (T.w + o), 0);
+  const ground = (q, o) => { const [x, , z] = spot(q, o); return T.ground(x, z).h; };
+  const waterline = (q) => { for (let o = inner; o < 28; o += 0.2) if (ground(q, o) <= sea + 0.05) return o; return 16; };
+  // Sand sits on the shore slope and runs into the sea, so the beach cannot hang above the water.
+  const sandY = (q, o) => Math.max(ground(q, o) + 0.06, sea - 0.22);
+  const put = (q, o) => { const [x, , z] = spot(q, o); return [x, sandY(q, o), z]; };
+  for (let i = m - 60; i < m + 60; i += 2) {
+    const fade = Math.max(0, 1 - Math.pow((i + 1 - m) / 60, 2)); if (fade < 0.04) continue;
+    const e0 = waterline(i) + 1.15, e1 = waterline(i + 2) + 1.15, steps = 8;
+    for (let k = 0; k < steps; k++) {
+      const o0 = inner + (e0 - inner) * (k / steps), o1 = inner + (e0 - inner) * ((k + 1) / steps), p0 = inner + (e1 - inner) * (k / steps), p1 = inner + (e1 - inner) * ((k + 1) / steps);
+      const wet = k >= steps - 2, col = wet ? 0xd4b483 : 0xf0cf94, face = [put(i, o0), put(i + 2, p0), put(i + 2, p1), put(i, o1)];
+      g.quad(...(s > 0 ? face : face.reverse()), col);
+    }
+    const lip = (q, o, y) => { const [x, , z] = spot(q, o); return [x, y, z]; };
+    const skirt = [lip(i, e0, sandY(i, e0)), lip(i + 2, e1, sandY(i + 2, e1)), lip(i + 2, e1 + 1.1, sea - 0.5), lip(i, e0 + 1.1, sea - 0.5)];
+    g.quad(...(s > 0 ? skirt : skirt.reverse()), 0xb89262);
+  }
+  const c = [0xe2502f, 0xf5c22e, 0x2f8f5a, 0x2f6fc0];
+  for (let k = 0; k < 15; k++) {
+    const q = m - 42 + k * 6, line = waterline(q), o = Math.min(line - 2.6, 9.1 + ((k * 7) % 4) * 0.7), [x, , z] = spot(q, o), y = sandY(q, o);
+    if (y < sea + 1.1) continue;
+    g.add(cyl(0.06, 0.06, 2.4, 5), 0x6a5a50, M4(x, y + 1.2, z)).add(cone(1.7, 0.8, 8), c[k % 4], M4(x, y + 2.5, z)).box(1.4, 0.8, 0.9, x + 1.5, y + 0.4, z, c[(k + 1) % 4]);
+  }
+  return g;
+};
 const lake = (w, m, s, off) => { const [x, , z] = w.at(m, s * off), g = new Geo(); let y = 1e9; for (let k = 0; k < 24; k++) for (const r of [0.4, 0.7, 1]) y = Math.min(y, w.height(x + Math.cos(k * 0.262) * 60 * r, z + Math.sin(k * 0.262) * 38 * r)); const L = y + 5; return g.add(new THREE.CylinderGeometry(1, 1.12, 9, 24), 0xeaf2f6, M4(x, L - 4.6, z).scale(V(60, 1, 38))).add(new THREE.CylinderGeometry(1, 1, 0.3, 24), 0x3f86a8, M4(x, L, z).scale(V(54, 1, 33))); };
 
 // kind, share of the way along, side (1 left, -1 right), metres from the road's edge, name shown when passing, and options.
