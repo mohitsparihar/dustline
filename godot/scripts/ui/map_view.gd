@@ -14,6 +14,7 @@ var pins: Control
 var legend: PanelContainer
 var flap: PanelContainer
 var flap_box: VBoxContainer
+var flap_actions: HBoxContainer
 var unfold: Control
 var page: Dictionary
 var here: Array = []
@@ -50,13 +51,20 @@ func _ready() -> void:
 	flap = UI.panel(UI.SHEET, 22, 12, 20, 14, 0)
 	flap.clip_contents = true
 	add_child(flap)
+	# Keep Choose a car on screen. Stage details scroll above it on a short phone.
+	var col := UI.vbox(8)
+	flap.add_child(col)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	flap.add_child(sc)
+	sc.size_flags_horizontal = SIZE_EXPAND_FILL
+	sc.size_flags_vertical = SIZE_EXPAND_FILL
+	col.add_child(sc)
 	flap_box = UI.vbox(0)
 	flap_box.size_flags_horizontal = SIZE_EXPAND_FILL
-	flap_box.size_flags_vertical = SIZE_EXPAND_FILL
 	sc.add_child(flap_box)
+	flap_actions = UI.hbox(8)
+	flap_actions.size_flags_horizontal = SIZE_EXPAND_FILL
+	col.add_child(flap_actions)
 	unfold = Control.new(); unfold.mouse_filter = MOUSE_FILTER_IGNORE
 	unfold.draw.connect(_draw_unfold)
 	add_child(unfold)
@@ -231,6 +239,7 @@ func _flap() -> void:
 	if game.sel < 0:
 		return
 	UI.clear(flap_box)
+	UI.clear(flap_actions)
 	var s: Dictionary = Data.stages()[game.sel]
 	var mode: String = game.save.handling
 	var book: Dictionary = game.saves.now_book()
@@ -255,17 +264,15 @@ func _flap() -> void:
 	if game.save.points:
 		flap_box.add_child(UI.spacer(7))
 		flap_box.add_child(tickets(s, mode, dp, Vector2(60, 38), 12, true))
-	flap_box.add_child(UI.spacer(9, true))
-	var row := UI.hbox(8)
 	var g := UI.go("Choose a car", game.garage, "garage")
-	UI.style(g, UI.ROAD, Color.WHITE, 0, UI.INK, 3, 10, 8, UI.INK, UI.big, 26)
+	var fs := 16 if flap_w() < 300.0 else 26
+	UI.style(g, UI.ROAD, Color.WHITE, 0, UI.INK, 3, 8 if fs < 26 else 10, 8, UI.INK, UI.big, fs)
 	g.size_flags_horizontal = SIZE_EXPAND_FILL
 	g.clip_text = true
-	row.add_child(g)
+	flap_actions.add_child(g)
 	var f := UI.plain("Friends", game.board_here, "board")
 	f.size_flags_vertical = SIZE_SHRINK_CENTER
-	row.add_child(f)
-	flap_box.add_child(row)
+	flap_actions.add_child(f)
 
 
 func pick(i: int) -> void:
