@@ -57,7 +57,8 @@ export class Slide {
   start(how, side, slip, pull) {
     this.forget(); Object.assign(this, { mode: 1, side, how, time: 0, idle: 0, coast: 0, away: 0, swing: 0, links: 0, aim: slip, line: clamp(pull, -1, 1), brk: 0 }); this.count++;
   }
-  end() { this.mode = 2; this.out = 0; this.cool = 0.6; this.held = 0; this.forget(); }
+  // Flair hands the slide straight on to its own slow way back.
+  end() { this.mode = this.car.how.settle ? 0 : 2; this.out = 0; this.cool = 0.6; this.held = 0; this.forget(); }
 
   // Watches the pedals and wheel for a deliberate way into a slide.
   watch(inp, dt) {

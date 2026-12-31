@@ -17,7 +17,7 @@ export class Weight {
     if (!dt || !this.was) { if (!this.was) { this.pitch = clamp(lean[0], -PITCH, PITCH); this.roll = clamp(lean[1], -ROLL, ROLL); } this.was = [c.vx, c.vz]; return this; }
     const s = Math.sin(c.yaw), k = Math.cos(c.yaw), dx = (c.vx - this.was[0]) / dt, dz = (c.vz - this.was[1]) / dt, f = 1 - Math.exp(-dt / 0.07); this.was[0] = c.vx; this.was[1] = c.vz;
     this.ax += (clamp(dx * s + dz * k, -13, 11) - this.ax) * f; this.al += (clamp(dx * k - dz * s, -13, 13) - this.al) * f;
-    const up = c.wheels.some((q) => q.grounded) ? 0 : 1, tr = lean[1] + this.al * 0.0036 * this.soft, tp = lean[0] + this.ax * 0.0032 * this.soft, th = up * 0.045 - Math.abs(this.al) * 0.0012 * this.soft;
+    const up = c.wheels.some((q) => q.grounded) ? 0 : 1, sway = (c.how && c.how.sway) || 1, tr = lean[1] + this.al * 0.0036 * this.soft * sway, tp = lean[0] + this.ax * 0.0032 * this.soft * sway, th = up * 0.045 - Math.abs(this.al) * 0.0012 * this.soft;
     for (let left = dt; left > 1e-6; ) { const h = Math.min(left, 1 / 240); left -= h; const W = this.w * this.w, Z = 2 * this.z * this.w;
       this.vr += ((tr - this.roll) * W - this.vr * Z) * h; this.vp += ((tp - this.pitch) * W - this.vp * Z) * h; this.vh += ((th - this.heave) * W * 1.3 - this.vh * Z * 1.15) * h;
       this.roll += this.vr * h; this.pitch += this.vp * h; this.heave += this.vh * h;
