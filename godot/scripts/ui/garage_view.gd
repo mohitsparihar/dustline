@@ -16,6 +16,7 @@ var card: PanelContainer
 var nav: VBoxContainer
 var spin := 0.6
 var drag := false
+var laying := false
 
 
 class Swatch extends Control:
@@ -48,6 +49,7 @@ func _ready() -> void:
 	nav.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(nav)
 	resized.connect(_layout)
+	nav.minimum_size_changed.connect(_layout)
 
 
 func _cyl(st: SurfaceTool, r: float, h: float, y: float, col: Color) -> void:
@@ -99,13 +101,30 @@ func close() -> void:
 		scene = null; car = null
 
 
+func _nav_height() -> float:
+	var h := nav.get_combined_minimum_size().y
+	for row in nav.get_children():
+		if row is Control:
+			h = maxf(h, row.position.y + row.size.y)
+			for item in row.get_children():
+				if item is Control:
+					h = maxf(h, row.position.y + item.position.y + item.size.y)
+	return h
+
+
 func _layout() -> void:
-	if not card: return
+	if not card or laying: return
+	laying = true
 	var w := minf(310.0, size.x * 0.4)
 	card.position = Vector2(size.x - 20 - w, 16)
 	card.size = Vector2(w, size.y - 30)
-	nav.size = Vector2(size.x - 20 - minf(340.0, size.x * 0.44), 0)
-	nav.position = Vector2(20, size.y - 14 - nav.get_combined_minimum_size().y)
+	var nav_w := size.x - 20.0 - minf(340.0, size.x * 0.44)
+	nav.size.x = nav_w
+	var need := _nav_height()
+	nav.size = Vector2(nav_w, need)
+	# Keep every car button above the bottom edge, including a wrapped last row.
+	nav.position = Vector2(20, maxf(68.0, size.y - 14.0 - need))
+	laying = false
 
 
 func show_card() -> void:
