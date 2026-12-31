@@ -4,7 +4,8 @@
 // the KR Market flyover, Majestic / Gubbi Thotadappa Road, Commercial Street, Chickpet, and
 // Lalbagh West Gate on a tree-lined RV Road, Basavanagudi, Gandhi Bazaar, Jayanagar 4th Block,
 // Malleswaram Sampige Road, Indiranagar 100 Feet Road, Silk Board, Banashankari, JP Nagar,
-// Rajajinagar, Vijayanagar, and Whitefield. No Street View imagery is used.
+// Rajajinagar, Vijayanagar, Whitefield, BTM Layout, Bannerghatta Road, Magadi Road,
+// Yeshwanthpur, and KR Puram. No Street View imagery is used.
 import * as THREE from 'three';
 import { ink, inkMat, Geo } from '../ink.js';
 
@@ -87,6 +88,16 @@ const ROADS = [
   { name: 'Banashankari', x0: 20, x1: 120, z0: -354, z1: -334 },
   { name: 'JP Nagar 24th Main', x0: -36, x1: 28, z0: -362, z1: -338 },
   { name: 'Whitefield Main Road', x0: 222, x1: 318, z0: -8, z1: 8 },
+  { name: 'BTM Link', x0: 168, x1: 206, z0: -248, z1: -230 },
+  { name: 'BTM Ring Road', x0: 188, x1: 206, z0: -332, z1: -222 },
+  { name: 'BTM 7th Cross', x0: 206, x1: 248, z0: -304, z1: -288 },
+  { name: 'Bannerghatta Road', x0: 188, x1: 208, z0: -432, z1: -318 },
+  { name: 'Magadi Road', x0: -374, x1: -352, z0: 16, z1: 122 },
+  { name: 'Magadi Road', x0: -352, x1: -304, z0: 64, z1: 80 },
+  { name: 'Yeshwanthpur', x0: -216, x1: -146, z0: 128, z1: 148 },
+  { name: 'Yeshwanthpur', x0: -174, x1: -156, z0: 90, z1: 148 },
+  { name: 'KR Puram', x0: 244, x1: 344, z0: 26, z1: 48 },
+  { name: 'KR Puram', x0: 290, x1: 310, z0: 4, z1: 48 },
 ];
 
 function onRoad(x, z, pad = 0.4) {
@@ -99,7 +110,10 @@ function streetAt(x, z) {
 
 function ground() {
   const g = new Geo();
-  g.box(740, 0.4, 660, -20, -0.22, -120, PAL.lawn);
+  g.box(860, 0.4, 780, -30, -0.22, -140, PAL.lawn);
+  g.box(48, 0.42, 36, 214, -0.18, -286, 0xc4b49a);
+  g.box(42, 0.42, 28, -186, -0.18, 138, 0xc8b89a);
+  g.box(70, 0.42, 18, 292, -0.18, 18, 0xc2b296);
   g.box(70, 0.42, 52, -22, -0.18, 32, PAL.park);
   g.box(96, 0.42, 46, 30, -0.18, -164, PAL.park);
   g.box(36, 0.42, 28, -144, -0.18, 28, 0xc8c2b4);
@@ -299,9 +313,9 @@ function scooterMesh() {
   g.add(cyl(0.2, 0.2, 0.12, 8), PAL.tyre, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0, 0.2, -0.48));
   return g.build();
 }
-function truckMesh() {
+function truckMesh(cab = 0xf4f0e6, bed = 0xf7f4ea) {
   const g = new Geo();
-  g.box(2.1, 1.6, 1.7, 0, 1.5, 2, 0xf4f0e6).box(2.2, 1.8, 4.2, 0, 1.7, -0.8, 0xf7f4ea);
+  g.box(2.1, 1.6, 1.7, 0, 1.5, 2, cab).box(2.2, 1.8, 4.2, 0, 1.7, -0.8, bed);
   g.box(1.9, 0.5, 0.08, 0, 1.7, 2.86, PAL.glass);
   for (const s of [1, -1]) for (const z of [1.8, -1.6]) g.add(cyl(0.42, 0.42, 0.3, 8), PAL.tyre, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * 0.95, 0.42, z));
   return g.build();
@@ -386,6 +400,23 @@ function traffic() {
   place(autoMesh(PAL.autoY), 248, 3.6, 1.5);
   for (const [x, z, r] of [[77, -292, 0.2], [91, -310, 1.3], [80, -340, -0.2], [-268, 52, 0.3], [-258, 88, 1.5], [-322, 56, 0.4], [-310, 90, 1.2], [-12, -344, 0.2], [6, -356, 1.6], [252, 5.2, 0.3], [276, -5.2, 1.4], [298, 5, -0.2]]) place(scooterMesh(), x, z, r);
   [[76, -288], [92, -308], [100, -342], [-276, 40], [-248, 66], [-330, 44], [-302, 92], [-20, -342], [14, -356], [240, 10], [270, -10], [300, 10]].forEach((p, i) => place(personMesh(shirts[i % 5]), p[0], p[1], i));
+  place(busMesh(), 196, -246, Math.PI);
+  place(autoMesh(PAL.autoY), 194, -268, 0.2);
+  place(autoMesh(PAL.autoG), 200, -292, 3.1);
+  place(busMesh(0x2f8f5a), 198, -360, Math.PI);
+  place(autoMesh(PAL.autoY), 194, -388, 0.1);
+  place(truckMesh(), 202, -404, Math.PI);
+  place(busMesh(), -362, 48, 0);
+  place(autoMesh(PAL.autoG), -366, 72, 1.4);
+  place(truckMesh(0xf0c43a, 0x3a3a42), -358, 96, Math.PI);
+  place(truckMesh(0xe07a32, 0xd4652c), -198, 134, Math.PI / 2);
+  place(truckMesh(0xf0c43a, 0xc45a28), -168, 140, -Math.PI / 2);
+  place(autoMesh(PAL.autoY), -188, 132, 1.5);
+  place(busMesh(), 268, 40, Math.PI / 2);
+  place(autoMesh(PAL.autoG), 286, 34, -1.4);
+  place(truckMesh(0xf0c43a, 0xe8c24a), 312, 40, Math.PI / 2);
+  for (const [x, z, r] of [[192, -252, 0.3], [202, -280, 1.2], [214, -292, 0.2], [230, -298, 1.5], [192, -350, 0.4], [204, -392, 1.3], [-368, 36, 0.2], [-356, 88, 1.4], [-360, 108, -0.2], [-200, 142, 0.3], [-176, 132, 1.6], [258, 32, 0.2], [274, 44, 1.4], [300, 30, 0.5], [318, 44, 1.1], [330, 32, -0.3]]) place(scooterMesh(), x, z, r);
+  [[186, -240], [210, -256], [210, -296], [234, -286], [184, -348], [212, -376], [-378, 40], [-346, 70], [-378, 100], [-204, 152], [-160, 124], [256, 22], [280, 52], [308, 22], [326, 52]].forEach((p, i) => place(personMesh(shirts[i % 5]), p[0], p[1], i));
 }
 
 const movers = [];
@@ -429,6 +460,16 @@ function startTraffic() {
   loop([[-24, -344], [16, -344], [16, -356], [-24, -356]], 4.2, autoMesh(PAL.autoY), 0.4);
   loop([[236, -3], [304, -3], [304, 3], [236, 3]], 5.6, autoMesh(PAL.autoG), 0.25);
   loop([[240, 3.5], [298, 3.5], [298, -3.5], [240, -3.5]], 4.8, busMesh(0xf0c43a), 0.7);
+  loop([[192, -236], [192, -322], [202, -322], [202, -236]], 5.2, autoMesh(PAL.autoG), 0.2);
+  loop([[194, -240], [194, -316], [200, -316], [200, -240]], 4.4, busMesh(), 0.65);
+  loop([[194, -340], [194, -418], [204, -418], [204, -340]], 5.0, autoMesh(PAL.autoY), 0.3);
+  loop([[196, -348], [196, -410], [202, -410], [202, -348]], 4.2, busMesh(0x2f8f5a), 0.7);
+  loop([[-368, 28], [-368, 112], [-358, 112], [-358, 28]], 4.6, autoMesh(PAL.autoG), 0.25);
+  loop([[-366, 34], [-366, 106], [-360, 106], [-360, 34]], 4.0, busMesh(), 0.6);
+  loop([[-206, 132], [-156, 132], [-156, 144], [-206, 144]], 4.8, truckMesh(0xe07a32, 0xd4652c), 0.2);
+  loop([[-200, 134], [-162, 134], [-162, 142], [-200, 142]], 4.2, autoMesh(PAL.autoY), 0.55);
+  loop([[256, 32], [332, 32], [332, 42], [256, 42]], 5.4, autoMesh(PAL.autoG), 0.15);
+  loop([[260, 34], [324, 34], [324, 44], [260, 44]], 4.6, busMesh(), 0.7);
 }
 function stepTraffic(dt) {
   for (const m of movers) {
@@ -833,6 +874,177 @@ function vijayanagar() {
   add(g.build(), false);
 }
 
+function btmLayout() {
+  const g = new Geo();
+  // Ring-road flyover with a purple pier set off the carriageway, then a signed 7th Cross.
+  g.box(28, 1.15, 14, 206, 13.6, -268, 0xb7b1a6);
+  g.box(28.4, 0.24, 14.4, 206, 14.25, -268, 0xa39d92);
+  for (const x of [186.4, 207.6]) {
+    g.box(1.5, 13.2, 1.5, x, 6.6, -268, 0x7a4ea0);
+    g.box(1.9, 0.3, 1.9, x, 13.1, -268, 0x5c3a7a);
+  }
+  const fronts = [0xf0e4cc, 0xe7d7c4, 0xf4ead8];
+  const signs = [0xe2502f, 0x2f6fc0, 0xf5c22e, 0x2b8c96, 0xd84f8c];
+  for (let z = -324; z <= -236; z += 11) {
+    if (z > -256 && z < -224) continue;
+    g.box(8.2, 9.2, 7.4, 178.4, 4.6, z, fronts[((z / 11) | 0) % 3]);
+    if (z < -310 || z > -282) g.box(8.2, 8.6, 7.4, 215.6, 4.3, z, fronts[((z / 11) | 0 + 1) % 3]);
+    g.box(2.6, 0.7, 0.1, 182.6, 3.5, z, signs[((z / 11) | 0) % 5]);
+    g.box(0.12, 2.2, 2.4, 182.6, 1.3, z, PAL.glass);
+    rainTree(g, 183.2, z + 4, 0.9);
+  }
+  g.box(5.4, 3.2, 0.14, 216, 5.2, -248, 0xf4efe0);
+  g.box(4.4, 1.4, 0.08, 216, 5.4, -247.9, 0x2f6fc0);
+  g.box(0.16, 2.8, 70, 186.2, 1.5, -280, 0xd8d2c4);
+  for (let x = 210; x <= 244; x += 8) {
+    g.box(7.2, 8.4, 6.6, x, 4.2, -280.4, 0xf3ead4);
+    g.box(7.2, 7.8, 6.6, x, 3.9, -311.6, 0xe8dcc8);
+    g.box(3.2, 1.8, 0.12, x, 2.2, -283.8, PAL.glass);
+    g.box(2.4, 0.55, 0.08, x, 3.6, -283.7, signs[((x / 8) | 0) % 5]);
+    g.box(2.2, 2.0, 0.12, x, 1.2, -308.2, 0x6a5848);
+  }
+  for (let i = 0; i < 6; i++) g.box(0.7, 0.04, 3.2, 214 + i * 1.3, 0.08, -296, 0xf4efe0);
+  g.box(0.1, 0.9, 28, 209, 0.55, -296, 0xc8c2b4);
+  add(g.build());
+}
+
+function bannerghatta() {
+  const g = new Geo();
+  // Metro deck, square white piers, green works mesh, mall glass, spiral station stair.
+  g.box(18, 1.05, 78, 198, 13.7, -378, 0xb7b1a6);
+  g.box(18.4, 0.22, 78.4, 198, 14.3, -378, 0xa39d92);
+  for (let z = -412; z <= -344; z += 12) {
+    for (const x of [187.3, 208.7]) {
+      g.box(1.35, 13.3, 1.35, x, 6.65, z, 0xf0ece4);
+      g.box(1.6, 0.28, 1.6, x, 13.15, z, 0xd8d2c8);
+    }
+  }
+  g.box(0.18, 2.4, 64, 186.6, 1.3, -376, 0x3f8a46);
+  for (let z = -406; z <= -348; z += 3.2) g.box(0.08, 2.2, 2.6, 186.6, 1.3, z, 0x2f6f3a);
+  for (let z = -424; z <= -336; z += 2.2) g.box(0.7, 0.16, 0.55, 198, 0.1, z, ((z / 2.2) | 0) & 1 ? 0xf0c43a : 0x2a2838);
+  g.box(0.14, 0.9, 40, 209.4, 0.55, -370, 0xd45a7a);
+  for (let z = -420; z <= -340; z += 12) {
+    if (z > -392 && z < -360) continue;
+    g.box(8, 8.8, 7.2, 178.2, 4.4, z, 0xe8dcc8);
+    g.box(2.4, 0.6, 0.08, 182.4, 3.4, z, 0x2f6fc0);
+    rainTree(g, 182.6, z + 4, 0.95);
+  }
+  g.box(12, 11, 9, 215.2, 5.5, -372, 0xf4f0e8);
+  g.box(0.16, 6.6, 8.2, 209.1, 6.2, -372, 0x3aa0a8);
+  g.box(0.14, 3.2, 3.4, 209.0, 7.6, -372, 0x7ec8c4);
+  g.box(3.4, 0.35, 6.4, 210.2, 3.3, -372, 0xf0e6d4);
+  g.box(7.2, 8.4, 7.2, 214.6, 4.2, -350, 0xf4efe4);
+  g.box(0.12, 0.7, 2.8, 210.9, 4.1, -350, 0x2f6fc0);
+  g.add(cyl(1.45, 1.65, 8.6, 8), 0xe8e2d6, M4(211.4, 4.3, -362));
+  for (let i = 0; i < 6; i++) g.box(1.5, 0.18, 0.55, 211.4 + Math.cos(i) * 1.3, 1.2 + i * 1.15, -362 + Math.sin(i) * 1.3, 0xd8d2c4, i * 0.7);
+  g.box(3.6, 1.15, 0.12, 211.4, 8.9, -360.2, 0x1f6b4a);
+  g.box(0.22, 3.2, 28, 186.4, 1.7, -368, 0x3f9a48);
+  rainTree(g, 214, -408, 1.45);
+  add(g.build(), false);
+}
+
+function magadiRoad() {
+  const g = new Geo();
+  // Purple metro piers over shutter shops, red cylinder stacks, goods trucks.
+  g.box(20, 1.05, 78, -363, 13.5, 68, 0xb7b1a6);
+  g.box(20.4, 0.24, 78.4, -363, 14.1, 68, 0xa39d92);
+  for (let z = 32; z <= 108; z += 12) {
+    for (const x of [-375.3, -350.7]) {
+      g.add(cyl(0.72, 0.82, 13.1, 8), 0x7a4ea0, M4(x, 6.55, z));
+      g.add(cyl(1.05, 1.05, 0.32, 8), 0x2f6fc0, M4(x, 13.05, z));
+    }
+  }
+  for (let z = 28; z <= 114; z += 2.2) g.box(0.55, 0.18, 0.7, -363, 0.12, z, ((z / 2.2) | 0) & 1 ? 0xf0c43a : 0x2a2838);
+  const shops = [0xf0e6d4, 0xe8dcc8, 0xf4eadc];
+  for (let z = 24; z <= 114; z += 9) {
+    g.box(7.4, 7.6, 6.6, -382.2, 3.8, z, shops[((z / 9) | 0) % 3]);
+    if (z < 60 || z > 84) g.box(7.2, 7.2, 6.4, -343.6, 3.6, z, shops[((z / 9) | 0 + 1) % 3]);
+    g.box(0.12, 2.3, 2.5, -378.3, 1.25, z, 0x6a5848);
+    g.box(1.8, 0.5, 0.08, -378.1, 3.3, z, 0xc45a3a);
+    rainTree(g, -378.4, z + 3.5, 0.9);
+  }
+  for (const z of [40, 52, 100]) {
+    for (let i = 0; i < 4; i++) g.add(cyl(0.28, 0.3, 0.85, 7), 0xc43a32, M4(-377.2, 0.5, z + i * 0.7));
+  }
+  g.box(6.2, 4.4, 5.2, -382, 2.2, 86, 0xd8d2c8);
+  g.box(2.2, 2.4, 0.1, -378.2, 1.3, 86, PAL.glass);
+  add(g.build(), false);
+}
+
+function yeshwanthpur() {
+  const g = new Geo();
+  // Freight flyover, sack piles, godown shutters, apartment towers behind.
+  g.box(52, 1.15, 16, -182, 13.5, 138, 0xb7b1a6);
+  g.box(52.4, 0.24, 16.4, -182, 14.15, 138, 0xa39d92);
+  for (const x of [-204, -168]) {
+    g.box(1.6, 13.1, 1.6, x, 6.55, 126.2, 0x9a948a);
+    g.box(1.6, 13.1, 1.6, x, 6.55, 149.8, 0x9a948a);
+  }
+  g.box(8, 0.7, 0.12, -182, 8.4, 146.2, 0x2f6fc0);
+  const godowns = [0xd8d0c4, 0xcfc6b8, 0xe4dcce];
+  for (let x = -210; x <= -154; x += 12) {
+    if (x > -180 && x < -150) {
+      g.box(10, 6.2, 7, x, 3.1, 156.4, godowns[((x / 12) | 0) % 3]);
+      g.box(3.4, 2.6, 0.12, x, 1.4, 152.8, 0x8a8680);
+    } else {
+      g.box(10, 6.4, 7, x, 3.2, 119.6, godowns[((x / 12) | 0) % 3]);
+      g.box(3.6, 2.8, 0.12, x, 1.5, 123.2, 0x7a766e);
+      g.box(10, 6.2, 7, x, 3.1, 156.4, godowns[((x / 12) | 0 + 1) % 3]);
+      g.box(3.4, 2.6, 0.12, x, 1.4, 152.8, 0x8a8680);
+    }
+    g.box(2.6, 0.55, 0.08, x, 3.6, 123.3, 0xf0c43a);
+    rainTree(g, x + 4, 152, 1.15);
+  }
+  for (const [x, z, col] of [[-198, 125.4, 0xc43a32], [-195.2, 125.2, 0xf4efe4], [-192.4, 125.5, 0xc43a32], [-190, 150.4, 0xf4efe4], [-187.2, 150.6, 0xc43a32], [-184.4, 150.3, 0xf4efe4]]) {
+    g.box(2.1, 1.25, 1.4, x, 0.65, z, col);
+    g.box(1.6, 0.8, 1.1, x + 0.15, 1.55, z, col === 0xc43a32 ? 0xf4efe4 : 0xc43a32);
+  }
+  g.box(7, 16, 7, -214, 8, 162, 0xf0ece4);
+  g.box(6.4, 18, 6.4, -148, 9, 162, 0xe8e4dc);
+  g.box(1.6, 1.2, 1.2, -190, 0.7, 124.6, 0x2f8f4a);
+  add(g.build());
+}
+
+function krPuram() {
+  const g = new Geo();
+  // White cable-stay pylons, elevated deck, station scaffold, packed two-wheeler verge.
+  g.box(52, 0.9, 12, 296, 16.6, 37, 0xf4f0e8);
+  g.box(52.4, 0.2, 12.4, 296, 17.15, 37, 0xe4e0d6);
+  const cable = (ax, ay, az, bx, by, bz) => {
+    const dx = bx - ax, dy = by - ay, dz = bz - az;
+    const len = Math.hypot(dx, dy, dz);
+    const mid = new THREE.Vector3((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+    const dir = new THREE.Vector3(dx, dy, dz).normalize();
+    const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    g.add(new THREE.BoxGeometry(0.28, len, 0.28), 0xfff8ee, new THREE.Matrix4().compose(mid, quat, new THREE.Vector3(1, 1, 1)));
+  };
+  for (const z of [22.4, 51.6]) {
+    g.box(1.7, 25.2, 1.7, 286, 12.6, z, 0xf7f4ec);
+    g.box(2.4, 0.55, 2.4, 286, 25.2, z, 0xe8e4da);
+    for (const x of [274, 280, 292, 300, 308]) cable(286, 24.6, z, x, 16.8, 37);
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = 250 + (i % 7) * 1.5, z = 21.2 + Math.floor(i / 7) * 1.6;
+    g.box(0.42, 0.35, 1.15, x, 0.4, z, i & 1 ? 0xd84f8c : 0x2f6fc0);
+  }
+  g.box(10, 8.5, 8, 328, 4.3, 56, 0x9aa0a6);
+  g.box(10.4, 0.3, 8.4, 328, 8.7, 56, 0x7a8086);
+  for (let i = 0; i < 4; i++) g.box(0.12, 7.2, 0.12, 323.4 + i * 2.4, 4.2, 51.6, 0x6a7076);
+  g.box(10.2, 6.4, 0.12, 328, 4.4, 51.8, 0x3f8a46);
+  g.box(22, 0.4, 2.6, 300, 7.2, 50.5, 0x2f6fc0);
+  g.box(0.8, 7, 0.8, 290, 3.5, 50.5, 0x8aa0b4);
+  g.box(0.8, 7, 0.8, 310, 3.5, 50.5, 0x8aa0b4);
+  g.box(3.4, 1.6, 0.12, 262, 3.4, 22.2, 0x2f6fc0);
+  g.box(1.2, 1.2, 0.1, 268, 2.6, 22.2, 0xf0c43a);
+  for (let x = 252; x <= 336; x += 14) {
+    if (x > 286 && x < 314) continue;
+    rainTree(g, x, 54.5, 1.15);
+    rainTree(g, x + 5, 19.2, 1.05);
+    g.box(8.4, 7.2, 6.4, x, 3.6, 58.5, 0xe8e0d2);
+  }
+  add(g.build(), false);
+}
+
 function whitefield() {
   const g = new Geo();
   const signs = [0xe2502f, 0x2f6fc0, 0xf5c22e, 0x2b8c96, 0xd84f8c];
@@ -868,6 +1080,7 @@ ground(); kerbs(); trees(); shops(); umbrellas(); metro(); flyover(); vidhana();
 majestic(); commercialStreet(); chickpet(); lalbagh();
 basavanagudi(); gandhiBazaar(); jayanagar(); malleswaram(); indiranagar(); silkBoard();
 banashankari(); jpNagar(); rajajinagar(); vijayanagar(); whitefield();
+btmLayout(); bannerghatta(); magadiRoad(); yeshwanthpur(); krPuram();
 traffic(); startTraffic(); lamps();
 
 const car = new THREE.Mesh(hatchMesh(), mat);
@@ -898,6 +1111,11 @@ addEventListener('keydown', (e) => {
   if (key === 'y') hop(-263, 36, 0);
   if (key === 'v') hop(-316, 64, 0);
   if (key === 'f') hop(248, 0, Math.PI / 2);
+  if (key === 't') hop(197, -258, Math.PI);
+  if (key === 'h') hop(198, -356, Math.PI);
+  if (key === 'e') hop(-363, 40, 0);
+  if (key === 'q') hop(-208, 138, Math.PI / 2);
+  if (key === 'u') hop(248, 37, Math.PI / 2);
   if (key === 'r') reset();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) e.preventDefault();
 });
@@ -925,6 +1143,10 @@ function lookHeight() {
   if (name === 'Vijayanagar') return 4.4;
   if (name === 'JP Nagar 24th Main' || name === 'Rajajinagar 17th Main') return 2.2;
   if (name === 'Whitefield Main Road') return 2.0;
+  if (name === 'BTM Ring Road' || name === 'BTM Link' || name === 'BTM 7th Cross') return 3.6;
+  if (name === 'Bannerghatta Road' || name === 'Magadi Road') return 4.5;
+  if (name === 'Yeshwanthpur') return 4.2;
+  if (name === 'KR Puram') return 12;
   return 1.1;
 }
 function snapCam() {
