@@ -1,8 +1,10 @@
 # Career mode: the plan
 
-Status: chapters 1 and 2 are built (3.18, on trial on a phone, not live). Since 3.19 the career drives **Medium** with the enhanced car instead of Flair; the targets were measured again and did not need to change. The idea for free play is the city: roads won in the career would open their gates. The rest is a plan.
+Status: all six chapters are built (3.20, on trial on a phone, not live). The career drives **Medium** with the enhanced car.
 
 Built: `src/career.js` holds the chapters, targets and rules, `tools/lab/careergoals.mjs` measures targets, and the screens are in the Career part of `src/main.js`. Progress is kept on the device only for now, and signing out does not clear it.
+
+**The city's gates** (`gate` in `src/career.js`): a road's gate is shut until its chapter opens, then offers its career event, and stays open for free driving once that event has been finished. Four Japan roads have no event and open with 5, 10, 15 and 20 city stars. The map outside the city still has every road. City stars come from `src/cityplay.js`: eight challenges (three stars each), four speed cameras, and one star for every five of the twenty postcards. Targets there were measured with `tools/lab/cityjobs.mjs`.
 
 ## Why
 New players meet 31 roads and eight cars at once, and many start in the fastest car on a hard road. The career gives them a path: slow car, easy roads, then a faster car as the reward.
@@ -34,7 +36,7 @@ Chapters 1 to 4 use only roads that are part of the game, so they work without i
 - Each chapter opens with one short tip and one new skill: steering, drifting, loose ground, tight bends, linking slides, everything together.
 
 ## How it drives
-- One handling mode for the whole career, so the targets are fair to everybody: **Flair**. Steering, automatic gas and driving help stay the player's own choice.
+- One handling mode for the whole career, so the targets are fair to everybody: **Medium** (Flair until 3.19). Steering, automatic gas and driving help stay the player's own choice.
 - Targets belong to a road **and** a car. Today's time stamps are the same for every car, and a learner in the Titli reaches only the first on every road tried, while the Garuda reaches two.
 - Targets come from stand-in drivers of three skills (`tools/lab/simple.mjs`, `tools/lab/player.mjs`), in the way the Flair drift targets were made.
 
@@ -52,6 +54,6 @@ A clumsy stand-in with thumb steering finished every road above in its chapter's
 - **A championship against computer rivals:** exciting, but it needs opponents that drive well on every road. It can be added to the career later.
 
 ## Order
-1. Chapters 1 and 2 on a phone only, to find out whether it is fun.
-2. Chapters 3 to 6 and saving online.
+1. All chapters on a phone only, to find out whether they are fun.
+2. Saving online.
 3. Extras: special paint for all the stars.

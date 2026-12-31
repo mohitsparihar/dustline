@@ -2,7 +2,7 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.19.0, on trial. The live site serves Cursor's Godot edition since 31 December 2026 (`master`); this branch has not been joined with it
+- **Current version:** 3.20.0, on trial. The live site serves Cursor's Godot edition since 31 December 2026 (`master`); this branch has not been joined with it
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards and saved progress use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
 - **Size:** about 2 MB
 - **Code:** https://github.com/mohitsparihar/dustline
@@ -76,7 +76,7 @@ Mayur, Cheetal and Gajraj borrow the engine sounds of Raftaar, Garuda and Pahadi
 - The corner sign turns red and says Brake when the car is too fast for the next bend. Off the road, an arrow points the way back.
 
 ### The city
-A free-roam city with a gate for every road, opened with City on the map. Drive into a gate to start its road; leaving the road brings you back out of the gate. It has a middle with towers, a ring road, a beach road, a hill road and a yard for drifting. Slides count, there is no clock. `src/city.js` holds streets, ground and walls without any drawing, `src/cityworld.js` the looks and the little map. First version: every gate is open.
+A free-roam city with a gate for every road, opened with City on the map. Gates are shut until career wins open them (docs/CAREER.md). Drive into an open one to start its road; leaving the road brings you back out of the gate. Blue rings start challenges, and there are postcards, speed cameras and traffic (`src/cityplay.js`, rules without drawing). It has a middle with towers, a ring road, a beach road, a hill road and a yard for drifting. Slides count, and there is no clock outside a challenge. `src/city.js` holds streets, ground and walls without any drawing, `src/cityworld.js` the looks and the little map. First version: every gate is open.
 
 ### The look
 `src/rich.js` (light, sky, water, haze), `src/foliage.js` (plants and grass) and `src/fx_rich.js` (smoke, sparks, leaves) bring over the look of the Godot edition. Settings, Picture and sound, Look switches back to the classic printed look. Distant plants, and all plant shadows, use the simple shapes: on the realme XT the number of corners drawn costs more than the shading.
