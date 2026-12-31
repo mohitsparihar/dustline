@@ -28,6 +28,7 @@ var garage_view
 var hud
 var sheets
 var wait: Control
+var boot: Control
 var turn: Control
 var screen := "map"
 var sel := -1
@@ -94,11 +95,13 @@ func _ready() -> void:
 	ui.add_child(sheets)
 	wait = _cover("Unfolding the road", 44)
 	turn = _cover("Turn your phone sideways to drive", 32)
+	boot = _boot_cover()
 	get_tree().root.size_changed.connect(_resize)
 	_resize()
 	apply_quality()
 	go("map")
 	map.paint()
+	_hide_boot()
 	if opts.has("look"): save.look = int(opts.look)
 	if opts.has("plus"): save.plus = opts.plus == "1"
 	if opts.has("car"): save.car = int(opts.car)
@@ -127,6 +130,42 @@ func _cover(t: String, fs: int) -> Control:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	UI.fill(l); c.add_child(l); ui.add_child(c)
 	return c
+
+
+func _boot_cover() -> Control:
+	var c := ColorRect.new()
+	c.color = UI.INK
+	UI.fill(c)
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	var col := UI.vbox(8)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	UI.fill(col)
+	c.add_child(col)
+	var logo := TextureRect.new()
+	logo.texture = load("res://icon.png")
+	logo.custom_minimum_size = Vector2(112, 112)
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(logo)
+	var title := UI.label("Dustline", UI.big, 64, UI.SUN, false)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(title)
+	var line := UI.label("Opening the map", UI.body, 16, Color("f1f4e6"), false)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(line)
+	var powered := UI.label("Powered by Godot", UI.body, 13, Color(1, 1, 1, 0.7), false)
+	powered.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(powered)
+	ui.add_child(c)
+	return c
+
+
+func _hide_boot() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if boot:
+		boot.visible = false
 
 
 ## Lay the interface out in the same units as the original's CSS pixels.
@@ -357,6 +396,8 @@ func shut() -> void:
 	if account: account.hide_google()
 	if sheet == "settings" and resume == "pause":
 		sheets.close(); resume = ""; pause()
+	elif sheet == "licences" and resume == "settings":
+		resume = ""; settings()
 	else:
 		sheets.close()
 

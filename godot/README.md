@@ -89,4 +89,4 @@ Friend groups, leaderboards, friends' ghosts, Google sign-in and cloud progress 
 - **Heights:** open Terrain Tiles (SRTM and others).
 - **Recordings:** public domain (CC0) from freesound.org, by lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles.
 - **Fonts:** Big Shoulders Display and Overpass, Open Font License (licences in `assets/fonts/`).
-- **Engine:** Godot Engine, MIT License. Scenery is generated with Three.js, MIT License.
+- **Engine:** Godot Engine, MIT License. Scenery is generated with Three.js, MIT License. The in-game Licences screen, under Settings, shows the Godot copyright notice and MIT licence.

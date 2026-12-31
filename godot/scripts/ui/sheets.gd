@@ -268,10 +268,27 @@ func settings() -> void:
 			_seg("sound", "Engine and tyres", ON)
 			_seg("music", "Menu music", ON)
 			_seg("dev", "Developer tools", ON)
+			_act("Licences", "Licences", "licences", func(_b): licences())
 			hint(CREDITS)
 	if y > 0:
 		await get_tree().process_frame
 		sc.scroll_vertical = y
+
+
+func licences() -> void:
+	if game.sheet != "licences":
+		game.resume = game.sheet
+	open("licences")
+	var title := UI.label("Licences", UI.big, 36, UI.INK, false)
+	box.add_child(title)
+	text("Dustline")
+	text("Godot Engine\nCopyright (c) 2014-present Godot Engine contributors.\nCopyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.")
+	text("Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.")
+	row([
+		UI.plain("Godot licence", func(): OS.shell_open("https://godotengine.org/license/"), "godot_licence"),
+		UI.go("Done", game.shut, "close", 22),
+	])
+	hint(CREDITS)
 
 
 func _process(dt: float) -> void:
