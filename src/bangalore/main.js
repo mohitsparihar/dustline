@@ -2,7 +2,8 @@
 // Street notes used here: MG Road metro and median, Brigade Road retail, Church Street pavers,
 // Dr Ambedkar Road with Vidhana Soudha and the High Court, Cubbon trees, Avenue Road umbrellas,
 // the KR Market flyover, Majestic / Gubbi Thotadappa Road, Commercial Street, Chickpet, and
-// Lalbagh West Gate on a tree-lined RV Road. No Street View imagery is used.
+// Lalbagh West Gate on a tree-lined RV Road, Basavanagudi, Gandhi Bazaar, Jayanagar 4th Block,
+// Malleswaram Sampige Road, Indiranagar 100 Feet Road, and Silk Board. No Street View imagery is used.
 import * as THREE from 'three';
 import { ink, inkMat, Geo } from '../ink.js';
 
@@ -30,9 +31,9 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(PAL.sky);
-scene.fog = new THREE.Fog(PAL.horizon, 110, 360);
+scene.fog = new THREE.Fog(PAL.horizon, 120, 460);
 
-const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 640);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 820);
 const sun = new THREE.DirectionalLight(0xffffff, Math.PI);
 sun.position.set(40, 70, 18);
 sun.castShadow = true;
@@ -66,6 +67,16 @@ const ROADS = [
   { name: 'Gubbi Thotadappa Road', x0: -178, x1: -118, z0: -6.4, z1: 6.4 },
   { name: 'Gubbi Thotadappa Road', x0: -176, x1: -152, z0: -16, z1: 52 },
   { name: 'RV Road', x0: -6, x1: 72, z0: -136, z1: -120 },
+  { name: 'Basavanagudi', x0: 22, x1: 36, z0: -214, z1: -128 },
+  { name: 'Gandhi Bazaar', x0: 34, x1: 98, z0: -198, z1: -182 },
+  { name: 'Jayanagar 4th Block', x0: 50, x1: 66, z0: -236, z1: -190 },
+  { name: 'Jayanagar 4th Block', x0: 8, x1: 120, z0: -250, z1: -230 },
+  { name: 'Silk Board', x0: 114, x1: 178, z0: -250, z1: -230 },
+  { name: 'Silk Board', x0: 138, x1: 156, z0: -276, z1: -228 },
+  { name: 'Mahatma Gandhi Road', x0: 118, x1: 168, z0: -6.4, z1: 6.4 },
+  { name: 'Indiranagar 100 Feet Road', x0: 160, x1: 224, z0: -9, z1: 9 },
+  { name: 'Sampige Road', x0: -174, x1: -154, z0: 48, z1: 114 },
+  { name: '8th Cross', x0: -210, x1: -140, z0: 80, z1: 94 },
 ];
 
 function onRoad(x, z, pad = 0.4) {
@@ -78,13 +89,13 @@ function streetAt(x, z) {
 
 function ground() {
   const g = new Geo();
-  g.box(460, 0.4, 360, -28, -0.22, -22, PAL.lawn);
+  g.box(660, 0.4, 520, -8, -0.22, -70, PAL.lawn);
   g.box(70, 0.42, 52, -22, -0.18, 32, PAL.park);
   g.box(96, 0.42, 46, 30, -0.18, -164, PAL.park);
   g.box(36, 0.42, 28, -144, -0.18, 28, 0xc8c2b4);
   for (const r of ROADS) {
     const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
-    const col = r.name === 'Church Street' ? PAL.paver : PAL.road;
+    const col = r.name === 'Church Street' || r.name === 'Gandhi Bazaar' ? PAL.paver : PAL.road;
     g.box(w, 0.08, d, cx, 0.02, cz, col);
   }
   // MG Road black-and-white median
@@ -139,7 +150,7 @@ function trees() {
   for (let x = -4; x <= 68; x += 10) {
     if (x > 14 && x < 36) continue;
     rainTree(g, x, -116.5, 1.15);
-    rainTree(g, x + 3, -140.5, 1.25);
+    if (x + 3 < 20 || x + 3 > 38) rainTree(g, x + 3, -140.5, 1.25);
   }
   for (let z = -156; z <= -146; z += 8) rainTree(g, 8, z, 1.3), rainTree(g, 48, z, 1.2);
   for (let z = 10; z <= 48; z += 9) rainTree(g, -180.5, z, 1), rainTree(g, -147.5, z, 0.95);
@@ -339,6 +350,18 @@ function traffic() {
   [[107.2, 14], [119.4, 22], [107.4, 34], [119.2, 40], [-123.2, -18], [-110.2, -26], [-123, -38], [-110.4, -12], [-123.4, -30], [-146, 20], [-146, 28], [-146, 34], [-140, 42], [-150, 14], [-178, 18], [-178, 32], [18, -138], [36, -138.4], [24, -138.6]].forEach((p, i) => place(personMesh(shirts[i % 5]), p[0], p[1], i));
   place(busMesh(), -170, 8, 0);
   place(busMesh(0x2f8f5a), -170, 42, Math.PI);
+  place(busMesh(), 84, -244, Math.PI / 2);
+  place(autoMesh(PAL.autoG), 40, -242, 0.2);
+  place(autoMesh(PAL.autoY), 96, -246, 3);
+  place(busMesh(), 188, 4.5, Math.PI / 2);
+  place(autoMesh(PAL.autoG), 182, -4.2, 1.4);
+  place(autoMesh(PAL.autoY), 204, 4.4, -1.5);
+  place(autoMesh(PAL.autoG), 142, -236, 0.4);
+  place(autoMesh(PAL.autoY), 151, -244, 2.2);
+  place(busMesh(0x2f6fc0), 160, -242, Math.PI / 2);
+  place(busMesh(PAL.red), 172, -268, 0);
+  for (const [x, z, r] of [[48, -186, 0.3], [62, -194, 1.2], [78, -186, -0.4], [70, -194, 2], [-168, 70, 0.2], [-160, 88, 1.4], [-168, 104, 0.5], [186, 6.5, 0.3], [198, -6.4, 1.6], [210, 6.2, -0.2], [24, -170, 0.4], [33, -186, 1.1]]) place(scooterMesh(), x, z, r);
+  [[20, -172], [38, -184], [46, -190], [74, -190], [88, -190], [-176, 72], [-152, 86], [-176, 100], [174, 10.4], [196, -10.4], [208, 10.2], [142, -234], [152, -246], [148, -258], [30, -200]].forEach((p, i) => place(personMesh(shirts[i % 5]), p[0], p[1], i));
 }
 
 const movers = [];
@@ -368,6 +391,13 @@ function startTraffic() {
   loop(majesticLoop, 6.4, busMesh(), 0.55);
   loop([[-168, 2], [-130, 2], [-130, -2], [-168, -2]], 6.8, autoMesh(PAL.autoY), 0.3);
   loop([[4, -126], [64, -126], [64, -130], [4, -130]], 4.2, autoMesh(PAL.autoG), 0.2);
+  loop([[18, -238], [108, -238], [108, -244], [18, -244]], 6.2, autoMesh(PAL.autoY), 0.15);
+  loop([[24, -236], [104, -236], [104, -246], [24, -246]], 5.1, busMesh(), 0.6);
+  loop([[172, -3], [214, -3], [214, 3], [172, 3]], 6.4, autoMesh(PAL.autoG), 0.25);
+  loop([[168, 4], [208, 4], [208, -4], [168, -4]], 5.2, busMesh(), 0.7);
+  loop([[142, -234], [170, -234], [170, -246], [142, -246]], 4.4, autoMesh(PAL.autoY), 0.35);
+  loop([[128, -242], [168, -242], [168, -246], [128, -246]], 3.6, busMesh(0xb4453a), 0.8);
+  loop([[-168, 58], [-168, 108], [-160, 108], [-160, 58]], 4.8, autoMesh(PAL.autoG), 0.2);
 }
 function stepTraffic(dt) {
   for (const m of movers) {
@@ -489,6 +519,181 @@ function lalbagh() {
   add(g.build());
 }
 
+function bullTemple(g, x, z) {
+  g.box(22, 0.35, 16, x, 0.18, z, PAL.stone);
+  g.box(0.45, 2.4, 16, x - 11, 1.2, z, 0xd9c7a4);
+  g.box(0.45, 2.4, 16, x + 11, 1.2, z, 0xd9c7a4);
+  g.box(7.4, 2.6, 0.5, x - 7.1, 1.3, z + 8, 0xd9c7a4);
+  g.box(7.4, 2.6, 0.5, x + 7.1, 1.3, z + 8, 0xd9c7a4);
+  g.box(1.7, 5.4, 1.7, x - 2.7, 2.7, z + 7.5, 0xe8d4b0);
+  g.box(1.7, 5.4, 1.7, x + 2.7, 2.7, z + 7.5, 0xe8d4b0);
+  g.box(3.4, 3.6, 0.28, x, 1.9, z + 7.1, 0x5a3428);
+  const tiers = [[9.4, 2.2, 0xd4653c], [7.6, 2.0, 0xf0c24a], [5.8, 1.8, 0xd4653c], [4.1, 1.6, 0xf6edd4], [2.4, 1.4, 0xd4653c]];
+  let y = 6.2;
+  for (const [w, h, c] of tiers) { g.box(w, h, 3.4, x, y, z + 7.3, c); y += h * 0.86; }
+  g.add(cyl(0.22, 0.38, 1.5, 6), 0xe8c45a, M4(x, y + 0.35, z + 7.3));
+  g.box(11, 4.4, 7.2, x, 2.3, z - 1.2, 0xe6d3ae);
+  g.box(2.6, 1.15, 1.15, x, 0.9, z + 4.1, 0x3a342c);
+  g.box(0.85, 0.75, 0.75, x, 1.2, z + 5.05, 0x3a342c);
+  g.box(0.18, 0.55, 0.18, x - 0.28, 1.7, z + 5.15, 0xe8d4b0);
+  g.box(0.18, 0.55, 0.18, x + 0.28, 1.7, z + 5.15, 0xe8d4b0);
+}
+
+function basavanagudi() {
+  const g = new Geo();
+  for (let z = -200; z <= -146; z += 10) {
+    rainTree(g, 16.2, z, 1.28);
+    rainTree(g, 41.8, z, 1.22);
+    g.box(7.2, 4.8, 6.4, 8.2, 2.4, z, 0xe8d4b0);
+    g.box(7.2, 4.4, 6.4, 50.2, 2.2, z, 0xf0e0c8);
+    g.box(1.5, 1.1, 0.08, 11.7, 2.2, z, 0x6a8aaa);
+    g.box(1.4, 1.0, 0.08, 46.7, 2.0, z, 0x8a5a3a);
+  }
+  bullTemple(g, 29, -220);
+  for (const [x, z] of [[18.8, -162], [39.2, -174], [18.6, -188], [39.4, -198]]) {
+    g.box(1.5, 0.55, 0.9, x, 0.42, z, 0xc47a3a);
+    g.box(0.4, 0.32, 0.4, x, 0.88, z, 0xe8a0b8);
+    g.box(0.32, 0.24, 0.32, x + 0.4, 0.84, z, 0xf5c22e);
+    g.box(0.28, 0.2, 0.28, x - 0.32, 0.8, z + 0.15, 0xd84f8c);
+  }
+  add(g.build());
+}
+
+function gandhiBazaar() {
+  const g = new Geo();
+  g.box(62, 0.1, 3.2, 66, 0.08, -179.2, PAL.paver);
+  g.box(62, 0.1, 3.2, 66, 0.08, -200.8, PAL.paver);
+  for (let x = 40; x <= 92; x += 4.2) {
+    g.add(cyl(0.12, 0.14, 0.9, 6), PAL.kerbB, M4(x, 0.45, -181.1));
+    g.add(cyl(0.12, 0.14, 0.9, 6), PAL.edge, M4(x, 0.45, -198.9));
+  }
+  const fronts = [0xe8d4b0, 0xf0e2c8, 0xd9c4a4, 0xe4cbb0];
+  for (let x = 42; x <= 92; x += 8) {
+    g.box(7.2, 6.4, 5.2, x, 3.2, -173.6, fronts[((x / 8) | 0) % 4]);
+    g.box(7.2, 6.8, 5.2, x, 3.4, -206.4, fronts[((x / 8) | 0 + 1) % 4]);
+    g.box(2.4, 1.6, 0.1, x, 2.2, -177.8, 0x8a5a3a);
+    g.box(1.5, 0.45, 0.9, x, 0.7, -179.6, 0xf0d7a0);
+    g.box(1.1, 0.7, 0.7, x + 2.2, 0.55, -200.2, 0xc45a6a);
+    rainTree(g, x + 1.5, -179.4, 1.05);
+    rainTree(g, x - 1, -200.6, 1.0);
+  }
+  g.box(5.5, 6.2, 16, 101.5, 3.1, -190, 0xe8d4b0);
+  g.box(0.12, 1.8, 3.2, 98.7, 2.2, -190, 0x8a5a3a);
+  add(g.build());
+}
+
+function jayanagar() {
+  const g = new Geo();
+  g.box(46, 10, 14, 36, 5, -262, 0xf0e6d2);
+  g.box(46.4, 0.5, 14.4, 36, 10.2, -262, 0xe4d8c0);
+  for (let x = 18; x <= 54; x += 6) {
+    g.box(4.4, 2.4, 0.14, x, 3.4, -254.85, PAL.glass);
+    g.box(4.4, 2.2, 0.14, x, 6.6, -254.85, PAL.glass);
+  }
+  g.box(8, 1.1, 0.12, 36, 8.6, -254.8, 0x2f6fc0);
+  g.box(16, 6.5, 10, 86, 3.3, -262, 0xe7dcc8);
+  g.box(18, 0.4, 8, 86, 5.2, -255.2, 0xd8d2c4);
+  g.box(0.35, 5, 0.35, 78, 2.5, -255.2, 0x8a8680);
+  g.box(0.35, 5, 0.35, 94, 2.5, -255.2, 0x8a8680);
+  g.box(3.4, 0.7, 0.1, 86, 4.2, -256.8, 0x2f8f4a);
+  for (let x = 14; x <= 112; x += 12) {
+    if (x > 46 && x < 70) continue;
+    rainTree(g, x, -226.5, 1.05);
+    rainTree(g, x + 4, -253.5, 1.05);
+  }
+  for (let z = -224; z <= -198; z += 10) rainTree(g, 44.5, z, 1), rainTree(g, 71.5, z, 1);
+  const signs = [0x2f6fc0, 0xe2502f, 0x2b8c96, 0xf5c22e];
+  for (let x = 16; x <= 108; x += 14) {
+    if (x > 46 && x < 70) continue;
+    g.box(10, 8, 7, x, 4, -223.2, 0xf3ead4);
+    g.box(3.2, 0.7, 0.1, x, 5.4, -219.6, signs[((x / 14) | 0) % 4]);
+  }
+  add(g.build());
+}
+
+function malleswaram() {
+  const g = new Geo();
+  const fronts = [0xf0e4cc, 0xe7d3b0, 0xdcc8a8];
+  for (let z = 56; z <= 108; z += 8) {
+    if (z > 76 && z < 98) continue;
+    g.box(8, 9.5, 7, -182.5, 4.8, z, fronts[((z / 8) | 0) % 3]);
+    g.box(8, 10, 7, -145.5, 5, z, fronts[((z / 8) | 0 + 1) % 3]);
+    g.box(5.2, 2.8, 0.16, -178.2, 2.8, z, 0xc43a78);
+    g.box(5.0, 2.6, 0.16, -149.8, 2.7, z, 0xe8c45a);
+    g.box(2.6, 1.5, 0.12, -178.2, 5.6, z, PAL.glass);
+    g.box(2.4, 1.4, 0.12, -149.8, 5.5, z, PAL.glass);
+    rainTree(g, -176.4, z + 3.2, 0.85);
+    rainTree(g, -151.6, z - 2.4, 0.82);
+  }
+  for (let x = -204; x <= -146; x += 10) {
+    if (x > -178 && x < -150) continue;
+    g.box(8, 8.5, 6.5, x, 4.3, 74.2, 0xe8d8bc);
+    g.box(8, 8.5, 6.5, x, 4.3, 99.8, 0xf0e6d0);
+    rainTree(g, x, 76.2, 0.95);
+  }
+  g.box(0.16, 2.6, 5.4, -178.1, 3.1, 78.6, 0xc43a78);
+  g.box(0.16, 2.4, 5.2, -149.9, 3.0, 95.2, 0xe8c45a);
+  for (const [x, z] of [[-176.2, 78.4], [-151.6, 78.2], [-176.0, 95.4]]) {
+    g.add(cyl(0.06, 0.06, 2.3, 5), 0x5a4038, M4(x, 1.15, z));
+    g.add(dome(1.35), 0x2f9a5a, M4(x, 2.2, z));
+    g.box(1.6, 0.5, 1.05, x, 0.48, z + 0.7, 0xc45a3a);
+    g.box(0.4, 0.32, 0.4, x + 0.3, 0.85, z + 0.7, 0x6aaa44);
+    g.box(0.35, 0.28, 0.35, x - 0.28, 0.8, z + 0.85, 0xf5c22e);
+  }
+  add(g.build());
+}
+
+function indiranagar() {
+  const g = new Geo();
+  const signs = [0xe2502f, 0x2f6fc0, 0xf5c22e, 0x2b8c96, 0xd84f8c];
+  for (let x = 168; x <= 216; x += 12) {
+    g.box(10, 12, 8, x, 6, 16.5, 0xf0e4cc);
+    g.box(10, 11, 8, x, 5.5, -16.5, 0xe7dcc8);
+    g.box(4.6, 1.15, 0.12, x, 4.4, 12.35, signs[((x / 12) | 0) % 5]);
+    g.box(4.4, 1.05, 0.12, x, 4.0, -12.35, signs[((x / 12) | 0 + 2) % 5]);
+    rainTree(g, x + 2, 11.2, 1.2);
+    rainTree(g, x - 1, -11.2, 1.15);
+  }
+  g.box(0.4, 7.2, 0.4, 198, 3.6, 10.4, 0x3a3850);
+  g.box(0.4, 7.2, 0.4, 198, 3.6, -10.4, 0x3a3850);
+  g.box(0.45, 0.45, 21.4, 198, 7.1, 0, 0x3a3850);
+  g.box(0.55, 1.1, 0.28, 198, 6.1, 2.4, 0xe2502f);
+  g.box(0.55, 1.1, 0.28, 198, 6.1, -2.4, 0x2f9a5a);
+  g.box(0.28, 0.28, 0.28, 198, 6.7, 2.4, 0xf5c22e);
+  // Metro viaduct beyond the junction.
+  g.box(8, 0.5, 36, 232, 7.1, 0, 0xb7b1a6);
+  for (const z of [-12, 0, 12]) g.box(1.2, 7, 1.2, 232, 3.5, z, 0xc9843a);
+  add(g.build());
+}
+
+function silkBoard() {
+  const g = new Geo();
+  g.box(62, 1.3, 14, 146, 13.9, -240, 0xb7b1a6);
+  g.box(62, 1.2, 12, 146, 19.1, -240, 0xa39d92);
+  g.box(12, 1.1, 40, 147, 19.1, -240, 0xa8a298);
+  for (const x of [124, 138, 154, 168]) {
+    g.box(2.6, 13.2, 2.6, x, 6.6, -227.4, 0x9a948a);
+    g.box(2.6, 13.2, 2.6, x, 6.6, -252.6, 0x9a948a);
+    g.box(2.3, 5.4, 2.3, x, 16.4, -227.4, 0x8f897e);
+    g.box(2.3, 5.4, 2.3, x, 16.4, -252.6, 0x8f897e);
+  }
+  g.box(8, 0.45, 20, 170, 8.4, -254, 0xb7b1a6, 0, 0.28);
+  g.box(0.14, 1.2, 52, 136.5, 0.75, -228.2, 0x3f8a46);
+  for (let x = 120; x <= 172; x += 2) {
+    g.box(0.9, 0.22, 0.4, x, 0.12, -229.2, ((x / 2) | 0) & 1 ? PAL.edge : PAL.kerbB);
+  }
+  g.box(0.16, 2.6, 30, 157.4, 1.3, -262, 0x8a9098);
+  g.box(5.2, 3.6, 0.14, 161, 3.6, -266.2, 0xe2502f);
+  g.box(4.2, 2.8, 0.14, 160.6, 3.2, -257.6, 0x2f6fc0);
+  g.box(0.16, 3.4, 5.4, 158.5, 3.6, -228.6, 0xf5c22e);
+  g.box(0.16, 3.0, 4.6, 166, 3.3, -251.4, 0xe2502f);
+  for (const [x, z] of [[141.2, -232.6], [150.2, -232.8], [141.4, -247.2], [150.4, -247.4], [143.5, -258.5], [150.8, -262.2]]) {
+    g.box(2.3, 1.9, 1.7, x, 0.95, z, 0xd8c4a0);
+    g.box(2.5, 0.14, 1.9, x, 1.95, z, 0x2b8c96);
+  }
+  add(g.build(), false);
+}
+
 function lamps() {
   const g = new Geo();
   for (let x = -84; x <= 84; x += 18) {
@@ -499,7 +704,9 @@ function lamps() {
 }
 
 ground(); kerbs(); trees(); shops(); umbrellas(); metro(); flyover(); vidhana(); highCourt();
-majestic(); commercialStreet(); chickpet(); lalbagh(); traffic(); startTraffic(); lamps();
+majestic(); commercialStreet(); chickpet(); lalbagh();
+basavanagudi(); gandhiBazaar(); jayanagar(); malleswaram(); indiranagar(); silkBoard();
+traffic(); startTraffic(); lamps();
 
 const car = new THREE.Mesh(hatchMesh(), mat);
 car.castShadow = true;
@@ -518,6 +725,12 @@ addEventListener('keydown', (e) => {
   if (key === '7') hop(-116.8, -22, Math.PI);
   if (key === '8') hop(-158, 14, 0);
   if (key === '9') hop(28, -128, Math.PI);
+  if (key === '0') hop(29, -168, Math.PI);
+  if (key === 'g') hop(70, -190, Math.PI / 2);
+  if (key === 'j') hop(28, -240, Math.PI / 2);
+  if (key === 'm') hop(-164, 68, 0);
+  if (key === 'i') hop(184, 0, Math.PI / 2);
+  if (key === 'k') hop(146, -240, Math.PI / 2);
   if (key === 'r') reset();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) e.preventDefault();
 });
@@ -537,6 +750,10 @@ function lookHeight() {
   if (name === 'Dr Ambedkar Road' && state.z > 22) return 8;
   if (name === 'RV Road') return 4.4;
   if (name === 'Gubbi Thotadappa Road') return 3.6;
+  if (name === 'Basavanagudi') return 8.4;
+  if (name === 'Silk Board') return 4.2;
+  if (name === 'Indiranagar 100 Feet Road') return 3.8;
+  if (name === 'Sampige Road' || name === '8th Cross') return 2.4;
   return 1.1;
 }
 function snapCam() {
