@@ -1,0 +1,342 @@
+== --fixed-fps 60 -s res://tests/play_test.gd -- --fixed --save=user://test.json
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS opens on the map ((1280.0, 720.0))
+PASS Rally is the default handling
+PASS 20 roads on the India page
+PASS dragging scrolls the map
+PASS Japan switch shows 11 roads
+PASS back to India
+PASS Friends explains it is off
+PASS settings open
+PASS no thumb steering choice on a laptop
+PASS slider changes wheel sensitivity
+PASS handling set to Flow
+PASS enhanced physics on by default
+PASS classic physics can be chosen
+PASS high camera chosen
+PASS classic graphics can be chosen
+PASS picture quality changes
+PASS settings close
+PASS stage picked
+PASS garage opens
+PASS car chosen
+PASS paint chosen
+PASS Rally power chosen
+PASS race loads
+PASS race uses chosen car, power and handling
+PASS pace car offered
+PASS countdown shows
+PASS race starts
+PASS Up arrow accelerates
+PASS Right arrow steers
+PASS A steers left
+PASS Space is the handbrake
+PASS S brakes
+PASS reset puts the car back
+PASS pause opens
+PASS clock stops while paused
+PASS settings from pause
+PASS back to pause
+PASS resume
+PASS stage finished in 83.4 s
+PASS HUD showed note
+PASS HUD showed place
+PASS HUD showed drift
+PASS HUD showed split
+PASS results shown
+PASS race runs with enhanced graphics and physics
+PASS enhanced records kept apart from classic
+PASS time and drift points saved
+PASS records kept per handling mode
+PASS restart chases own ghost
+PASS R restarts
+PASS back on the map
+PASS save and ghost survive a reload
+52 passed, 0 failed
+WARNING: 33 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 10 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+== --fixed-fps 60 -s res://tests/play_test.gd -- --fixed --save=user://test.json --touch
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS opens on the map ((1280.0, 720.0))
+PASS new phone player starts with Fusion and thumb steering
+PASS 20 roads on the India page
+PASS dragging scrolls the map
+PASS Japan switch shows 11 roads
+PASS back to India
+PASS Friends explains it is off
+PASS settings open
+PASS steering choice shown
+PASS automatic gas chosen
+PASS button steering chosen
+PASS tilt chosen, automatic gas off
+PASS slider changes wheel sensitivity
+PASS handling set to Flow
+PASS enhanced physics on by default
+PASS classic physics can be chosen
+PASS high camera chosen
+PASS classic graphics can be chosen
+PASS picture quality changes
+PASS settings close
+PASS stage picked
+PASS garage opens
+PASS car chosen
+PASS paint chosen
+PASS Rally power chosen
+PASS race loads
+PASS race uses chosen car, power and handling
+PASS pace car offered
+PASS countdown shows
+PASS race starts
+PASS analog gas pedal, half pressed (0.38)
+PASS full gas moves the car
+PASS wheel steers right (0.41)
+PASS handbrake
+PASS thumb slides from gas to brake
+PASS tilt steers (0.40)
+PASS reset puts the car back
+PASS gas pedal hidden with automatic gas
+PASS automatic gas drives
+PASS thumb steers right (0.64)
+PASS left button steers left (-0.48)
+PASS Drift button
+PASS pause opens
+PASS clock stops while paused
+PASS settings from pause
+PASS back to pause
+PASS resume
+PASS stage finished in 83.8 s
+PASS HUD showed note
+PASS HUD showed place
+PASS HUD showed drift
+PASS HUD showed split
+PASS results shown
+PASS race runs with enhanced graphics and physics
+PASS enhanced records kept apart from classic
+PASS time and drift points saved
+PASS records kept per handling mode
+PASS restart chases own ghost
+PASS back on the map
+PASS save and ghost survive a reload
+60 passed, 0 failed
+WARNING: 38 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+== -s res://tests/audio_test.gd
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+233 checks, 0 failed
+== -s res://tests/plus_test.gd
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS enhanced car keeps the faithful car's interface
+PASS legacy ignores plus
+PASS enhanced motion is off by default
+PASS all 8 cars drive, turn and brake in all 6 modes []
+PASS every drift entry works []
+PASS a Fusion slide holds (34 deg)
+PASS and straightens when let go
+PASS all eight cars stay distinct (closest pair 1.67 apart)
+PASS weight moves forward under braking (at least +20%), outward in bends, back under power
+PASS weight on the nose tightens the line in Rally (x1.091)
+PASS trail braking turns in harder in Fusion (x1.073)
+PASS body rolls, dives, squats, drops on landing, rocks on a hit and settles
+  roll/dive/squat deg: 7.9/4.5/2.9 8.3/5.3/4.1 8.6/5.8/5.0 5.9/3.6/2.6 7.3/4.8/4.3 6.3/3.8/2.8 5.7/3.7/2.7 8.5/5.2/4.5
+PASS wheels stay on the ground and in their arches
+PASS rough ground shakes the car more than tarmac
+PASS motion also draws the faithful and legacy cars
+PASS with enhanced off, bump() and pose() are unchanged
+PASS head-on and off-centre collisions stay stable
+PASS hits report which side and end were struck
+PASS jumps and crooked drops land and settle on all four wheels
+PASS autopilot pace near faithful: mean 1.000, worst 0.5%
+  munnar/fusion 1.000 spiti/drift 1.001 zuluk/flow 0.999 delhi/arcade 1.001 mandalpatti/rally 0.995 kolli/pro 1.002 khardung/rally 0.997 gata/fusion 1.002
+PASS motion and enhanced camera stay steady on a real road
+  thumb driver, 18 runs: off-road 31.7 s -> 25.8 s, resets 2 -> 1, points 279910 -> 292930, time x0.997
+PASS thumb driver finishes (18/18, faithful 18)
+PASS resets no worse in aggregate (1, faithful 2)
+PASS off-road time no worse in aggregate (25.8 s, faithful 31.7 s)
+PASS drift points stay close (x1.05)
+PASS script cost 148 -> 180 us per tick (x1.21)
+26 passed, 0 failed (50 s)
+== -s res://tests/easy_test.gd
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS old saves keep their steering
+PASS new phone player starts with thumb and Fusion
+PASS new laptop player starts with Rally
+PASS existing phone save is kept
+PASS every road has its own Drift targets
+PASS targets for revised and unknown roads
+PASS weaving points are capped
+PASS road sense is quiet mid-road and turns back at the edges
+PASS Fusion slide with help 0.5
+PASS Fusion slide with help 0.0
+PASS Fusion uses Flow's keyboard hands before a slide
+PASS thumb pad follows a finger and lets go
+PASS Drift pedal is flat out from the middle up
+PASS 24 drift moves by thumb match the original []
+PASS gentle pedal response still allows drift moves
+PASS automatic gas accelerates
+PASS brake pedal overrides automatic gas
+PASS drift button releases the automatic brake
+PASS clean munnar fusion (thumb): 141.87 s, js 141.87 s, off 0.0, resets 0, sliding 0%, pts 0/0
+PASS clean delhi fusion (arrows): 153.20 s, js 153.20 s, off 0.0, resets 0, sliding 0%, pts 170/170
+PASS clean munnar drift (arrows): 147.73 s, js 147.73 s, off 0.0, resets 0, sliding 0%, pts 8840/8840
+PASS clean delhi flow (thumb): 136.72 s, js 136.72 s, off 0.0, resets 0, sliding 0%, pts 0/0
+PASS clean munnar rally (thumb): 170.40 s, js 170.40 s, off 0.0, resets 0, sliding 0%, pts 0/0
+PASS clean delhi arcade (arrows): 130.75 s, js 130.75 s, off 0.0, resets 0, sliding 0%, pts 0/0
+PASS slide munnar fusion (thumb): 141.38 s, js 141.38 s, off 0.1, resets 0, sliding 40%, pts 348430/348430
+PASS slide spiti fusion (arrows): 169.13 s, js 169.13 s, off 0.0, resets 0, sliding 33%, pts 215740/215740
+PASS idle munnar fusion (thumb): 57.02 s, js 156.58 s, off 7.5, resets 1, sliding 0%, pts 0/0
+PASS wrong munnar fusion (arrows): 57.02 s, js 172.80 s, off 36.7, resets 4, sliding 4%, pts 0/440
+PASS own delhi fusion (thumb): 145.65 s, js 145.65 s, off 0.0, resets 0, sliding 0%, pts 4880/4880
+PASS auto delhi fusion (thumb): 152.27 s, js 152.27 s, off 0.0, resets 0, sliding 0%, pts 0/0
+PASS pressing your own gas is quicker than automatic gas
+31 passed, 0 failed
+== -s res://tests/content_test.gd -- --fixed --save=user://test2.json
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS 31 stages
+PASS 8 cars
+PASS 7 handling modes
+PASS all stages loaded (slowest 59 ms)
+PASS enhanced scenery on every stage, clear of the road
+PASS classic graphics and physics still load
+PASS rich graphics load
+PASS telemetry shows
+PASS every car drove in every mode
+PASS driving help changes the car
+PASS drift entry: Handbrake
+PASS drift entry: Brake tap
+PASS drift entry: Lift-off
+PASS drift entry: Flick
+PASS drift entry: Power slide
+PASS Brake warning when too fast
+PASS no Brake warning when slow
+PASS no way-back arrow on the road
+PASS way-back arrow points to the road
+PASS automatic reset off the road
+PASS keyboard help softens a held arrow
+PASS collision stops the car
+PASS drift points and streaks
+PASS crash ends the streak
+PASS number and time formats
+180 passed, 0 failed
+WARNING: 14 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 7 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+== -s res://tests/legacy_test.gd
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+
+scenario        cases   metric err  pos err (m)      yaw err
+acceleration       12     1.78e-15     8.54e-14     7.93e-18
+topSpeed            5      1.41e-9      3.98e-8     2.29e-10
+braking            20     3.55e-14     3.55e-14     2.69e-16
+fullLock60         20     5.68e-14     5.56e-14     2.22e-15
+slalom             10     9.59e-14     6.55e-14     1.18e-15
+handbrakeTurn      25     4.26e-14     4.99e-14     6.66e-16
+holdSlide          25     5.68e-14     6.55e-14     2.22e-15
+handsOffSpin       20     2.84e-14     3.58e-15     5.55e-16
+jump               10     2.23e-12     6.84e-13     1.35e-14
+hill               10     1.42e-14     7.11e-15     3.08e-33
+lowSpeed            5     1.78e-15     8.01e-16     2.78e-16
+symmetry            1     2.49e-12     1.59e-14     5.55e-16
+collision           5     1.78e-15     3.88e-15     2.22e-16
+reverse             5     4.44e-15     1.95e-14     1.78e-15
+mixed               5            0     3.81e-12     2.60e-13
+drop                5     6.66e-16     5.62e-15     4.44e-16
+sweep              13            0     1.07e-14     4.44e-16
+Worst: metric 1.41e-9, position 3.98e-8 m, yaw 2.29e-10 rad, state relative 9.68e-8
+
+Speed on tarmac: 0.062 ms per 60 Hz frame (15.5 us per 240 Hz step), 269x real time
+Speed on rough: 0.088 ms per 60 Hz frame (22.1 us per 240 Hz step), 189x real time
+
+163 lab cases, 33 extra cases, 21862 checks, 0 failures in 5.4 s
+PASSED
+== -s res://tests/physics_test.gd
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+rally     656 values, 100.0% identical, 100.0% within 2%
+arcade    624 values, 100.0% identical, 100.0% within 2%
+pro       624 values, 100.0% identical, 100.0% within 2%
+flow      624 values, 100.0% identical, 100.0% within 2%
+drift     752 values,  99.6% identical, 100.0% within 2%
+fusion    624 values, 100.0% identical, 100.0% within 2%
+TOTAL    3904 values,  99.9% identical, 100.0% within 2%  (59 s)
+== -s res://tests/stages_test.gd
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS munnar       rally  titli    godot  157.97  js  157.97  diff +0.00%  resets 0/0  pts 4880/4880  trace30s 0.0000 m  (83x)
+PASS khardung     arcade nawab    godot  197.57  js  197.57  diff +0.00%  resets 0/0  pts 9910/9910  trace30s 0.0000 m  (82x)
+PASS noida        pro    pahadi   godot  185.33  js  185.33  diff +0.00%  resets 0/0  pts 20080/20080  trace30s 0.0000 m  (82x)
+PASS zuluk        flow   raftaar  godot  175.22  js  175.22  diff +0.00%  resets 0/0  pts 0/0  trace30s 0.0000 m  (67x)
+PASS sam          drift  garuda   godot   89.45  js   89.45  diff +0.00%  resets 0/0  pts 0/0  trace30s 0.0000 m  (67x)
+PASS gata         fusion mayur    godot  114.73  js  114.73  diff +0.00%  resets 0/0  pts 0/0  trace30s 0.0000 m  (68x)
+PASS zojila       rally  cheetal  godot  170.17  js  170.17  diff +0.00%  resets 0/0  pts 0/0  trace30s 0.0000 m  (73x)
+PASS sela         arcade gajraj   godot  131.57  js  131.57  diff +0.00%  resets 0/0  pts 200/200  trace30s 0.0000 m  (73x)
+PASS sohra        pro    titli    godot  155.32  js  155.30  diff +0.01%  resets 0/0  pts 89470/89530  trace30s 0.0000 m  (73x)
+PASS amboli       flow   nawab    godot  149.85  js  149.85  diff +0.00%  resets 0/0  pts 220/220  trace30s 0.0000 m  (74x)
+PASS ecr          drift  pahadi   godot   85.13  js   85.13  diff +0.00%  resets 0/0  pts 0/0  trace30s 0.0000 m  (72x)
+PASS mumbai       fusion raftaar  godot   87.05  js   87.05  diff +0.00%  resets 0/0  pts 920/920  trace30s 0.0000 m  (68x)
+PASS delhi        rally  garuda   godot  129.30  js  129.30  diff +0.00%  resets 0/0  pts 1230/1230  trace30s 0.0000 m  (79x)
+PASS kolkata      arcade mayur    godot  126.02  js  126.02  diff +0.00%  resets 0/0  pts 0/0  trace30s 0.0000 m  (78x)
+PASS kolli        pro    cheetal  godot  142.95  js  142.95  diff +0.00%  resets 0/0  pts 3410/3410  trace30s 0.0000 m  (81x)
+PASS valparai     flow   gajraj   godot  131.20  js  131.20  diff +0.00%  resets 0/0  pts 4610/4610  trace30s 0.0000 m  (74x)
+PASS penukonda    drift  titli    godot  144.78  js  144.78  diff +0.00%  resets 0/0  pts 2480/2480  trace30s 0.0000 m  (73x)
+PASS nandi        fusion nawab    godot  142.60  js  142.60  diff +0.00%  resets 0/0  pts 0/0  trace30s 0.0000 m  (68x)
+PASS mandalpatti  rally  pahadi   godot  148.52  js  148.52  diff +0.00%  resets 0/0  pts 560/560  trace30s 0.0000 m  (77x)
+PASS spiti        arcade raftaar  godot  146.75  js  146.75  diff +0.00%  resets 0/0  pts 1020/1020  trace30s 0.0000 m  (80x)
+PASS postroad     pro    garuda   godot  116.55  js  116.55  diff -0.00%  resets 0/0  pts 7050/7050  trace30s 0.0000 m  (77x)
+PASS steamvalley  flow   mayur    godot  122.80  js  122.80  diff -0.00%  resets 0/0  pts 970/970  trace30s 0.0000 m  (73x)
+PASS northwind    drift  cheetal  godot  124.92  js  124.92  diff +0.00%  resets 0/0  pts 0/0  trace30s 0.0000 m  (71x)
+PASS copperleaf   fusion gajraj   godot  150.25  js  150.25  diff +0.00%  resets 0/0  pts 560/560  trace30s 0.0000 m  (64x)
+PASS stonespire   rally  titli    godot  162.20  js  162.20  diff +0.00%  resets 0/0  pts 52760/52760  trace30s 0.0000 m  (79x)
+PASS azalea       arcade nawab    godot  138.37  js  138.37  diff +0.00%  resets 0/0  pts 0/0  trace30s 0.0000 m  (78x)
+PASS orchard      pro    pahadi   godot  162.43  js  162.47  diff -0.02%  resets 0/0  pts 138910/139450  trace30s 0.0000 m  (77x)
+PASS seaward      flow   raftaar  godot  139.75  js  139.75  diff +0.00%  resets 0/0  pts 6920/6920  trace30s 0.0000 m  (73x)
+PASS wayfarer     drift  garuda   godot  125.10  js  125.10  diff +0.00%  resets 0/0  pts 9660/9660  trace30s 0.0000 m  (70x)
+PASS craterrim    fusion mayur    godot  134.17  js  134.17  diff +0.00%  resets 0/0  pts 5660/5660  trace30s 0.0000 m  (67x)
+PASS plumhill     rally  cheetal  godot  140.23  js  140.23  diff +0.00%  resets 0/0  pts 0/0  trace30s 0.0000 m  (79x)
+== -s res://tests/stages_test.gd -- --plus
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS munnar       rally  titli    plus  157.80  ref  157.97  ratio 0.999  resets 0/0  pts 2180/4880
+PASS khardung     arcade nawab    plus  196.75  ref  197.57  ratio 0.996  resets 0/0  pts 8280/9910
+PASS noida        pro    pahadi   plus  185.17  ref  185.33  ratio 0.999  resets 0/0  pts 17190/20080
+PASS zuluk        flow   raftaar  plus  175.45  ref  175.22  ratio 1.001  resets 0/0  pts 0/0
+PASS sam          drift  garuda   plus   89.43  ref   89.45  ratio 1.000  resets 0/0  pts 0/0
+PASS gata         fusion mayur    plus  114.78  ref  114.73  ratio 1.000  resets 0/0  pts 200/0
+PASS zojila       rally  cheetal  plus  170.65  ref  170.17  ratio 1.003  resets 0/0  pts 0/0
+PASS sela         arcade gajraj   plus  131.48  ref  131.57  ratio 0.999  resets 0/0  pts 160/200
+PASS sohra        pro    titli    plus  154.20  ref  155.30  ratio 0.993  resets 0/0  pts 71590/89530
+PASS amboli       flow   nawab    plus  149.78  ref  149.85  ratio 1.000  resets 0/0  pts 220/220
+PASS ecr          drift  pahadi   plus   85.12  ref   85.13  ratio 1.000  resets 0/0  pts 0/0
+PASS mumbai       fusion raftaar  plus   87.03  ref   87.05  ratio 1.000  resets 0/0  pts 860/920
+PASS delhi        rally  garuda   plus  129.27  ref  129.30  ratio 1.000  resets 0/0  pts 1110/1230
+PASS kolkata      arcade mayur    plus  126.05  ref  126.02  ratio 1.000  resets 0/0  pts 0/0
+PASS kolli        pro    cheetal  plus  143.12  ref  142.95  ratio 1.001  resets 0/0  pts 2240/3410
+PASS valparai     flow   gajraj   plus  131.08  ref  131.20  ratio 0.999  resets 0/0  pts 2730/4610
+PASS penukonda    drift  titli    plus  144.67  ref  144.78  ratio 0.999  resets 0/0  pts 1100/2480
+PASS nandi        fusion nawab    plus  142.55  ref  142.60  ratio 1.000  resets 0/0  pts 0/0
+PASS mandalpatti  rally  pahadi   plus  148.38  ref  148.52  ratio 0.999  resets 0/0  pts 550/560
+PASS spiti        arcade raftaar  plus  146.78  ref  146.75  ratio 1.000  resets 0/0  pts 820/1020
+PASS postroad     pro    garuda   plus  116.58  ref  116.55  ratio 1.000  resets 0/0  pts 6680/7050
+PASS steamvalley  flow   mayur    plus  122.83  ref  122.80  ratio 1.000  resets 0/0  pts 480/970
+PASS northwind    drift  cheetal  plus  125.13  ref  124.92  ratio 1.002  resets 0/0  pts 0/0
+PASS copperleaf   fusion gajraj   plus  150.22  ref  150.25  ratio 1.000  resets 0/0  pts 150/560
+PASS stonespire   rally  titli    plus  161.67  ref  162.20  ratio 0.997  resets 0/0  pts 32340/52760
+PASS azalea       arcade nawab    plus  138.50  ref  138.37  ratio 1.001  resets 0/0  pts 0/0
+PASS orchard      pro    pahadi   plus  161.97  ref  162.47  ratio 0.997  resets 0/0  pts 129190/139450
+PASS seaward      flow   raftaar  plus  139.78  ref  139.75  ratio 1.000  resets 0/0  pts 4660/6920
+PASS wayfarer     drift  garuda   plus  125.13  ref  125.10  ratio 1.000  resets 0/0  pts 7370/9660
+PASS craterrim    fusion mayur    plus  134.30  ref  134.17  ratio 1.001  resets 0/0  pts 10120/5660
+PASS plumhill     rally  cheetal  plus  140.38  ref  140.23  ratio 1.001  resets 0/0  pts 0/0
+31 of 31 finished, time ratio mean 1.000, min 0.993, max 1.003
+EXIT:0

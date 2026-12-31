@@ -2,9 +2,9 @@
 
 Dustline is an original rally drift game for Android. It has its own name, cars, stages, art, menus and music. It aims for the feel of a good rally game and contains no code, cars, levels or artwork from any other game.
 
-- **Current version:** 3.17.2
+- **Current version:** 3.17.2 for the JavaScript game; the website serves the Godot edition 3.16.2-modes
 - **Runs on:** Android 8 or newer as an app. Works offline; only leaderboards and saved progress use the internet. Also in phone and desktop browsers: https://dustline-three.vercel.app
-- **Size:** about 2 MB
+- **Website:** the Godot game, about 69 MB to download. The JavaScript source stays in `src/` for later porting.
 - **Code:** https://github.com/mohitsparihar/dustline
 
 ## What is in the game
@@ -143,8 +143,9 @@ The game is written in JavaScript with Three.js, bundled into one offline page, 
 | Command | Result |
 |---|---|
 | `npm install` | Set up after downloading the project |
-| `npm run dev` | Play in a browser at http://localhost:5178 |
-| `npm test` | Run all checks |
+| `npm run web` | Play the Godot website build at http://localhost:5178 |
+| `npm run dev` | Play the JavaScript game in a browser at http://localhost:5178 |
+| `npm test` | Run the JavaScript checks |
 | `npm run apk` | Build `dist/Dustline.apk` |
 
 The checks include an automatic driver that must finish every stage in every car.

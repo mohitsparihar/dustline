@@ -1,0 +1,7 @@
+rally     656 values, 100.0% identical, 100.0% within 2%
+arcade    624 values, 100.0% identical, 100.0% within 2%
+pro       624 values, 100.0% identical, 100.0% within 2%
+flow      624 values, 100.0% identical, 100.0% within 2%
+drift     752 values,  99.6% identical, 100.0% within 2%
+fusion    624 values, 100.0% identical, 100.0% within 2%
+TOTAL    3904 values,  99.9% identical, 100.0% within 2%  (59 s)

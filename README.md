@@ -1,10 +1,23 @@
 # Dustline
-An original rally drift game for Android, set on eleven real Indian roads.
+An original rally drift game for Android, set on real Indian and Japanese roads.
+
+The website serves the Godot game (Easy, Medium and Hard, with the enhanced car). The JavaScript game stays in `src/` so it can be ported later.
 
 - `npm install`: run this once after downloading the project
-- `npm run dev`: play in a browser at http://localhost:5178 (arrows or WASD, Space for handbrake, R to restart)
-- `npm test`: handling and stage checks
+- `npm run web`: play the Godot website build at http://localhost:5178
+- `npm run dev`: play the JavaScript game in a browser at http://localhost:5178 (arrows or WASD, Space for handbrake, R to restart)
+- `npm test`: handling and stage checks for the JavaScript game
 - `npm run apk`: builds `dist/Dustline.apk` (needs the Android SDK and Java)
+
+Godot project: `godot/`. Web export: `web/`. Open `godot/project.godot` in Godot 4.8. After changing the Godot game, export again into `web/`:
+
+```sh
+godot --headless --path godot --import
+godot --headless --path godot --export-release Web build/web/index.html
+cp -a godot/build/web/. web/
+```
+
+The Godot website is offline. Friend groups, leaderboards, Google sign-in and cloud progress stay off. Records stay on the device.
 
 Full project summary: [docs/PROJECT.md](docs/PROJECT.md)
 

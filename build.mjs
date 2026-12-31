@@ -1,9 +1,21 @@
 import { build, context } from 'esbuild';
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
-// Roads not yet published, from preview/ (or --roads=folder). Vercel preview builds show them; production builds never do.
+
+// The live site serves the Godot web export in web/. `npm run dev` still plays the JavaScript game from src/.
+if (!process.argv.includes('--serve')) {
+  const need = ['index.html', 'index.js', 'index.wasm', 'index.pck'];
+  for (const f of need) if (!existsSync(`web/${f}`)) throw new Error(`Godot web export is missing web/${f}. Export from godot/ first.`);
+  rmSync('dist', { recursive: true, force: true });
+  mkdirSync('dist', { recursive: true });
+  cpSync('web', 'dist', { recursive: true });
+  cpSync('src/web/privacy.html', 'dist/privacy.html');
+  process.exit(0);
+}
+
+// Roads not yet published, from preview/ (or --roads=folder). The local JavaScript server can still show them.
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3), FROM = arg('roads') || 'preview';
 const roads = () => Object.fromEntries((existsSync(FROM) ? readdirSync(FROM) : []).filter((f) => f.endsWith('.json')).sort().map((f) => [f.slice(0, -5), JSON.parse(readFileSync(`${FROM}/${f}`, 'utf8'))]));
-const DRAFTS = !process.argv.includes('--serve') && (process.env.VERCEL_ENV === 'preview' || process.argv.includes('--preview')) && Object.keys(roads()).length > 0;
+const DRAFTS = false;
 mkdirSync('dist', { recursive: true }); rmSync('dist/preview.json', { force: true }); if (DRAFTS) writeFileSync('dist/preview.json', JSON.stringify(roads())); cpSync('src/index.html', 'dist/index.html'); cpSync('src/web', 'dist', { recursive: true });
 const o = { entryPoints: { game: 'src/main.js' }, bundle: true, format: 'iife', target: ['chrome90', 'safari15'], outdir: 'dist', minify: true, loader: { '.mp3': 'binary' }, define: { DRAFTS: String(DRAFTS) } };
 const css = { entryPoints: ['src/game.css'], bundle: true, minify: true, target: ['chrome90', 'safari15'], outdir: 'dist', loader: { '.woff2': 'dataurl' } };
