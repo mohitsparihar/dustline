@@ -31,6 +31,9 @@ var drift: Score
 var inp := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var resets := 0
 var _limit := 26.0
+var log: Array = []
+var notes: Array = []
+var assist0 := 0.5
 
 
 func _init(track_, car_, surfaces_: Dictionary, lab_ := false, on_ := {}) -> void:
@@ -52,16 +55,23 @@ func begin():
 	off = 0.0; stuck = 0.0; wrong = 0.0; cool = 0.0; s = track.start; d = 0.0; hit = 0.0; resets = 0
 	drift = Score.new(3) if car.slide else Score.new()
 	drift.far = s
+	log = []; notes = []; assist0 = car.assist
 	return self
 
 
 func help(v: float) -> void:
+	if v == car.assist:
+		return
 	car.assist = v
+	if state == "count" or state == "run":
+		notes.append([tick, "h", int(round(v * 10.0))])
 
 
-func recover() -> bool:
+func recover(asked := false) -> bool:
 	if state != "run" or cool > 0.0:
 		return false
+	if asked:
+		notes.append([tick, "r"])
 	track.nearest(car.x, car.z, roundi(s / 2.0), 45)
 	var at := maxf(track.start, track.qs - 2.0)
 	var i := track.idx(at)
@@ -97,10 +107,16 @@ func step(st: float, gas: float, brake: float, hand: float) -> void:
 		brake = 0.55 if car.vf > 1.5 else 0.0
 		hand = 1.0 if car.vf <= 1.5 else 0.0
 	else:
-		st = _jsround(clampf(st, -1.0, 1.0) * 2047.0) / 2047.0
-		gas = _jsround(clampf(gas, 0.0, 1.0) * 255.0) / 255.0
-		brake = _jsround(clampf(brake, 0.0, 1.0) * 127.0) / 127.0
-		hand = 1.0 if hand > 0.5 else 0.0
+		var qs := int(_jsround(clampf(st, -1.0, 1.0) * 2047.0))
+		var qg := int(_jsround(clampf(gas, 0.0, 1.0) * 255.0))
+		var qb := int(_jsround(clampf(brake, 0.0, 1.0) * 127.0))
+		var qh := 1 if hand > 0.5 else 0
+		if not lab:
+			log.append({"steer": qs, "gas": qg, "brake": qb, "hand": qh})
+		st = qs / 2047.0
+		gas = qg / 255.0
+		brake = qb / 127.0
+		hand = float(qh)
 	if state == "count":
 		cd -= dt
 		var n := ceili(cd - 0.2)

@@ -119,8 +119,11 @@ func haunt() -> void:
 		ghost.queue_free(); ghost = null
 	chase0 = null
 	if lab: return
+	var rival = game.friends.rival_for(stage.id, preset) if game.friends else null
+	if rival and rival.g.size() >= 8:
+		chase0 = rival
 	var best = records().best.get(stage.id)
-	if best and save.chase != "pace":
+	if chase0 == null and best and save.chase != "pace":
 		var g: PackedFloat32Array = game.saves.load_ghost(book_id, stage.id)
 		if g.size() >= 8:
 			chase0 = {"t": best.t, "g": g, "rate": 1.0, "splits": best.get("splits", []), "car": int(best.car), "pace": ""}
@@ -157,7 +160,7 @@ func restart() -> void:
 
 func recover() -> void:
 	if lab: restart()
-	else: run.recover()
+	else: run.recover(true)
 
 
 func say(t: String, d: float) -> void:
@@ -266,6 +269,10 @@ func _finish() -> void:
 	elif chase0 and chase0.pace != "":
 		stale = true
 	game.saves.store()
+	if game.friends and not lab:
+		game.friends.finished(id, preset, mine, run, plus)
+	if game.account and game.online and game.online.signed():
+		game.sync.run()
 	var line := "First time recorded. Your ghost is waiting." if old == null else ("New best, %.2f s quicker." % (old.t - t) if better else "%.2f s off your best." % (t - old.t))
 	var dl := ""
 	if save.points:

@@ -90,6 +90,8 @@ func open(kind: String) -> VBoxContainer:
 
 
 func close() -> void:
+	if game.account:
+		game.account.hide_google()
 	game.sheet = ""
 	visible = false
 	meter = null

@@ -2,7 +2,7 @@
 // higher rank replaces what is there, so two devices can never undo each other's records. Progress is private to its player and
 // does not count for leaderboards, which only take runs the server has driven again.
 import { unpackGhost } from '../src/packing.js';
-export const MODES = ['flair', 'fusion', 'drift', 'flow', 'arcade', 'rally', 'pro', 'legacy'];
+export const MODES = ['flair', 'fusion', 'drift', 'flow', 'arcade', 'rally', 'pro', 'legacy', 'easy', 'medium', 'hard', 'easyplus', 'mediumplus', 'hardplus'];
 const num = (v, lo, hi) => { if (typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi) throw new Error('number'); return v; };
 const whole = (v, lo, hi) => { if (!Number.isInteger(v)) throw new Error('whole'); return num(v, lo, hi); }, car = (v) => (typeof v === 'string' ? (/^[a-z][a-z0-9]{1,23}$/.test(v) ? v : whole(NaN)) : whole(v, 0, 99));
 const row = (l) => { if (!Array.isArray(l) || l.length > 40) throw new Error('list'); return l.map((v) => (v === null ? 0 : whole(v, 0, 9))); };

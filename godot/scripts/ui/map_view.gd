@@ -129,10 +129,10 @@ func _legend(pages: Array) -> void:
 	v.add_child(UI.label(page.about, UI.body, 13 if small else 15, UI.SHEET, true))
 	v.add_child(UI.spacer(8 if small else 13))
 	var nav := UI.flow(6 if small else 8)
-	for e in [["Sign in", game.offline.bind("Sign in"), "account"], ["Friends", game.offline.bind("Friends"), "friends"], ["Settings", game.settings, "settings"]]:
+	var account_label := "Account" if game.online and game.online.signed() else "Sign in"
+	for e in [[account_label, game.account_home, "account"], ["Friends", game.friends_home, "friends"], ["Settings", game.settings, "settings"]]:
 		var b := UI.plain(e[0], e[1], e[2])
-		var off: bool = e[2] != "settings"
-		UI.style(b, Color(UI.SHEET, 0.55) if off else UI.SHEET, UI.INK, 2, Color(UI.SHEET, 0.0) if off else UI.SHEET, 3, 10 if small else 14, 4)
+		UI.style(b, UI.SHEET, UI.INK, 2, UI.SHEET, 3, 10 if small else 14, 4)
 		b.custom_minimum_size.y = 38 if small else 44
 		nav.add_child(b)
 	v.add_child(nav)
@@ -262,8 +262,7 @@ func _flap() -> void:
 	g.size_flags_horizontal = SIZE_EXPAND_FILL
 	g.clip_text = true
 	row.add_child(g)
-	var f := UI.plain("Friends", game.offline.bind("Friends"), "board")
-	f.modulate.a = 0.5
+	var f := UI.plain("Friends", game.board_here, "board")
 	f.size_flags_vertical = SIZE_SHRINK_CENTER
 	row.add_child(f)
 	flap_box.add_child(row)
