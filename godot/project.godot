@@ -12,7 +12,12 @@ run/max_fps=60
 config/quit_on_go_back=false
 config/icon="res://icon.png"
 config/features=PackedStringArray("4.8", "GL Compatibility")
-boot_splash/bg_color=Color(0.137, 0.125, 0.29, 1)
+boot_splash/bg_color=Color(0.1372549, 0.1254902, 0.2901961, 1)
+boot_splash/image="res://assets/splash/boot.png"
+boot_splash/minimum_display_time=700
+boot_splash/show_image=true
+boot_splash/stretch_mode=4
+boot_splash/use_filter=true
 
 [display]
 
