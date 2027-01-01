@@ -1,1 +1,1 @@
-{"version":"0.0.1","configurations":[{"name":"dustline","runtimeExecutable":"npm","runtimeArgs":["run","dev"],"port":5178}]}
+{"version":"0.0.1","configurations":[{"name":"dustline","runtimeExecutable":"npm","runtimeArgs":["run","dev"],"port":5178},{"name":"bengaluru","runtimeExecutable":"node","runtimeArgs":["tools/build-bengaluru-page.mjs","--serve"],"port":5181}]}

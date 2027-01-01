@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bengaluru · Dustline</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="bengaluru.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="tags"></div>
+<header><h1 id="street">Bengaluru</h1><p id="by"></p><p id="clock"></p></header>
+<section id="ride" hidden><b id="ridename"></b><p id="ridenext" role="status"></p><div><button id="viewbtn" type="button">Change view<kbd>V</kbd></button><button id="skipbtn" type="button">Skip to next stop<kbd>N</kbd></button></div></section>
+<section id="board" aria-labelledby="boardname" hidden><header><h2 id="boardname"></h2><p id="boardday"></p><button id="boardclose" type="button">Close</button></header><div id="boardlist"></div><p>Pick one and time moves on to its arrival. Times are unofficial.</p></section>
+<p id="speed"><b id="kmh">0</b> km/h</p>
+<canvas id="map" width="360" height="270" aria-label="Small street map. Opens the full map"></canvas>
+<button id="mapbtn" type="button"><span>Map</span><kbd>M</kbd></button>
+<button id="act" type="button" hidden><span></span><kbd>E</kbd></button>
+<p id="toast" role="status"></p>
+<div id="pad"><button type="button" data-k="left" aria-label="Left">◀</button><button type="button" data-k="right" aria-label="Right">▶</button><button type="button" data-k="brake" aria-label="Brake or back">▼</button><button type="button" data-k="gas" aria-label="Go">▲</button></div>
+<section id="big" hidden><div><h2>Central Bengaluru</h2><p>Tap any street to go there. Blue squares are bus stops, M is the metro.</p><button type="button" id="carbtn">Bring my car here</button><button type="button" id="mapclose">Close</button></div><canvas></canvas><nav></nav></section>
+<footer>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Timetables <a href="https://github.com/Vonter" target="_blank" rel="noopener">Vonter</a> (ODbL), unofficial</footer>
+<p id="load">Building the city…</p>
+<script src="bengaluru.js"></script>
+</body>
+</html>

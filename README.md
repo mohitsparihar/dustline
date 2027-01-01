@@ -9,6 +9,8 @@ An original rally drift game for Android, set on eleven real Indian roads.
 Full project summary: [docs/PROJECT.md](docs/PROJECT.md)
 
 Road lines: OpenStreetMap contributors, Open Database Licence. Heights: open Terrain Tiles (SRTM and others).
+
+Virtual Bengaluru (`src/bengaluru`, run with `node tools/build-bengaluru-page.mjs --serve`): streets, buildings and places from OpenStreetMap contributors; bus and metro timetables from [Vonter/bmtc-gtfs](https://github.com/Vonter/bmtc-gtfs) and [Vonter/bmrcl-gtfs](https://github.com/Vonter/bmrcl-gtfs). All under the Open Database Licence. The timetables are unofficial.
 To change a stretch of road, edit `tools/build-routes.mjs`, run `node tools/fetch-dem.mjs` once to download the terrain tiles, then run it.
 To add a road without a new version of the game, use `tools/make-road.mjs`. See [docs/CONTENT.md](docs/CONTENT.md).
 

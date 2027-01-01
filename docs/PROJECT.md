@@ -161,6 +161,7 @@ The checks include an automatic driver that must finish every stage in every car
 
 ## Credits
 - **Roads:** OpenStreetMap contributors, Open Database Licence. This credit must stay in the game and the README.
+- **Virtual Bengaluru:** map from OpenStreetMap contributors, timetables from Vonter/bmtc-gtfs and Vonter/bmrcl-gtfs, all Open Database Licence. These credits must stay on its screen and in the README.
 - **Heights:** open Terrain Tiles (SRTM and others).
 - **Recordings:** public domain (CC0) from freesound.org, by lovretta, jackthemurray, Alex_hears_things, Walter_Odington, ulose2piranha, audible-edge and kyles.
 - **Fonts:** Big Shoulders Display and Overpass, Open Font License.
