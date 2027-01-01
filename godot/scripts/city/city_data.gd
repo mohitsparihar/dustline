@@ -1,0 +1,192 @@
+extends RefCounted
+## Bengaluru, baked by tools/city/bake.mjs. 1 unit is 1 metre, +X is east, +Z is south, origin on MG Road.
+## Roads are edges between junctions (nodes). Everything is also listed per 200 m cell so it can be streamed.
+
+const PATH := "res://assets/city/bengaluru.dlm"
+const ONE := 1
+const BRIDGE := 2
+const LINK := 4
+const MEDIAN := 8
+const ROUND := 16
+const HIGH := 32
+enum { MARKET, CBD, TECH, WORKS, GREEN, HOMES, FLATS, EDGE }
+
+static var _kept = null
+
+var head: Dictionary
+var cell := 200.0
+var x0 := 0.0
+var z0 := 0.0
+var nx := 0
+var nz := 0
+var major := 0
+var names: Array
+var stops: Array
+var places: Array
+var landmarks: Array
+var lakes: Array
+var parks: Array
+var stations: Array
+# roads
+var pts: PackedVector2Array
+var ph: PackedByteArray     # height, 0.1 m
+var pe: PackedInt32Array    # edge of each point
+var pf: PackedByteArray     # kerb left out on the left (1) or right (2) after this point
+var es: PackedInt32Array
+var ea: PackedInt32Array
+var eb: PackedInt32Array
+var en: PackedInt32Array
+var el: PackedFloat32Array
+var ec: PackedByteArray
+var ef: PackedByteArray
+var ew: PackedByteArray
+var ek: PackedByteArray
+var em: PackedByteArray
+var e0: PackedByteArray
+var e1: PackedByteArray
+var ez: PackedByteArray
+var nxz: PackedVector2Array
+var nh: PackedByteArray
+var nr: PackedByteArray
+var nc: PackedByteArray
+var nd: PackedByteArray
+# per cell
+var csi: PackedInt32Array
+var cs: PackedInt32Array
+var cni: PackedInt32Array
+var cn: PackedInt32Array
+var cbi: PackedInt32Array
+var cti: PackedInt32Array
+var bx: PackedByteArray
+var bz: PackedByteArray
+var by: PackedByteArray
+var bw: PackedByteArray
+var bd: PackedByteArray
+var bf: PackedByteArray
+var bs: PackedByteArray
+var tx: PackedByteArray
+var tz: PackedByteArray
+# shapes
+var waterv: PackedVector2Array
+var wateri: PackedInt32Array
+var parkv: PackedVector2Array
+var parki: PackedInt32Array
+var runwayv: PackedVector2Array
+var runwayi: PackedInt32Array
+var shorev: PackedVector2Array
+var shores: PackedInt32Array
+var metrov: PackedVector2Array
+var metros: PackedInt32Array
+var metrok: PackedByteArray
+var railv: PackedVector2Array
+var rails: PackedInt32Array
+var mapv: Array[PackedVector2Array] = []
+var maps: Array[PackedInt32Array] = []
+var _ai: PackedInt32Array
+var _ae: PackedInt32Array
+
+
+static func get_city():
+	if _kept == null:
+		var c = load("res://scripts/city/city_data.gd").new()
+		if c._read():
+			_kept = c
+	return _kept
+
+
+func _read() -> bool:
+	var f := FileAccess.open(PATH, FileAccess.READ)
+	if f == null:
+		return false
+	var size := f.get_32()
+	var raw := f.get_buffer(f.get_length() - 4).decompress(size, FileAccess.COMPRESSION_DEFLATE)
+	if raw.size() != size:
+		return false
+	var hl := raw.decode_u32(0)
+	head = JSON.parse_string(raw.slice(4, 4 + hl).get_string_from_utf8())
+	cell = head.cell; x0 = head.x0; z0 = head.z0; nx = int(head.nx); nz = int(head.nz); major = int(head.major)
+	names = head.names; stops = head.stops; places = head.places; landmarks = head.landmarks
+	lakes = head.lakes; parks = head.parks; stations = head.stations
+	mapv.resize(5); maps.resize(5)
+	var base := 4 + hl
+	for s in head.secs:
+		var n: String = s[0]
+		var b := raw.slice(base + int(s[2]), base + int(s[2]) + int(s[3]))
+		var v
+		if n == "el": v = b.to_float32_array()
+		elif s[1] == "Float32Array": v = b.to_vector2_array()
+		elif s[1] == "Int32Array": v = b.to_int32_array()
+		else: v = b
+		if n.begins_with("map"):
+			if n.ends_with("v"): mapv[int(n[3])] = v
+			else: maps[int(n[3])] = v
+		else:
+			set(n, v)
+	head.erase("secs")
+	_join()
+	return true
+
+
+func cell_at(x: float, z: float) -> Vector2i:
+	return Vector2i(floori((x - x0) / cell), floori((z - z0) / cell))
+
+
+func has(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < nx and c.y < nz
+
+
+func id(c: Vector2i) -> int:
+	return c.y * nx + c.x
+
+
+func corner(c: Vector2i) -> Vector2:
+	return Vector2(x0 + c.x * cell, z0 + c.y * cell)
+
+
+## Streets meeting at a junction. The list is made once, when the city is read.
+func edges_at(n: int) -> PackedInt32Array:
+	return _ae.slice(_ai[n], _ai[n + 1])
+
+
+func _join() -> void:
+	_ai.resize(nxz.size() + 1); _ai.fill(0)
+	var m := ea.size()
+	for e in m:
+		_ai[ea[e] + 1] += 1
+		if eb[e] != ea[e]: _ai[eb[e] + 1] += 1
+	for i in nxz.size(): _ai[i + 1] += _ai[i]
+	var at := _ai.duplicate()
+	_ae.resize(_ai[nxz.size()])
+	for e in m:
+		var a := ea[e]; var b := eb[e]
+		_ae[at[a]] = e; at[a] += 1
+		if b != a: _ae[at[b]] = e; at[b] += 1
+
+
+## Nearest road to a point: {edge, p (point index), t, d, x, z, yaw, h, s}
+func nearest(x: float, z: float, most_cls := 9, y := NAN) -> Dictionary:
+	var c := cell_at(x, z)
+	var bd_ := 1e18
+	var out := {}
+	for r in 3:
+		for i in range(-r, r + 1):
+			for j in range(-r, r + 1):
+				if maxi(absi(i), absi(j)) != r: continue
+				var q := c + Vector2i(i, j)
+				if not has(q): continue
+				for k in range(csi[id(q)], csi[id(q) + 1]):
+					var p := cs[k]
+					var e := pe[p]
+					if ec[e] > most_cls: continue
+					var a := pts[p]
+					var d := pts[p + 1] - a
+					var t := clampf(((x - a.x) * d.x + (z - a.y) * d.y) / maxf(d.length_squared(), 0.01), 0.0, 1.0)
+					var w := a + d * t
+					var l := Vector2(x, z).distance_squared_to(w)
+					if not is_nan(y):
+						l += pow(absf(lerpf(ph[p], ph[p + 1], t) * 0.1 - y) * 4.0, 2.0)
+					if l < bd_:
+						bd_ = l
+						out = {"edge": e, "p": p, "t": t, "d": Vector2(x, z).distance_to(w), "x": w.x, "z": w.y, "yaw": atan2(d.x, d.y), "h": lerpf(ph[p], ph[p + 1], t) * 0.1}
+		if r >= 1 and bd_ < pow((r - 0.3) * cell, 2.0): break
+	return out
