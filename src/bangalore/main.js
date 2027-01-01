@@ -1,13 +1,10 @@
-// Playable Bengaluru slice in Dustline's poster language.
-// Street notes used here: MG Road metro and median, Brigade Road retail, Church Street pavers,
-// Dr Ambedkar Road with Vidhana Soudha and the High Court, Cubbon trees, Avenue Road umbrellas,
-// the KR Market flyover, Majestic / Gubbi Thotadappa Road, Commercial Street, Chickpet, and
-// Lalbagh West Gate on a tree-lined RV Road, Basavanagudi, Gandhi Bazaar, Jayanagar 4th Block,
-// Malleswaram Sampige Road, Indiranagar 100 Feet Road, Silk Board, Banashankari, JP Nagar,
-// Rajajinagar, Vijayanagar, Whitefield, BTM Layout, Bannerghatta Road, Magadi Road,
-// Yeshwanthpur, and KR Puram. No Street View imagery is used.
+// Playable Bengaluru draft in Dustline's poster language.
+// The detailed street map supplies viewed carriageways, joins, widths, fronts, trees, and traffic.
+// Survey gaps stay unpaved. No Maps or Street View imagery is used.
 import * as THREE from 'three';
 import { ink, inkMat, Geo } from '../ink.js';
+import { STREETS, PAVER } from './streets.js';
+import { dressDetailed, onStreet } from './layout.js';
 
 const canvas = document.getElementById('view');
 const streetEl = document.getElementById('street');
@@ -36,9 +33,9 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(PAL.sky);
-scene.fog = new THREE.Fog(PAL.horizon, 120, 460);
+scene.fog = new THREE.Fog(PAL.horizon, 160, 980);
 
-const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 820);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 2200);
 const sun = new THREE.DirectionalLight(0xffffff, Math.PI);
 sun.position.set(40, 70, 18);
 sun.castShadow = true;
@@ -101,19 +98,26 @@ const ROADS = [
   { name: 'Yeshwanthpur', x0: -174, x1: -156, z0: 90, z1: 148 },
   { name: 'KR Puram', x0: 244, x1: 344, z0: 26, z1: 48 },
   { name: 'KR Puram', x0: 290, x1: 310, z0: 4, z1: 48 },
+  ...STREETS,
 ];
 
 function onRoad(x, z, pad = 0.4) {
   return ROADS.some((r) => x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad);
 }
 function streetAt(x, z) {
-  const hit = ROADS.find((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
-  return hit ? hit.name : 'Cubbon side';
+  let best = null, bd = 1e9;
+  for (const r of ROADS) {
+    if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) continue;
+    const alongX = r.x1 - r.x0 >= r.z1 - r.z0;
+    const d = alongX ? Math.abs(z - (r.z0 + r.z1) / 2) : Math.abs(x - (r.x0 + r.x1) / 2);
+    if (d < bd) { bd = d; best = r; }
+  }
+  return best ? best.name : 'Cubbon side';
 }
 
 function ground() {
   const g = new Geo();
-  g.box(860, 0.4, 780, -30, -0.22, -140, PAL.lawn);
+  g.box(1560, 0.4, 1400, -40, -0.22, 10, PAL.lawn);
   g.box(48, 0.42, 36, 214, -0.18, -286, 0xc4b49a);
   g.box(42, 0.42, 28, -186, -0.18, 138, 0xc8b89a);
   g.box(70, 0.42, 18, 292, -0.18, 18, 0xc2b296);
@@ -122,7 +126,7 @@ function ground() {
   g.box(36, 0.42, 28, -144, -0.18, 28, 0xc8c2b4);
   for (const r of ROADS) {
     const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
-    const col = r.name === 'Church Street' || r.name === 'Gandhi Bazaar' ? PAL.paver : PAL.road;
+    const col = r.name === 'Church Street' || r.name === 'Gandhi Bazaar' || PAVER.has(r.name) ? PAL.paver : PAL.road;
     g.box(w, 0.08, d, cx, 0.02, cz, col);
   }
   // MG Road black-and-white median
@@ -219,10 +223,14 @@ function shops() {
   g.box(1.4, 0.9, 0.08, 35.2, 6.4, -20, 0xe2502f);
   // Church Street shutters, quieter fronts
   for (let z = -56; z <= -14; z += 10) {
-    g.box(8, 9, 8, 39.5, 4.5, z, PAL.plaster);
-    g.box(0.12, 2.4, 3.2, 43.6, 1.4, z, 0xc4b49a);
-    g.box(8, 10, 8, 66.2, 5, z, 0xe7dcc8);
-    g.box(0.12, 2.2, 2.8, 62.1, 1.3, z, PAL.glass);
+    if (!onStreet(36, z, 2)) {
+      g.box(8, 9, 8, 36, 4.5, z, PAL.plaster);
+      g.box(0.12, 2.4, 3.2, 40.1, 1.4, z, 0xc4b49a);
+    }
+    if (!onStreet(66.2, z, 2)) {
+      g.box(8, 10, 8, 66.2, 5, z, 0xe7dcc8);
+      g.box(0.12, 2.2, 2.8, 62.1, 1.3, z, PAL.glass);
+    }
   }
   for (let z = -58; z <= -16; z += 8) g.add(cyl(0.12, 0.14, 0.9, 6), PAL.edge, M4(48.6, 0.45, z)), g.add(cyl(0.12, 0.14, 0.9, 6), PAL.kerbB, M4(57, 0.45, z));
   // Avenue Road plaster shops and shutters
@@ -1145,6 +1153,11 @@ basavanagudi(); gandhiBazaar(); jayanagar(); malleswaram(); indiranagar(); silkB
 banashankari(); jpNagar(); rajajinagar(); vijayanagar(); whitefield();
 btmLayout(); bannerghatta(); magadiRoad(); yeshwanthpur(); krPuram();
 traffic(); startTraffic(); lamps();
+dressDetailed({
+  Geo, add, rainTree, PAL, cyl, dome, ico, M4, place,
+  autoMesh, busMesh, scooterMesh, truckMesh, personMesh, loop,
+  onRoad,
+});
 
 const car = new THREE.Mesh(hatchMesh(), mat);
 car.castShadow = true;
@@ -1180,6 +1193,12 @@ addEventListener('keydown', (e) => {
   if (key === 'e') hop(-363, 40, 0);
   if (key === 'q') hop(-208, 138, Math.PI / 2);
   if (key === 'u') hop(248, 37, Math.PI / 2);
+  if (key === 'c') hop(40, -101, Math.PI / 2);
+  if (key === 'l') hop(268, -120, 0);
+  if (key === 'n') hop(-20, 300, 0);
+  if (key === 'o') hop(292, -318, 0);
+  if (key === 'x') hop(420, -104, Math.PI / 2);
+  if (key === 'z') hop(-20, 470, 0);
   if (key === 'r') reset();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) e.preventDefault();
 });
@@ -1228,6 +1247,8 @@ function lookHeight() {
   if (name === 'Bannerghatta Road' || name === 'Magadi Road') return 4.5;
   if (name === 'Yeshwanthpur') return 4.2;
   if (name === 'KR Puram') return 12;
+  if (/Flyover|NH 44|Chord Road|Old Madras|Silk|Hebbal|Marathahalli|Jayadeva|Ring Road|AH4|Bannerghatta|Hosur Road/.test(name)) return 4.4;
+  if (name === 'Dr Ambedkar Veedhi' || name === 'Vidhana') return 8;
   return 1.1;
 }
 function snapCam() {

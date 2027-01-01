@@ -31,7 +31,7 @@ h1 { margin: 2px 0 4px; font-size: 34px; line-height: .9; font-weight: 800; }
 #help {
   position: absolute; left: 18px; bottom: 12px; margin: 0;
   color: #f6f1e2; font: 12px/1.35 Overpass, "Trebuchet MS", sans-serif;
-  text-shadow: 0 1px 0 #243044; pointer-events: none; max-width: 62vw;
+  text-shadow: 0 1px 0 #243044; pointer-events: none; max-width: 70vw;
 }
 #pad {
   display: none; position: absolute; right: 12px; bottom: 12px;
@@ -52,6 +52,6 @@ h1 { margin: 2px 0 4px; font-size: 34px; line-height: .9; font-weight: 800; }
 @media (pointer: coarse) {
   #pad { display: grid; }
   #help { display: none; }
-  #hint { bottom: 78px; }
-  #map { top: auto; bottom: 150px; }
+  #hint { display: none; }
+  #map { top: 78px; right: 10px; bottom: auto; width: 148px; height: 112px; }
 }
