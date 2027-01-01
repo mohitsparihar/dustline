@@ -198,7 +198,8 @@ export class BodyMotion {
       let ang = 0; if (i < 2 && Math.abs(ack) > 1e-3) { const rad = this._wb / ack; ang = mix(this._steer, Math.atan(this._wb / (rad - r.x)), 0.7); }
       const camber = left * (0.02 + clamp(this.travel[i], -0.12, 0.12) * 0.35) + br * 0.3;
       if (dt > 0) { let rate = w.w || 0; if (i >= 2 && burn > 0 && w.grounded && rate > -1) rate += burn / this._R; this._spin[i] = (this._spin[i] + clamp(rate * dt, -SPIN_MAX, SPIN_MAX)) % (Math.PI * 2); }
-      const q = model.wheels[i]; q.position.set(r.x, r.y + t, r.z); q.rotation.order = 'ZXY'; q.rotation.set(this._spin[i], ang, camber);
+      // ZYX: camber, then steer, then roll. That matches the Godot wheel basis. ZXY rolled the axle with the spin, so a steered wheel tumbled.
+      const q = model.wheels[i]; q.position.set(r.x, r.y + t, r.z); q.rotation.order = 'ZYX'; q.rotation.set(this._spin[i], ang, camber);
     }
   }
 }

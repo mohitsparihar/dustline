@@ -16,13 +16,35 @@ function board(name, col, st) {
   if (st === 'shut') { x.fillRect(38, 58, 60, 46); x.lineWidth = 11; x.beginPath(); x.arc(68, 56, 20, Math.PI, 0); x.stroke(); } x.textAlign = 'center'; x.textBaseline = 'middle'; let z = 100; do { x.font = `900 ${z}px "Big Shoulders Display", sans-serif`; z -= 4; } while (x.measureText(name).width > room); x.fillText(name, mid, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // Four kinds of traffic, the front towards +z, in a few colours each. All original shapes.
+// Wheels are separate, so they can roll and the front ones can steer.
+const WHEEL = {};
+function wheelGeo(r) {
+  return WHEEL[r] ||= (() => {
+    const g = new Geo(), axle = new THREE.Matrix4().makeRotationZ(Math.PI / 2), rim = 0xe8e2d2;
+    g.add(new THREE.CylinderGeometry(r, r, 0.2, 16), 0x23222e, axle).add(new THREE.CylinderGeometry(r * 0.62, r * 0.62, 0.22, 14), rim, axle).add(new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.24, 10), 0x35334a, axle);
+    for (const s of [1, -1]) for (let k = 0; k < 5; k++) { const q = (k / 5) * Math.PI * 2; g.box(0.028, r * 0.52, r * 0.16, s * 0.11, Math.cos(q) * r * 0.3, Math.sin(q) * r * 0.3, rim, 0, q); }
+    return g.build();
+  })();
+}
+function ride(body, spots, r, wb, mat) {
+  const root = new THREE.Group(), mesh = new THREE.Mesh(body, mat), wg = wheelGeo(r);
+  mesh.castShadow = true; root.add(mesh);
+  const wheels = spots.map(([x, z, front]) => { const piv = new THREE.Group(), w = new THREE.Mesh(wg, mat); piv.position.set(x, r, z); piv.rotation.order = 'YXZ'; w.castShadow = true; piv.add(w); piv.userData.front = front; root.add(piv); return piv; });
+  root.userData = { wheels, r, wb, spin: 0, steer: 0 }; return root;
+}
 function traffic() {
-  const wheels = (g, w, l, r) => { for (const x of [w, -w]) for (const z of [l, -l]) g.box(0.24, r * 2, r * 2, x, r, z, 0x23222e); return g; }, lamps = (g, w, y, l) => { for (const x of [w, -w]) g.box(0.3, 0.2, 0.06, x, y, l, 0xfff2b8).box(0.3, 0.2, 0.06, x, y, -l, 0xd8332a); return g; };
-  const auto = (a, b) => lamps(wheels(new Geo(), 0.6, 0.85, 0.24), 0.4, 0.75, 1.32).box(1.3, 0.75, 2.5, 0, 0.72, 0, a).box(1.24, 0.75, 1.5, 0, 1.4, -0.4, 0x23222e).box(1.3, 0.75, 0.12, 0, 1.4, 0.95, GLASS).box(1.36, 0.16, 2.3, 0, 1.84, -0.1, b).build();
-  const hatch = (a) => lamps(wheels(new Geo(), 0.75, 1.15, 0.31), 0.55, 0.72, 1.82).box(1.6, 0.62, 3.6, 0, 0.7, 0, a).box(1.42, 0.55, 2.1, 0, 1.26, -0.25, GLASS).box(1.36, 0.1, 1.7, 0, 1.56, -0.3, a).build();
-  const van = (a) => lamps(wheels(new Geo(), 0.8, 1.3, 0.34), 0.6, 0.8, 2.02).box(1.75, 1.35, 4, 0, 1.1, 0, a).box(1.8, 0.5, 3.1, 0, 1.45, 0.2, GLASS).box(1.6, 0.6, 0.1, 0, 1.4, 2, GLASS).box(1.8, 0.14, 4.02, 0, 1.82, 0, 0xf6f0e0).build();
-  const bus = (a) => lamps(wheels(new Geo(), 1.05, 2.7, 0.5), 0.85, 0.95, 4.22).box(2.4, 2.4, 8.4, 0, 1.7, 0, a).box(2.46, 0.8, 7.4, 0, 2.15, 0, GLASS).box(2.1, 1.1, 0.1, 0, 2.1, 4.2, GLASS).box(2.46, 0.3, 8.42, 0, 1.2, 0, 0xf6f0e0).box(2.2, 0.16, 8, 0, 2.95, 0, 0xf6f0e0).build();
-  return [[auto(0x2f8f4a, 0xf5c22e), auto(0x23222e, 0xf5c22e)], [hatch(0xf6f0e0), hatch(0x9fb4c4), hatch(0xb4472f), hatch(0x3f6f86)], [van(0xf6f0e0), van(0x6fa0b8)], [bus(0xc8322a), bus(0x2f6fc0)]];
+  const lamps = (g, w, y, l) => { for (const x of [w, -w]) g.box(0.28, 0.16, 0.06, x, y, l, 0xfff2b8).box(0.28, 0.16, 0.06, x, y, -l, 0xd8332a); return g; };
+  const auto = (a, b) => lamps(new Geo(), 0.42, 0.78, 1.22).box(1.18, 0.5, 2.15, 0, 0.62, -0.08, a).box(1.22, 0.08, 2.2, 0, 0.9, -0.1, a).box(1.16, 0.62, 1.35, 0, 1.28, -0.38, 0x23222e).box(1.18, 0.58, 0.08, 0, 1.28, 0.32, GLASS).box(0.7, 0.42, 0.08, 0, 1.22, 1.12, GLASS).box(1.28, 0.12, 2.15, 0, 1.72, -0.12, b).box(1.2, 0.1, 0.18, 0, 0.42, 1.18, 0x3a3850).box(1.2, 0.1, 0.18, 0, 0.42, -1.18, 0x3a3850).build();
+  const hatch = (a) => lamps(new Geo(), 0.58, 0.7, 1.78).box(1.58, 0.42, 3.45, 0, 0.58, 0, a).box(1.5, 0.16, 1.15, 0, 0.84, 1.15, a).box(1.42, 0.52, 1.95, 0, 1.18, -0.22, GLASS).box(1.36, 0.1, 1.55, 0, 1.5, -0.28, a).box(1.28, 0.42, 0.08, 0, 1.16, 0.78, GLASS).box(1.46, 0.12, 0.22, 0, 0.4, 1.78, 0x3a3850).box(1.46, 0.12, 0.22, 0, 0.4, -1.78, 0x3a3850).build();
+  const van = (a) => lamps(new Geo(), 0.62, 0.82, 1.98).box(1.72, 1.15, 3.85, 0, 1.05, -0.05, a).box(1.74, 0.42, 2.9, 0, 1.42, 0.15, GLASS).box(1.55, 0.55, 0.08, 0, 1.38, 1.9, GLASS).box(1.76, 0.12, 3.9, 0, 1.78, 0, 0xf6f0e0).box(1.6, 0.12, 0.22, 0, 0.46, 1.98, 0x3a3850).box(1.6, 0.12, 0.22, 0, 0.46, -1.98, 0x3a3850).build();
+  const bus = (a) => lamps(new Geo(), 0.88, 0.98, 4.15).box(2.35, 2.15, 8.2, 0, 1.62, 0, a).box(2.4, 0.72, 7.2, 0, 2.12, 0, GLASS).box(2.05, 1.0, 0.08, 0, 2.05, 4.12, GLASS).box(2.4, 0.22, 8.22, 0, 1.15, 0, 0xf6f0e0).box(2.15, 0.12, 7.8, 0, 2.82, 0, 0xf6f0e0).box(2.2, 0.14, 0.24, 0, 0.55, 4.18, 0x3a3850).box(2.2, 0.14, 0.24, 0, 0.55, -4.18, 0x3a3850).build();
+  const make = (geo, spots, r, wb) => (mat) => ride(geo, spots, r, wb, mat);
+  return [
+    [make(auto(0x2f8f4a, 0xf5c22e), [[0, 0.95, 1], [0.62, -0.82, 0], [-0.62, -0.82, 0]], 0.26, 1.75), make(auto(0x23222e, 0xf5c22e), [[0, 0.95, 1], [0.62, -0.82, 0], [-0.62, -0.82, 0]], 0.26, 1.75)],
+    [make(hatch(0xf6f0e0), [[0.74, 1.15, 1], [-0.74, 1.15, 1], [0.74, -1.15, 0], [-0.74, -1.15, 0]], 0.31, 2.3), make(hatch(0x9fb4c4), [[0.74, 1.15, 1], [-0.74, 1.15, 1], [0.74, -1.15, 0], [-0.74, -1.15, 0]], 0.31, 2.3), make(hatch(0xb4472f), [[0.74, 1.15, 1], [-0.74, 1.15, 1], [0.74, -1.15, 0], [-0.74, -1.15, 0]], 0.31, 2.3), make(hatch(0x3f6f86), [[0.74, 1.15, 1], [-0.74, 1.15, 1], [0.74, -1.15, 0], [-0.74, -1.15, 0]], 0.31, 2.3)],
+    [make(van(0xf6f0e0), [[0.8, 1.28, 1], [-0.8, 1.28, 1], [0.8, -1.28, 0], [-0.8, -1.28, 0]], 0.34, 2.56), make(van(0x6fa0b8), [[0.8, 1.28, 1], [-0.8, 1.28, 1], [0.8, -1.28, 0], [-0.8, -1.28, 0]], 0.34, 2.56)],
+    [make(bus(0xc8322a), [[1.02, 2.65, 1], [-1.02, 2.65, 1], [1.02, -2.65, 0], [-1.02, -2.65, 0]], 0.48, 5.3), make(bus(0x2f6fc0), [[1.02, 2.65, 1], [-1.02, 2.65, 1], [1.02, -2.65, 0], [-1.02, -2.65, 0]], 0.48, 5.3)],
+  ];
 }
 export class CityWorld extends World {
   terrain() {
@@ -105,12 +127,20 @@ export class CityWorld extends World {
     this.cards = CARDS.map((c) => add(card, c.x, T.ground(c.x, c.z).h + 1.6, c.z)); this.tick.push((t, at) => this.cards.forEach((m, i) => { m.visible = !P.kept.cards.includes(i) && (m.position.x - at.x) ** 2 + (m.position.z - at.z) ** 2 < 9e4; m.rotation.y = t * 1.6 + i; }));
     const pole = new Geo().add(cyl(0.12, 0.16, 5, 6), INK, M4(0, 2.5, 0)).box(0.9, 0.7, 1.1, 0, 5.1, 0, 0xffc52e).box(0.5, 0.4, 0.2, 0, 5.1, 0.6, INK).box(0.5, 0.4, 0.2, 0, 5.1, -0.6, INK).build(), line = new Geo(); for (let k = 0; k < 13; k++) line.box(1, 0.02, 0.5, -6 + k, 0.15, k & 1 ? 0.25 : -0.25, 0xffc52e); const paint = line.build();
     for (const c of CAMS) { const q = T.nearest(c.x, c.z), a = T.a[q.i], x = c.x + Math.cos(a) * (HALF + 1), z = c.z - Math.sin(a) * (HALF + 1); add(pole, x, q.h, z, a); add(paint, c.x, q.h, c.z, a, false); this.solid(x, z, 0.25); }
-    const kinds = traffic(); this.rides = P.traffic.cars.map((c) => add(kinds[c.kind][c.n % kinds[c.kind].length], c.x, 0, c.z, c.a));
+    const kinds = traffic(); this.rides = P.traffic.cars.map((c) => { const m = kinds[c.kind][c.n % kinds[c.kind].length](this.mat); m.position.set(c.x, 0, c.z); m.rotation.y = c.a; this.scene.add(m); return m; });
     const shaft = new THREE.CylinderGeometry(4.6, 4.6, 14, 24, 1, true).translate(0, 7, 0); this.shafts = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(shaft, new THREE.MeshBasicMaterial({ color: 0xffc52e, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.visible = false; this.scene.add(m); return m; });
   }
   // Every frame: the traffic, and a column of light on each place to reach.
   show(P, places, at) {
-    P.traffic.cars.forEach((c, i) => { const m = this.rides[i]; m.visible = !P.traffic.off && (c.x - at.x) ** 2 + (c.z - at.z) ** 2 < 14e4; if (m.visible) { m.position.set(c.x, this.track.ground(c.x, c.z).h, c.z); m.rotation.y = c.a; } });
+    P.traffic.cars.forEach((c, i) => {
+      const m = this.rides[i], u = m.userData, moved = u.x == null ? 0 : Math.hypot(c.x - u.x, c.z - u.z), da = u.a == null ? 0 : Math.atan2(Math.sin(c.a - u.a), Math.cos(c.a - u.a));
+      u.spin = (u.spin + moved / u.r) % (Math.PI * 2);
+      const want = moved > 0.012 ? Math.max(-0.55, Math.min(0.55, Math.atan(u.wb * da / moved))) : u.steer * 0.82;
+      u.steer += (want - u.steer) * 0.4; u.x = c.x; u.z = c.z; u.a = c.a;
+      m.visible = !P.traffic.off && (c.x - at.x) ** 2 + (c.z - at.z) ** 2 < 14e4; if (!m.visible) return;
+      m.position.set(c.x, this.track.ground(c.x, c.z).h, c.z); m.rotation.y = c.a;
+      for (const w of u.wheels) w.rotation.set(u.spin, w.userData.front ? u.steer : 0, 0);
+    });
     this.shafts.forEach((m, i) => { const p = places[i]; m.visible = !!p; if (p) m.position.set(p.x, this.track.height(p.x, p.z), p.z); }); for (const g of this.rings) g.children.forEach((m) => { m.visible = !P.job; });
   }
   living() { this.edges = streaks(); this.scene.add(this.edges); this.grass = { stream() {} }; }
