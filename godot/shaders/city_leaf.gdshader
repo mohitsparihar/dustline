@@ -8,7 +8,7 @@ uniform float sway = 0.22;
 uniform float near_fade = 9.0;
 void vertex() {
 	v_c = COLOR.rgb; v_n = mat3(MODEL_MATRIX) * NORMAL;
-	vec4 wp = MODEL_MATRIX * vec4(VERTEX, 1.0); vec3 o = MODEL_MATRIX[3].xyz; float t = fx_car_v.w, ph = o.x * 0.13 + o.z * 0.17;
+	vec4 wp = MODEL_MATRIX * vec4(VERTEX, 1.0); vec3 o = MODEL_MATRIX[3].xyz; wp.y += land(o.xz); float t = fx_car_v.w, ph = o.x * 0.13 + o.z * 0.17;
 	wp.xz += vec2(0.8, 0.6) * (sin(t * 1.3 + ph) * 0.6 + sin(t * 2.3 + ph * 1.7) * 0.3 + 0.4) * COLOR.a * sway;
 	v_wp = wp.xyz; v_cam = CAMERA_POSITION_WORLD; vec4 v = VIEW_MATRIX * wp; v_depth = -v.z; VERTEX = (inverse(MODEL_MATRIX) * wp).xyz;
 }

@@ -136,7 +136,7 @@ func begin() -> void:
 			var p: Vector2 = Vector2(n.x, n.z) + l * side * o + d * k; var m: Dictionary = city.nearest(p.x, p.y)
 			if m.d > city.ew[m.edge] * 0.1 + 0.9 and m.h < 0.6 and _push(ground, p, 0.8, 0.0).distance_to(p) < 0.1:
 				home = Vector3(p.x, 0.13, p.y); hy = atan2(d.x, d.y); break
-	nest.position = home; nest.rotation.y = hy + PI * 1.5
+	nest.position = home; nest.get_child(0).custom_aabb = AABB(Vector3(-4, city.land(home.x, home.z) - 3.0, -4), Vector3(8, 8, 8)); nest.rotation.y = hy + PI * 1.5
 	nest.visible = true
 	var names := NAMES.duplicate(); names.shuffle()
 	for k in 3:
@@ -227,13 +227,13 @@ func frame(dt: float, now: float) -> void:
 			_dust(5)
 	else: y = lerpf(y, ground.gh, 1.0 - exp(-dt * 22.0))
 	dog.air = move_toward(dog.air, 1.0 if air else 0.0, dt * 7.0)
-	dog.position = Vector3(x, y, z); dog.rotation.y = yaw
+	dog.position = Vector3(x, y + city.land(x, z), z); dog.rotation.y = yaw
 	dog.pose(dt, Vector2(vx, vz).length(), _turn)
 	if speed > 6.0 and not air:
 		_puff -= dt
 		if _puff < 0.0: _puff = 0.13; _dust(1)
-	if trail.is_empty() or trail[trail.size() - 1].distance_squared_to(dog.position) > 0.1:
-		trail.append(dog.position)
+	if trail.is_empty() or trail[trail.size() - 1].distance_squared_to(Vector3(x, y, z)) > 0.1:
+		trail.append(Vector3(x, y, z))
 		if trail.size() > 90: trail = trail.slice(30)
 	_pups(dt, now); _near(); _flock(dt, now); _scent(dt, now); _hearts(dt); _camera(dt)
 
@@ -268,7 +268,7 @@ func _pups(dt: float, now: float) -> void:
 		d.node.visible = f < 160.0
 		if not d.node.visible: continue
 		var hop := absf(sin(now * 7.0)) * 0.05 if not d.found and f < 25.0 else 0.0
-		d.node.position = Vector3(d.x, d.y + hop, d.z); d.node.rotation.y = d.yaw; d.node.pose(dt, d.v, 0.0)
+		d.node.position = Vector3(d.x, d.y + hop + city.land(d.x, d.z), d.z); d.node.rotation.y = d.yaw; d.node.pose(dt, d.v, 0.0)
 	if pups.size() > 0 and found() == pups.size() and not pups[0].home and Vector2(home.x - x, home.z - z).length() < 4.5:
 		for p in pups: p.home = true; p.node.wag_t = 6.0; _love(Vector3(p.x, 0.6, p.z), 4)
 		game.pups_home(pups.size())

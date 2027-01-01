@@ -9,6 +9,13 @@ var bits: Array = []    # [symbol, text]
 var way := NAN          # which way the goal lies, on screen
 var way_text := ""
 var mini: Control
+var facing := ""         # north, south-east...
+var height := 0          # metres above the sea
+var limit := 0
+var ahead: Array = []    # [[street, metres, side]]
+var close := ""
+var _enter := ""
+var _enter_t := 0.0
 var _stick_id := -1
 var _stick_at := Vector2.ZERO
 var _stick := Vector2.ZERO
@@ -20,7 +27,7 @@ func dogging() -> bool:
 
 
 func map_rect() -> Rect2:
-	var s := clampf(size.y * 0.25, 112.0, 190.0)
+	var s := clampf(size.y * 0.3, 124.0, 232.0)
 	return Rect2(M, 14, s, s)
 
 
@@ -46,8 +53,13 @@ func _process(_dt: float) -> void:
 		var r := map_rect(); mini.position = r.position; mini.size = r.size
 
 
+## A new part of town.
+func enter(name_: String) -> void:
+	_enter = name_; _enter_t = 4.0
+
+
 func tick(dt: float) -> void:
-	say_t -= dt
+	say_t -= dt; _enter_t -= dt
 	super.tick(dt)
 
 
@@ -92,10 +104,7 @@ func _draw() -> void:
 	var W := size.x; var H := size.y; var white := Color.WHITE
 	var mr := map_rect()
 	# where you are, under the map
-	if place != "":
-		var pw := _w(UI.big, place, 26)
-		_t(UI.big, M, mr.end.y + 9, place, 26, white, 8, true)
-		if note_sub != "": _t(UI.bold, M, mr.end.y + 37, note_sub, 14, Color(white, 0.95), 7)
+	if place != "": _where(mr)
 	var bx := mr.end.x + 12
 	if line != "": _tag(Vector2(bx, 14), line, UI.SUN, UI.INK, 1.0, 12, 6)
 	for k in bits.size():
@@ -115,18 +124,46 @@ func _draw() -> void:
 	if not dogging():
 		var rr := reset_rect(); _box(rr, Color(UI.INK, 0.75)); _c(UI.bold, rr.get_center().x, rr.get_center().y - 7, "Reset", 15, white)
 		draw_set_transform(Vector2(-140, 0)); _speedo(); draw_set_transform(Vector2.ZERO)
+	if _enter_t > 0.0 and say_t <= 0.0 and sheet_free():
+		var a := clampf(minf(_enter_t * 2.0, (4.0 - _enter_t) * 4.0), 0.0, 1.0); var fs := 46 if H > 560 else 30; var y := H * 0.17 if H > 560 else H * 0.24
+		_c(UI.bold, W / 2, y - 20, "You are now in", 16, Color(white, a), 7); _c(UI.big, W / 2, y, _enter, fs, Color(UI.SUN, a), 10, true)
 	if say_t > 0.0 and say != "":
 		# Long lines shrink to fit between the map and the buttons on a phone.
 		var fs := 32.0 if W > 900 else 24.0; fs *= minf(1.0, (W - 2.0 * (mr.end.x + 40.0)) / maxf(1.0, _w(UI.big, say, int(fs))))
 		_c(UI.big, W / 2, H * (0.24 if H > 560 else 0.34), say, int(maxf(fs, 15.0)), Color(white, clampf(say_t * 3.0, 0, 1)), 9, true)
 	for h in game.walk.hearts:
-		if game.cam.is_position_behind(h[0]): continue
-		_heart(game.cam.unproject_position(h[0]), 11.0 * clampf(h[1] * 2.5, 0.0, 1.0))
+		if game.cam.is_position_behind(h[0] + Vector3(0, game.city.land(h[0].x, h[0].z), 0)): continue
+		_heart(game.cam.unproject_position(h[0] + Vector3(0, game.city.land(h[0].x, h[0].z), 0)), 11.0 * clampf(h[1] * 2.5, 0.0, 1.0))
 	if keys_mode:
 		if tip != "" and dogging(): _prompt("E", tip)
 		if fade.help > 0.0: _keyhelp()
 	elif dogging(): _paws()
 	else: _touch()
+
+
+func sheet_free() -> bool:
+	return is_nan(way) or size.y > 560.0
+
+
+## The card under the little map: which part of town, which street, which way you face, what comes next.
+func _where(mr: Rect2) -> void:
+	var tall := size.y > 560.0; var rows := []
+	rows.append([note_sub, 17 if tall else 14, Color.WHITE, UI.bold])
+	rows.append(["Facing %s  ·  %d m above sea" % [facing, height] + ("  ·  limit %d" % limit if limit > 0 else ""), 14 if tall else 12, UI.SUN, UI.bold])
+	if tall:
+		for a in ahead: rows.append([("%s: %s, %s" % [{"left": "Next left", "right": "Next right", "both sides": "Next crossing", "ahead": "Carries on as"}[a[2]], a[0], game.far_text(a[1])]), 14, Color(1, 1, 1, 0.95), UI.body])
+		if close != "": rows.append(["Near " + close, 14, Color(1, 1, 1, 0.95), UI.body])
+	var fs := 30 if tall else 22; var w := maxf(mr.size.x, _w(UI.big, place, fs) + 22.0); var h := fs + 14.0
+	for r in rows: if r[0] != "": w = maxf(w, _w(r[3], r[0], r[1]) + 22.0); h += r[1] + 6.0
+	w = minf(w, size.x * 0.42); var y := mr.end.y + 5.0
+	_box(Rect2(mr.position.x, y, w, h), Color(UI.INK, 0.86)); _t(UI.big, mr.position.x + 11, y + 6, place, fs, Color.WHITE); y += fs + 9.0
+	for r in rows:
+		if r[0] == "": continue
+		var t: String = r[0]
+		if _w(r[3], t, r[1]) > w - 18.0:
+			while t.length() > 4 and _w(r[3], t + "…", r[1]) > w - 18.0: t = t.left(-1)
+			t += "…"
+		_t(r[3], mr.position.x + 11, y, t, r[1], r[2]); y += r[1] + 6.0
 
 
 func _prompt(k: String, t: String) -> void:

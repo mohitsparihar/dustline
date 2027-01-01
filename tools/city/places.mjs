@@ -79,3 +79,19 @@ export const ZONES = [
   [12.9700, 77.7500, 2000, 'flats'], [13.0650, 77.6350, 2200, 'flats'], [13.0500, 77.6600, 2000, 'flats'], [12.8800, 77.5600, 2500, 'flats'],
   [12.8850, 77.6000, 1800, 'flats'], [13.1000, 77.5850, 2000, 'homes'],
 ];
+
+// Where the pink trumpet trees (Tabebuia rosea, which the city calls its cherry blossom) are known for flowering. [name, lat, lon, metres]
+// From newspaper and city guides: Outer Ring Road between Marathahalli and Silk Board, BTM and Madiwala lake, Jayanagar 4th Block, Lalbagh,
+// Cubbon Park, AECS Layout, Whitefield and Yelahanka.
+export const BLOOM = [
+  ['Outer Ring Road blossoms, Marathahalli', 12.9500, 77.6990, 900],
+  ['Outer Ring Road blossoms, Bellandur', 12.9290, 77.6800, 1000],
+  ['Outer Ring Road blossoms, HSR', 12.9190, 77.6480, 1100],
+  ['BTM and Madiwala Lake blossoms', 12.9100, 77.6150, 800],
+  ['Jayanagar 4th Block blossoms', 12.9285, 77.5835, 700],
+  ['Lalbagh blossoms', 12.9500, 77.5850, 600],
+  ['Cubbon Park blossoms', 12.9760, 77.5930, 700],
+  ['AECS Layout blossoms', 12.9640, 77.7130, 700],
+  ['Whitefield blossoms', 12.9700, 77.7480, 900],
+  ['Yelahanka blossoms', 13.1000, 77.5930, 800],
+];

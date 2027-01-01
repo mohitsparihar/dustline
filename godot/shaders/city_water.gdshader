@@ -1,9 +1,8 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled;
-#include "res://shaders/plus_common.gdshaderinc"
+#include "res://shaders/city.gdshaderinc"
 uniform vec3 col;
-varying vec3 v_wp; varying vec3 v_cam; varying float v_depth;
-void vertex() { v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cam = CAMERA_POSITION_WORLD; vec4 v = VIEW_MATRIX * vec4(v_wp, 1.0); v_depth = -v.z; if (PROJECTION_MATRIX[3][3] < 0.5) v.xyz *= 0.9988; POSITION = PROJECTION_MATRIX * v; }
+void vertex() { VERTEX += raise(MODEL_MATRIX, land((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz)); v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cam = CAMERA_POSITION_WORLD; vec4 v = VIEW_MATRIX * vec4(v_wp, 1.0); v_depth = -v.z; if (PROJECTION_MATRIX[3][3] < 0.5) v.xyz *= 0.9988; POSITION = PROJECTION_MATRIX * v; }
 void fragment() {
 	float t = fx_car_v.w;
 	vec3 V = normalize(v_cam - v_wp);
