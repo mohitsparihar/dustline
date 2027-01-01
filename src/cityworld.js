@@ -16,13 +16,76 @@ function board(name, col, st) {
   if (st === 'shut') { x.fillRect(38, 58, 60, 46); x.lineWidth = 11; x.beginPath(); x.arc(68, 56, 20, Math.PI, 0); x.stroke(); } x.textAlign = 'center'; x.textBaseline = 'middle'; let z = 100; do { x.font = `900 ${z}px "Big Shoulders Display", sans-serif`; z -= 4; } while (x.measureText(name).width > room); x.fillText(name, mid, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // Four kinds of traffic, the front towards +z, in a few colours each. All original shapes.
+// Wheels are separate round tyres with a bright rim, so they can roll and the front ones can steer. Bodies sit inside the track, so the wheel faces stay in view.
+const WHEEL = {};
+function wheelGeo(r) {
+  return WHEEL[r] ||= (() => {
+    const g = new Geo(), axle = new THREE.Matrix4().makeRotationZ(Math.PI / 2), rim = 0xf3efe4, tyre = 0x23222e, wall = 0x2a2838, well = 0x35334a, wide = Math.max(0.26, r * 0.72);
+    g.add(new THREE.CylinderGeometry(r, r, wide, 22), tyre, axle);
+    g.add(new THREE.CylinderGeometry(r * 0.94, r * 0.94, wide + 0.04, 22), wall, axle);
+    g.add(new THREE.CylinderGeometry(r * 0.7, r * 0.7, wide + 0.06, 18), rim, axle);
+    g.add(new THREE.CylinderGeometry(r * 0.6, r * 0.6, wide + 0.08, 16), well, axle);
+    for (const s of [1, -1]) for (let k = 0; k < 5; k++) { const q = (k / 5) * Math.PI * 2; g.box(0.03, r * 0.52, r * 0.16, s * (wide * 0.52), Math.cos(q) * r * 0.3, Math.sin(q) * r * 0.3, rim, 0, q); }
+    g.add(new THREE.CylinderGeometry(r * 0.2, r * 0.2, wide + 0.1, 10), rim, axle);
+    return g.build();
+  })();
+}
+function ride(body, spots, r, wb, mat) {
+  const root = new THREE.Group(), mesh = new THREE.Mesh(body, mat), wg = wheelGeo(r);
+  mesh.castShadow = true; root.add(mesh);
+  const wheels = spots.map(([x, z, front]) => { const piv = new THREE.Group(), w = new THREE.Mesh(wg, mat); piv.position.set(x, r, z); piv.rotation.order = 'YXZ'; w.castShadow = true; piv.add(w); piv.userData.front = front; root.add(piv); return piv; });
+  root.userData = { wheels, r, wb, spin: 0, steer: 0 }; return root;
+}
 function traffic() {
-  const wheels = (g, w, l, r) => { for (const x of [w, -w]) for (const z of [l, -l]) g.box(0.24, r * 2, r * 2, x, r, z, 0x23222e); return g; }, lamps = (g, w, y, l) => { for (const x of [w, -w]) g.box(0.3, 0.2, 0.06, x, y, l, 0xfff2b8).box(0.3, 0.2, 0.06, x, y, -l, 0xd8332a); return g; };
-  const auto = (a, b) => lamps(wheels(new Geo(), 0.6, 0.85, 0.24), 0.4, 0.75, 1.32).box(1.3, 0.75, 2.5, 0, 0.72, 0, a).box(1.24, 0.75, 1.5, 0, 1.4, -0.4, 0x23222e).box(1.3, 0.75, 0.12, 0, 1.4, 0.95, GLASS).box(1.36, 0.16, 2.3, 0, 1.84, -0.1, b).build();
-  const hatch = (a) => lamps(wheels(new Geo(), 0.75, 1.15, 0.31), 0.55, 0.72, 1.82).box(1.6, 0.62, 3.6, 0, 0.7, 0, a).box(1.42, 0.55, 2.1, 0, 1.26, -0.25, GLASS).box(1.36, 0.1, 1.7, 0, 1.56, -0.3, a).build();
-  const van = (a) => lamps(wheels(new Geo(), 0.8, 1.3, 0.34), 0.6, 0.8, 2.02).box(1.75, 1.35, 4, 0, 1.1, 0, a).box(1.8, 0.5, 3.1, 0, 1.45, 0.2, GLASS).box(1.6, 0.6, 0.1, 0, 1.4, 2, GLASS).box(1.8, 0.14, 4.02, 0, 1.82, 0, 0xf6f0e0).build();
-  const bus = (a) => lamps(wheels(new Geo(), 1.05, 2.7, 0.5), 0.85, 0.95, 4.22).box(2.4, 2.4, 8.4, 0, 1.7, 0, a).box(2.46, 0.8, 7.4, 0, 2.15, 0, GLASS).box(2.1, 1.1, 0.1, 0, 2.1, 4.2, GLASS).box(2.46, 0.3, 8.42, 0, 1.2, 0, 0xf6f0e0).box(2.2, 0.16, 8, 0, 2.95, 0, 0xf6f0e0).build();
-  return [[auto(0x2f8f4a, 0xf5c22e), auto(0x23222e, 0xf5c22e)], [hatch(0xf6f0e0), hatch(0x9fb4c4), hatch(0xb4472f), hatch(0x3f6f86)], [van(0xf6f0e0), van(0x6fa0b8)], [bus(0xc8322a), bus(0x2f6fc0)]];
+  const lamps = (g, w, y, l) => { for (const x of [w, -w]) g.box(0.24, 0.14, 0.06, x, y, l, 0xfff2b8).box(0.24, 0.14, 0.06, x, y, -l, 0xd8332a); return g; };
+  const arch = (g, x, z, r, col) => { for (const s of [1, -1]) g.box(0.1, r * 0.62, r * 1.85, s * x, r + 0.1, z, col); return g; };
+  // Small goods truck. The green one has the yellow roof the city drive shows ahead of the pickup.
+  const truck = (cab, roof) => {
+    const g = lamps(new Geo(), 0.5, 0.84, 1.22);
+    g.box(1.18, 0.16, 2.5, 0, 0.5, 0, 0x3a3850);
+    g.box(1.28, 0.74, 1.12, 0, 1.02, 0.6, cab).box(1.14, 0.4, 0.08, 0, 1.34, 1.16, GLASS);
+    for (const s of [1, -1]) g.box(0.06, 0.34, 0.62, s * 0.64, 1.3, 0.42, GLASS);
+    g.box(1.34, 0.12, 1.18, 0, 1.58, 0.56, roof);
+    g.box(1.32, 0.12, 1.22, 0, 0.72, -0.64, cab).box(0.08, 0.42, 1.22, 0.64, 0.98, -0.64, cab).box(0.08, 0.42, 1.22, -0.64, 0.98, -0.64, cab).box(1.32, 0.42, 0.08, 0, 0.98, -1.24, cab);
+    g.box(1.22, 0.14, 0.16, 0, 0.46, 1.24, 0x3a3850).box(1.22, 0.14, 0.16, 0, 0.46, -1.26, 0x3a3850);
+    return arch(g, 0.62, 0.78, 0.34, cab), arch(g, 0.62, -0.78, 0.34, cab), g.build();
+  };
+  const hatch = (a) => {
+    const g = lamps(new Geo(), 0.58, 0.7, 1.74);
+    g.box(1.42, 0.16, 3.5, 0, 0.52, 0, 0x3a3850);
+    g.box(1.5, 0.36, 1.15, 0, 0.8, 1.08, a).box(1.56, 0.42, 1.55, 0, 0.84, -0.18, a).box(1.48, 0.3, 0.72, 0, 0.78, -1.36, a);
+    g.box(1.28, 0.42, 1.38, 0, 1.24, -0.18, GLASS).box(1.18, 0.08, 1.22, 0, 1.48, -0.22, a).box(1.2, 0.32, 0.08, 0, 1.2, 0.52, GLASS).box(1.16, 0.28, 0.08, 0, 1.16, -0.88, GLASS);
+    g.box(1.42, 0.12, 0.16, 0, 0.44, 1.76, 0x3a3850).box(1.42, 0.12, 0.16, 0, 0.44, -1.76, 0x3a3850);
+    return arch(g, 0.74, 1.12, 0.33, a), arch(g, 0.74, -1.12, 0.33, a), g.build();
+  };
+  const van = (a) => {
+    const g = lamps(new Geo(), 0.62, 0.8, 1.94);
+    g.box(1.52, 0.16, 3.9, 0, 0.54, 0, 0x3a3850);
+    g.box(1.62, 0.42, 0.95, 0, 0.86, 1.42, a).box(1.48, 0.4, 0.08, 0, 1.3, 1.88, GLASS).box(1.58, 0.58, 0.88, 0, 1.3, 1.2, a);
+    for (const s of [1, -1]) g.box(0.06, 0.34, 0.52, s * 0.8, 1.3, 1.42, GLASS);
+    g.box(1.7, 1.18, 2.48, 0, 1.34, -0.62, a).box(1.74, 0.12, 2.5, 0, 1.98, -0.62, 0xf6f0e0);
+    for (const s of [1, -1]) g.box(0.06, 0.36, 1.35, s * 0.86, 1.5, -0.38, GLASS);
+    g.box(1.22, 0.34, 0.06, 0, 1.52, -1.86, GLASS).box(1.52, 0.78, 0.06, 0, 1.12, -1.88, a).box(0.04, 0.72, 0.04, 0, 1.12, -1.92, 0x3a3850);
+    g.box(1.55, 0.14, 0.16, 0, 0.46, 1.96, 0x3a3850).box(1.55, 0.14, 0.16, 0, 0.46, -1.96, 0x3a3850);
+    return arch(g, 0.82, 1.24, 0.36, a), arch(g, 0.82, -1.28, 0.36, a), g.build();
+  };
+  const bus = (a) => {
+    const g = lamps(new Geo(), 0.86, 1.02, 4.12);
+    g.box(2.15, 0.18, 8.2, 0, 0.68, 0, 0x3a3850);
+    g.box(2.28, 1.85, 8.25, 0, 1.78, 0, a).box(1.9, 0.78, 0.08, 0, 2.08, 4.1, GLASS);
+    for (const s of [1, -1]) g.box(0.06, 0.62, 6.3, s * 1.15, 2.12, -0.1, GLASS);
+    g.box(2.32, 0.18, 8.28, 0, 1.2, 0, 0xf6f0e0).box(2.12, 0.12, 7.7, 0, 2.78, 0, 0xf6f0e0);
+    g.box(2.1, 0.14, 0.16, 0, 0.54, 4.14, 0x3a3850).box(2.1, 0.14, 0.16, 0, 0.54, -4.14, 0x3a3850);
+    return arch(g, 1.1, 2.55, 0.5, a), arch(g, 1.1, -2.55, 0.5, a), g.build();
+  };
+  const make = (geo, spots, r, wb) => (mat) => ride(geo, spots, r, wb, mat);
+  const four = (x, zf, zr) => [[x, zf, 1], [-x, zf, 1], [x, zr, 0], [-x, zr, 0]];
+  return [
+    [make(truck(0x2f8f4a, 0xf5c22e), four(0.8, 0.78, -0.78), 0.34, 1.56), make(truck(0x3d4a3a, 0xd8c48a), four(0.8, 0.78, -0.78), 0.34, 1.56)],
+    [make(hatch(0xf6f0e0), four(0.88, 1.12, -1.12), 0.33, 2.24), make(hatch(0x9fb4c4), four(0.88, 1.12, -1.12), 0.33, 2.24), make(hatch(0xb4472f), four(0.88, 1.12, -1.12), 0.33, 2.24), make(hatch(0x3f6f86), four(0.88, 1.12, -1.12), 0.33, 2.24)],
+    [make(van(0xf6f0e0), four(0.94, 1.24, -1.28), 0.36, 2.52), make(van(0x6fa0b8), four(0.94, 1.24, -1.28), 0.36, 2.52)],
+    [make(bus(0xc8322a), four(1.22, 2.55, -2.55), 0.5, 5.1), make(bus(0x2f6fc0), four(1.22, 2.55, -2.55), 0.5, 5.1)],
+  ];
 }
 export class CityWorld extends World {
   terrain() {
@@ -76,7 +139,7 @@ export class CityWorld extends World {
     this.scatter(new Geo().add(cyl(0.22, 0.24, 0.7, 8), 0x3f6f86, M4(0, 0.35, 0)).add(cyl(0.26, 0.26, 0.08, 8), INK, M4(0, 0.72, 0)).build(), bins, true, 200);
     this.scatter(new Geo().add(cyl(0.08, 0.1, 0.85, 6), 0xf0b429, M4(0, 0.42, 0)).add(cyl(0.12, 0.12, 0.08, 6), INK, M4(0, 0.04, 0)).build(), posts, true, 200);
     this.scatter(new Geo().box(0.7, 0.38, 0.7, 0, 0.19, 0, 0xc4b49a).add(ico(0.38), 0x4f8f42, M4(0, 0.62, 0)).build(), planters, true, 220);
-    const axle = (x, z) => new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(x, 0.28, z); this.scatter(new Geo().box(1.7, 0.55, 3.4, 0, 0.5, 0, 0xd9dee6).box(1.5, 0.45, 1.8, 0, 0.95, -0.2, GLASS).box(1.55, 0.08, 1.5, 0, 1.2, -0.25, 0xd9dee6).add(cyl(0.28, 0.28, 0.22, 8), INK, axle(0.78, 1.05)).add(cyl(0.28, 0.28, 0.22, 8), INK, axle(-0.78, 1.05)).add(cyl(0.28, 0.28, 0.22, 8), INK, axle(0.78, -1.05)).add(cyl(0.28, 0.28, 0.22, 8), INK, axle(-0.78, -1.05)).build(), parked, true, 240);
+    const axle = (x, z) => new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(x, 0.33, z), parkedCar = new Geo().box(1.42, 0.16, 3.45, 0, 0.52, 0, 0x3a3850).box(1.5, 0.36, 1.12, 0, 0.8, 1.05, 0xd9dee6).box(1.56, 0.42, 1.5, 0, 0.84, -0.18, 0xd9dee6).box(1.48, 0.3, 0.7, 0, 0.78, -1.32, 0xd9dee6).box(1.28, 0.4, 1.32, 0, 1.22, -0.18, GLASS).box(1.18, 0.08, 1.18, 0, 1.46, -0.22, 0xd9dee6).box(1.2, 0.3, 0.08, 0, 1.18, 0.5, GLASS); for (const x of [0.86, -0.86]) for (const z of [1.1, -1.1]) parkedCar.add(cyl(0.33, 0.33, 0.26, 20), INK, axle(x, z)).add(cyl(0.22, 0.22, 0.28, 16), 0xe8e2d2, axle(x, z)); this.scatter(parkedCar.build(), parked, true, 240);
     const floor = new Geo(); for (const [x, z] of T.squares) floor.quad([x - 49, 0.05, z - 49], [x - 49, 0.05, z + 49], [x + 49, 0.05, z + 49], [x + 49, 0.05, z - 49], 0xc6bba6); const fm = new THREE.Mesh(floor.build(), this.mat); fm.receiveShadow = true; this.scene.add(fm);
     const cones = [], tyres = []; for (let k = 0; k < 18; k++) { const a = (k / 18) * 6.283; cones.push({ x: YARD.x + Math.sin(a) * 13.2, y: 0.14, z: YARD.z + Math.cos(a) * 13.2, r: a, s: 1 }); } for (let k = 0; k < 40; k++) { const u = -YARD.w + 2 + (k % 10) * 10.1, e = Math.floor(k / 10), x = YARD.x + (e < 2 ? u : e === 2 ? YARD.w - 1 : 1 - YARD.w), z = YARD.z + (e < 2 ? (e ? YARD.w - 1 : 1 - YARD.w) : u); if (T.nearest(x, z).d > HALF + PAVE - 1) { tyres.push({ x, y: 0.1, z, r: 0, s: 1 }); this.solid(x, z, 0.5); } }
     this.scatter(new Geo().add(cone(0.24, 0.75, 8), 0xf0642c, M4(0, 0.37, 0)).box(0.5, 0.06, 0.5, 0, 0.03, 0, INK).build(), cones, true, 300); this.scatter(new Geo().add(cyl(0.5, 0.5, 0.36, 10), INK, M4(0, 0.18, 0)).add(cyl(0.5, 0.5, 0.36, 10), 0xf4f0e4, M4(0, 0.56, 0)).add(cyl(0.5, 0.5, 0.36, 10), INK, M4(0, 0.94, 0)).build(), tyres, true, 300);
@@ -105,12 +168,20 @@ export class CityWorld extends World {
     this.cards = CARDS.map((c) => add(card, c.x, T.ground(c.x, c.z).h + 1.6, c.z)); this.tick.push((t, at) => this.cards.forEach((m, i) => { m.visible = !P.kept.cards.includes(i) && (m.position.x - at.x) ** 2 + (m.position.z - at.z) ** 2 < 9e4; m.rotation.y = t * 1.6 + i; }));
     const pole = new Geo().add(cyl(0.12, 0.16, 5, 6), INK, M4(0, 2.5, 0)).box(0.9, 0.7, 1.1, 0, 5.1, 0, 0xffc52e).box(0.5, 0.4, 0.2, 0, 5.1, 0.6, INK).box(0.5, 0.4, 0.2, 0, 5.1, -0.6, INK).build(), line = new Geo(); for (let k = 0; k < 13; k++) line.box(1, 0.02, 0.5, -6 + k, 0.15, k & 1 ? 0.25 : -0.25, 0xffc52e); const paint = line.build();
     for (const c of CAMS) { const q = T.nearest(c.x, c.z), a = c.a, [x, z] = poleOf(c, 1); add(pole, x, q.h, z, a); add(paint, c.x, q.h, c.z, a, false); this.solid(x, z, 0.25); }
-    const kinds = traffic(); this.rides = P.traffic.cars.map((c) => add(kinds[c.kind][c.n % kinds[c.kind].length], c.x, 0, c.z, c.a));
+    const kinds = traffic(); this.rides = P.traffic.cars.map((c) => { const m = kinds[c.kind][c.n % kinds[c.kind].length](this.mat); m.position.set(c.x, 0, c.z); m.rotation.y = c.a; this.scene.add(m); return m; });
     const shaft = new THREE.CylinderGeometry(4.6, 4.6, 14, 24, 1, true).translate(0, 7, 0); this.shafts = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(shaft, new THREE.MeshBasicMaterial({ color: 0xffc52e, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.visible = false; this.scene.add(m); return m; });
   }
   // Every frame: the traffic, and a column of light on each place to reach.
   show(P, places, at) {
-    P.traffic.cars.forEach((c, i) => { const m = this.rides[i]; m.visible = !P.traffic.off && (c.x - at.x) ** 2 + (c.z - at.z) ** 2 < 14e4; if (m.visible) { m.position.set(c.x, this.track.ground(c.x, c.z).h, c.z); m.rotation.y = c.a; } });
+    P.traffic.cars.forEach((c, i) => {
+      const m = this.rides[i], u = m.userData, moved = u.x == null ? 0 : Math.hypot(c.x - u.x, c.z - u.z), da = u.a == null ? 0 : Math.atan2(Math.sin(c.a - u.a), Math.cos(c.a - u.a));
+      u.spin = (u.spin + moved / u.r) % (Math.PI * 2);
+      const want = moved > 0.012 ? Math.max(-0.55, Math.min(0.55, Math.atan(u.wb * da / moved))) : u.steer * 0.82;
+      u.steer += (want - u.steer) * 0.4; u.x = c.x; u.z = c.z; u.a = c.a;
+      m.visible = !P.traffic.off && (c.x - at.x) ** 2 + (c.z - at.z) ** 2 < 14e4; if (!m.visible) return;
+      m.position.set(c.x, this.track.ground(c.x, c.z).h, c.z); m.rotation.y = c.a;
+      for (const w of u.wheels) w.rotation.set(u.spin, w.userData.front ? u.steer : 0, 0);
+    });
     this.shafts.forEach((m, i) => { const p = places[i]; m.visible = !!p; if (p) m.position.set(p.x, this.track.height(p.x, p.z), p.z); }); for (const g of this.rings) g.children.forEach((m) => { m.visible = !P.job; });
   }
   living() { this.edges = streaks(); this.scene.add(this.edges); this.grass = { stream() {} }; }
