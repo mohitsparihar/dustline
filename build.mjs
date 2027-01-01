@@ -9,6 +9,8 @@ if (!process.argv.includes('--serve')) {
   mkdirSync('dist', { recursive: true });
   cpSync('web', 'dist', { recursive: true });
   cpSync('src/web/privacy.html', 'dist/privacy.html');
+  const bangalore = await import('node:child_process').then(({ spawnSync }) => spawnSync(process.execPath, ['tools/build-bangalore.mjs', 'dist/bangalore'], { stdio: 'inherit' }));
+  if (bangalore.status) process.exit(bangalore.status);
   process.exit(0);
 }
 
