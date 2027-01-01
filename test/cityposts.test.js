@@ -1,0 +1,12 @@
+// With every road there is, Japan's included: nothing solid of a gate or a camera stands in a street, and palms stay light.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { City, HALF, gatesFor } from '../src/city.js'; import { CAMS, poleOf } from '../src/cityplay.js'; import { STAGES } from '../src/stages.js'; import { richer } from '../src/foliage.js'; import { Geo } from '../src/ink.js'; import { cyl, ico, M4 } from '../src/world.js';
+const more = (n) => [...STAGES, ...Array.from({ length: n }, (_, i) => ({ ...STAGES[i], id: `more${i}`, scenery: 'woodland', level: 2 + (i % 3) }))];
+// Distance from the middle of the nearest street that is not a gate's own way in.
+const room = (c, x, z) => { let d = 1e9; for (let i = 0; i < c.n; i++) if (!c.streets[c.of[i]].gate) d = Math.min(d, Math.hypot(c.x[i] - x, c.z[i] - z)); return d; };
+test('gate posts and bars stand clear of every other street, for any number of roads', () => { for (let n = 0; n <= 14; n++) { const c = new City(more(n)); for (const g of c.gates) for (let q = -7.8; q <= 7.8; q += 1.3) { const d = room(c, g.x + Math.cos(g.yaw) * q, g.z - Math.sin(g.yaw) * q); assert.ok(d > HALF + 1.2, `${g.id} of ${c.gates.length}: ${d.toFixed(1)} m`); } } });
+test('gates keep their distance from each other', () => { for (let n = 0; n <= 14; n++) { const l = gatesFor(more(n)); l.forEach((g, i) => { for (const q of l.slice(i + 1)) assert.ok(Math.hypot(g.x - q.x, g.z - q.z) > 22, `${g.id} ${q.id} of ${l.length}`); }); } });
+test('camera poles stand beside the street, and out of every gate\'s way in', () => { for (const n of [0, 4, 11]) { const c = new City(more(n)); for (const k of CAMS) { const [x, z] = poleOf(k); let d = 1e9; for (let i = 0; i < c.n; i++) d = Math.min(d, Math.hypot(c.x[i] - x, c.z[i] - z)); assert.ok(d > HALF + 0.4, `${k.id} with ${c.gates.length}: ${d.toFixed(1)}`); } } });
+test('a palm stays light enough to plant hundreds of', () => {
+  Geo.parts = true; const g = new Geo().add(cyl(0.16, 0.26, 7.2, 6), 0x8a6848, M4(0, 3.5, 0)).add(ico(0.36), 0x3a7a40, M4(0, 7.05, 0)); for (let k = 0; k < 12; k++) g.box(0.38, 0.05, 3.1, Math.sin(k * 0.524) * 1.35, 6.55, Math.cos(k * 0.524) * 1.35, 0x5aa556, k * 0.524, 0.55); const r = richer(g.build(), { scenery: 'city', colors: {} }, 300); Geo.parts = false; const tris = (q) => (q.index ? q.index.count : q.attributes.position.count) / 3; assert.equal(r.kind, 'palm'); assert.ok(tris(r.near) <= 800); assert.ok(tris(r.far) <= 180);
+});

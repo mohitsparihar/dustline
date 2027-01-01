@@ -18,8 +18,9 @@ export const JOBS = [
 ];
 // Places worth a look. Each one holds a postcard.
 export const CARDS = [['The viewpoint', HILL.x - 16, HILL.z - 14], ['Below the lighthouse', 338, -486], ['West end of the beach', 300, -556], ['Middle of the beach', 10, -562], ['East end of the beach', -300, -556], ['Under the clock tower', -57, 84], ['Town garden', 57, 172], ['Centre of the cones', YARD.x, YARD.z], ['Behind the hill', 640, 740], ['Foot of the hill', 332, 420], ['North meadow', -40, 600], ['East meadow', -690, 60], ['South-east field', -520, -400], ['West meadow', 690, -60], ['Tower square', 57, -57], ['Old quarter', -172, -172], ['Bazaar lane', 172, 172], ['Quiet lane', -172, 172], ['Ring road, north-east', -304, 304], ['Harbour corner', 500, -380]].map(([name, x, z]) => ({ name, x, z }));
-// Speed cameras: go past faster than this, in km/h, for a star.
-export const CAMS = [{ id: 'sea', name: 'Sea road camera', kmh: 115, x: -60, z: S }, { id: 'north', name: 'North avenue camera', kmh: 100, x: 0, z: 300 }, { id: 'west', name: 'West avenue camera', kmh: 100, x: 300, z: 0 }, { id: 'ring', name: 'Ring road camera', kmh: 105, ...ring(286) }];
+// Speed cameras: go past faster than this, in km/h, for a star. a: which way the street runs there. The pole stands beside it.
+export const poleOf = (c, out = 1) => [c.x + Math.cos(c.a) * out * (HALF + 1), c.z - Math.sin(c.a) * out * (HALF + 1)];
+export const CAMS = [{ id: 'sea', name: 'Sea road camera', kmh: 115, x: -60, z: S, a: 90 * D }, { id: 'north', name: 'North avenue camera', kmh: 100, x: 0, z: 300, a: 0 }, { id: 'west', name: 'West avenue camera', kmh: 100, x: 300, z: 0, a: 90 * D }, { id: 'ring', name: 'Ring road camera', kmh: 105, ...ring(286) }];
 export const PER_STAR = 5, MOST = JOBS.length * 3 + CAMS.length + CARDS.length / PER_STAR;
 export const blank = () => ({ jobs: {}, cards: [], cams: {} });
 export const cityStars = (c) => (c ? Object.values(c.jobs).reduce((n, j) => n + j.stars, 0) + CAMS.filter((k) => (c.cams[k.id] || 0) >= k.kmh).length + Math.floor(c.cards.length / PER_STAR) : 0);

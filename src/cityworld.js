@@ -6,7 +6,7 @@ import { Geo } from './ink.js';
 import { rng, noise } from './noise.js';
 import { HALF, PAVE, HILL, YARD, SHORE } from './city.js';
 import { streaks } from './rich.js';
-import { CARDS, CAMS } from './cityplay.js';
+import { CARDS, CAMS, poleOf } from './cityplay.js';
 const LEVEL = ['', '#2f8f5a', '#e0a11c', '#e2702f', '#c8322a'], WALLS = [0xf2e6cc, 0xe8b48c, 0xd98a6a, 0x9fc4bc, 0xf0cf7e, 0xe6a3a0, 0xb9c9d8, 0xf6f0e0], ROOFS = [0xb4472f, 0x8a3b34, 0x3f6f86, 0x7a5a48], GLASS = 0x3a4a66, INK = 0x2a2838;
 // A painted ring to stop in.
 const hoop = (g, col) => { for (let k = 0; k < 28; k++) { const a = (k / 28) * 6.283, b = ((k + 1) / 28) * 6.283, p = (u, r) => [Math.sin(u) * r, 0.2, Math.cos(u) * r]; g.quad(p(a, 4.3), p(b, 4.3), p(b, 3.6), p(a, 3.6), col); } return g; };
@@ -104,7 +104,7 @@ export class CityWorld extends World {
     const card = new Geo().box(1.7, 1.2, 0.08, 0, 0, 0, 0xfdf6e3).box(1.5, 0.45, 0.1, 0, 0.27, 0, 0x5fb3d9).box(1.5, 0.45, 0.1, 0, -0.25, 0, 0x5fa04a).add(new THREE.CylinderGeometry(0.2, 0.2, 0.13, 12).rotateX(Math.PI / 2), 0xffc52e, M4(0.4, 0.24, 0)).box(2, 0.1, 0.12, 0, 0.68, 0, 0xe2452b).box(2, 0.1, 0.12, 0, -0.68, 0, 0xe2452b).build();
     this.cards = CARDS.map((c) => add(card, c.x, T.ground(c.x, c.z).h + 1.6, c.z)); this.tick.push((t, at) => this.cards.forEach((m, i) => { m.visible = !P.kept.cards.includes(i) && (m.position.x - at.x) ** 2 + (m.position.z - at.z) ** 2 < 9e4; m.rotation.y = t * 1.6 + i; }));
     const pole = new Geo().add(cyl(0.12, 0.16, 5, 6), INK, M4(0, 2.5, 0)).box(0.9, 0.7, 1.1, 0, 5.1, 0, 0xffc52e).box(0.5, 0.4, 0.2, 0, 5.1, 0.6, INK).box(0.5, 0.4, 0.2, 0, 5.1, -0.6, INK).build(), line = new Geo(); for (let k = 0; k < 13; k++) line.box(1, 0.02, 0.5, -6 + k, 0.15, k & 1 ? 0.25 : -0.25, 0xffc52e); const paint = line.build();
-    for (const c of CAMS) { const q = T.nearest(c.x, c.z), a = T.a[q.i], x = c.x + Math.cos(a) * (HALF + 1), z = c.z - Math.sin(a) * (HALF + 1); add(pole, x, q.h, z, a); add(paint, c.x, q.h, c.z, a, false); this.solid(x, z, 0.25); }
+    for (const c of CAMS) { const q = T.nearest(c.x, c.z), a = c.a, [x, z] = poleOf(c, 1); add(pole, x, q.h, z, a); add(paint, c.x, q.h, c.z, a, false); this.solid(x, z, 0.25); }
     const kinds = traffic(); this.rides = P.traffic.cars.map((c) => add(kinds[c.kind][c.n % kinds[c.kind].length], c.x, 0, c.z, c.a));
     const shaft = new THREE.CylinderGeometry(4.6, 4.6, 14, 24, 1, true).translate(0, 7, 0); this.shafts = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(shaft, new THREE.MeshBasicMaterial({ color: 0xffc52e, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.visible = false; this.scene.add(m); return m; });
   }

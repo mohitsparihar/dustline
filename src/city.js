@@ -22,10 +22,11 @@ function streets() {
 }
 // Where the gates stand: around the outside of the ring, roads of one kind side by side.
 const KINDS = [['coast', 'streets'], ['desert', 'circuit'], ['tea', 'ghat', 'plateau', 'trail'], ['boulders', 'sikkim'], ['highdesert', 'ladakh', 'cliff', 'pass'], ['woodland']];
+const GAP = 6; // degrees
 export function gatesFor(stages) {
   const rank = (s) => { const k = KINDS.findIndex((g) => g.includes(s.scenery)); return k < 0 ? 9 : k; }, list = [...stages].sort((a, b) => rank(a) - rank(b) || a.level - b.level || (a.id < b.id ? -1 : 1)), avoid = Math.atan2(HILL.x, HILL.z) / D, from = avoid + 17, room = 326;
-  // Two gaps for the sea road, where it leaves the ring.
-  return list.map((s, i) => { let a = from + (room * (i + 0.5)) / list.length; for (const g of [135.6, 224.4]) { const d = ((a - g + 540) % 360) - 180; if (Math.abs(d) < 3.6) a += d < 0 ? -(3.6 - Math.abs(d)) : 3.6 - Math.abs(d); } const r = RING + HALF + 26, sx = Math.sin(a * D), sz = Math.cos(a * D); return { id: s.id, stage: s, x: sx * r, z: sz * r, yaw: a * D, foot: [sx * RING, sz * RING] }; });
+  // Two gaps for the sea road, where it leaves the ring: wide enough that no gate post stands in it.
+  return list.map((s, i) => { let a = from + (room * (i + 0.5)) / list.length; for (const g of [135.6, 224.4]) { const d = ((a - g + 540) % 360) - 180; if (Math.abs(d) < GAP) a += d < 0 ? -(GAP - Math.abs(d)) : GAP - Math.abs(d); } const r = RING + HALF + 26, sx = Math.sin(a * D), sz = Math.cos(a * D); return { id: s.id, stage: s, x: sx * r, z: sz * r, yaw: a * D, foot: [sx * RING, sz * RING] }; });
 }
 
 export class City {
