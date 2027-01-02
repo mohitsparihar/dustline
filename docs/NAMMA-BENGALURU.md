@@ -32,6 +32,7 @@ Ground heights: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) by
 Traffic signals, park benches and bins: [KayKit City Builder Bits](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) by Kay Lousberg, CC0, packed into `kaykit.json` by `tools/city/kaykit.mjs`.
 The look of each district (kerb colours, trees, flyover piers, shop fronts) follows this project's written street notes. No Google Maps or Street View pictures or data are used. All other models are original, including the buses, bus stops, trumpet trees and gyms: no openly licensed outdoor gym or Bengaluru bus turned up.
 The dog mode is inspired by the idea of Blender Studio's DOGWALK; none of its code, models or art is used.
+A later draft remade the pink trumpet trees, the big bus shelters and the open-air gyms in Blender, and drew a title poster there. The script is `tools/city/blender_draft.py`; the exports sit in `godot/assets/city/blender/`. If a model is missing, the older shapes are used.
 
 ## Make it again
 1. `node tools/city/fetch.mjs <folder>` downloads the map, bus stops and height tiles (slow, be gentle with the public server)
