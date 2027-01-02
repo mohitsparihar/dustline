@@ -92,10 +92,56 @@ static func _from_kay(g: Geo, name: String, mirror := false) -> void:
 		for w in ([0, 2, 1] if mirror else [0, 1, 2]): g.i.append(int(p.i[q + w]))
 
 
+const BLENDER := {"pink": true, "shelter": true, "gym": true}
+
+
 static func mesh(name: String) -> ArrayMesh:
 	if not _made.has(name):
-		_made[name] = _build(name)
+		_made[name] = _from_blender(name) if BLENDER.has(name) else null
+		if _made[name] == null: _made[name] = _build(name)
 	return _made[name]
+
+
+## Original Blender models, baked to one vertex-coloured mesh so the city's MultiMesh and shaders stay the same.
+static func _from_blender(name: String) -> ArrayMesh:
+	var path := "res://assets/city/blender/%s.glb" % name
+	if not FileAccess.file_exists(path): return null
+	var doc := GLTFDocument.new(); var state := GLTFState.new()
+	if doc.append_from_file(path, state) != OK: return null
+	var scene := doc.generate_scene(state)
+	if scene == null: return null
+	var verts := PackedVector3Array(); var norms := PackedVector3Array(); var cols := PackedColorArray(); var idx := PackedInt32Array()
+	_gather_mesh(scene, Transform3D.IDENTITY, verts, norms, cols, idx)
+	scene.free()
+	if verts.is_empty() or idx.is_empty(): return null
+	var arrays := []; arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts; arrays[Mesh.ARRAY_NORMAL] = norms; arrays[Mesh.ARRAY_COLOR] = cols; arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+static func _gather_mesh(n: Node, xf: Transform3D, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, idx: PackedInt32Array) -> void:
+	var here := xf
+	if n is Node3D: here = xf * (n as Node3D).transform
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+		var mesh: Mesh = (n as MeshInstance3D).mesh
+		var basis := here.basis
+		for s in mesh.get_surface_count():
+			var a := mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var cc = a[Mesh.ARRAY_COLOR]
+			var ii: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var base := verts.size()
+			for i in v.size():
+				verts.append(here * v[i])
+				norms.append((basis * (nn[i] if nn.size() == v.size() else Vector3.UP)).normalized())
+				cols.append(cc[i] if cc != null and cc.size() == v.size() else Color.WHITE)
+			if ii.is_empty():
+				for i in v.size(): idx.append(base + i)
+			else:
+				for i in ii: idx.append(base + i)
+	for c in n.get_children(): _gather_mesh(c, here, verts, norms, cols, idx)
 
 
 static func _wheels(g: Geo, x: float, zs: Array, r: float) -> Geo:

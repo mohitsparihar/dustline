@@ -194,6 +194,12 @@ func _title() -> void:
 	v.add_child(UI.seg([["morning", "Morning"], ["noon", "Noon"], ["dusk", "Dusk"], ["night", "Night"], ["rain", "Rain"]], world.time, func(t): set_time(t); _title(), "time", true))
 	if diary.friends + diary.pups + seen.size() > 0:
 		v.add_child(UI.spacer(6)); v.add_child(UI.label("%d pups home, %d friends, %d of %d landmarks" % [diary.pups, diary.friends, seen.size(), city.landmarks.size()], UI.bold, 14))
+	var poster_path := "res://assets/city/blender/title-poster.png"
+	if ResourceLoader.exists(poster_path):
+		var art := TextureRect.new(); art.texture = load(poster_path); art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE; art.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		art.offset_left = -292; art.offset_top = -228; art.offset_right = -18; art.offset_bottom = -16
+		title.add_child(art)
 
 
 func _start(m: String) -> void:
