@@ -20,3 +20,6 @@ tools/raw/sounds/496171.mp3
 .env.local
 # Roads being made with tools/make-road.mjs
 roads
+# Blender keeps its last save beside each file
+*.blend1
+__pycache__

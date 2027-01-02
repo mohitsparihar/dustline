@@ -32,12 +32,21 @@ Ground heights: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) by
 Traffic signals, park benches and bins: [KayKit City Builder Bits](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) by Kay Lousberg, CC0, packed into `kaykit.json` by `tools/city/kaykit.mjs`.
 The look of each district (kerb colours, trees, flyover piers, shop fronts) follows this project's written street notes. No Google Maps or Street View pictures or data are used. All other models are original, including the buses, bus stops, trumpet trees and gyms: no openly licensed outdoor gym or Bengaluru bus turned up.
 The dog mode is inspired by the idea of Blender Studio's DOGWALK; none of its code, models or art is used.
-A later draft remade the pink trumpet trees, the big bus shelters and the open-air gyms in Blender, and drew a title poster there. The script is `tools/city/blender_draft.py`; the exports sit in `godot/assets/city/blender/`. If a model is missing, the older shapes are used.
+The trees, bus shelters and stop posts, fruit carts, auto-rickshaws, people, rooftop tanks, gyms, playgrounds and the title poster are modelled in Blender, from our own shapes only. See "Blender models" below.
 
 ## Make it again
 1. `node tools/city/fetch.mjs <folder>` downloads the map, bus stops and height tiles (slow, be gentle with the public server)
 2. `node --max-old-space-size=6000 tools/city/bake.mjs <folder>` writes `godot/assets/city/bengaluru.dlm` (about two minutes)
 Places and landmarks are listed in `tools/city/places.mjs`.
+
+## Blender models
+Made with Blender 5.2. The scripts are in `tools/city/`, the files to open and edit in `tools/city/blender-src/`, and what the game loads in `godot/assets/city/blender/`.
+- `blender -b -P tools/city/blender_models.py` builds every model. In `namma-models.blend` each one stands twice: its named parts with live modifiers, and behind them the single light mesh the game gets. Running it again replaces that file, so put lasting changes in the script.
+- `blender -b tools/city/blender-src/namma-models.blend -P tools/city/blender_poster.py` sets the models on a little stage and prints the title poster.
+- `blender_shots.py` renders pictures of the models; `blender_window.py` takes pictures of the Blender window with them open.
+- After any change run `godot --headless --import` in `godot/`.
+
+Colours are painted on the corners of each mesh, with shade gathered in the creases. Pure white takes each copy's own paint, `22304a` shines like glass, corner alpha under 0.3 glows at night, and on trees alpha is how far a point sways. The shelter's name board, the gym's machines and the playground's posts must keep their places: the game writes on the one and has bumps at the others. If a model is missing, the plainer shape in `city_kit.gd` is used. An exported game carries the imported models and not the `.glb` files, so load them with `load()`.
 
 ## Check it
 - `cd godot && godot --headless -s res://tests/city_test.gd -- --fresh --fixed --save=user://citytest.json`

@@ -195,11 +195,12 @@ func _title() -> void:
 	if diary.friends + diary.pups + seen.size() > 0:
 		v.add_child(UI.spacer(6)); v.add_child(UI.label("%d pups home, %d friends, %d of %d landmarks" % [diary.pups, diary.friends, seen.size(), city.landmarks.size()], UI.bold, 14))
 	var poster_path := "res://assets/city/blender/title-poster.png"
-	if ResourceLoader.exists(poster_path):
-		var art := TextureRect.new(); art.texture = load(poster_path); art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		art.mouse_filter = Control.MOUSE_FILTER_IGNORE; art.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		art.offset_left = -292; art.offset_top = -228; art.offset_right = -18; art.offset_bottom = -16
-		title.add_child(art)
+	if ResourceLoader.exists(poster_path) and ui.size.x > 700.0: # a 3 by 4 print with a pale border, pinned in the corner
+		var h := clampf(ui.size.y * 0.44, 140.0, 340.0); var print_ := UI.panel(UI.SHEET, 7, 7, 7, 7); title.add_child(print_)
+		print_.mouse_filter = Control.MOUSE_FILTER_IGNORE; print_.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); print_.grow_horizontal = Control.GROW_DIRECTION_BEGIN; print_.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		print_.offset_right = -22; print_.offset_bottom = -22
+		var art := TextureRect.new(); art.texture = load(poster_path); art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.custom_minimum_size = Vector2(h * 0.75, h); art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; art.mouse_filter = Control.MOUSE_FILTER_IGNORE; print_.add_child(art)
 
 
 func _start(m: String) -> void:

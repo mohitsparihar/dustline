@@ -36,6 +36,12 @@ func _go() -> void:
 	ok(c.stops.size() >= 40 and c.landmarks.size() == 16, "%d places and %d landmarks" % [c.stops.size(), c.landmarks.size()])
 	for id in ["hsr", "ecity", "bellandur", "marathahalli"]: ok(not g.stop(id).is_empty() and g.stop(id).id == id, id + " is in the city")
 
+	var lost := []
+	for n in g.world.Kit.BLENDER:
+		var m = g.world.Kit._from_blender(n)
+		if m == null or m.surface_get_array_index_len(0) < 300 or m.surface_get_arrays(0)[Mesh.ARRAY_COLOR].size() == 0: lost.append(n)
+	ok(lost.is_empty(), "every Blender model loads, with its colours %s" % [lost])
+
 	# Knowing where you are
 	var mg: Dictionary = g.stop("mg"); var hs: Dictionary = g.stop("hsr")
 	ok(absi(c.metres_up(mg.x, mg.z) - 920) < 12, "MG Road is %d m above the sea" % c.metres_up(mg.x, mg.z))

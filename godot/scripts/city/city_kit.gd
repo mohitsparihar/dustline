@@ -92,7 +92,8 @@ static func _from_kay(g: Geo, name: String, mirror := false) -> void:
 		for w in ([0, 2, 1] if mirror else [0, 1, 2]): g.i.append(int(p.i[q + w]))
 
 
-const BLENDER := {"pink": true, "shelter": true, "gym": true}
+## Made by tools/city/blender_models.py. If a file is missing, the plainer shape in _build() is used.
+const BLENDER := ["pink", "rain", "round", "palm", "shelter", "flag", "stall", "auto", "walker", "sari", "gym", "play", "tank"]
 
 
 static func mesh(name: String) -> ArrayMesh:
@@ -105,11 +106,11 @@ static func mesh(name: String) -> ArrayMesh:
 ## Original Blender models, baked to one vertex-coloured mesh so the city's MultiMesh and shaders stay the same.
 static func _from_blender(name: String) -> ArrayMesh:
 	var path := "res://assets/city/blender/%s.glb" % name
-	if not FileAccess.file_exists(path): return null
-	var doc := GLTFDocument.new(); var state := GLTFState.new()
-	if doc.append_from_file(path, state) != OK: return null
-	var scene := doc.generate_scene(state)
-	if scene == null: return null
+	# Loaded as an imported scene: an exported game carries that, and not the .glb itself.
+	if not ResourceLoader.exists(path): return null
+	var packed := load(path) as PackedScene
+	if packed == null: return null
+	var scene := packed.instantiate()
 	var verts := PackedVector3Array(); var norms := PackedVector3Array(); var cols := PackedColorArray(); var idx := PackedInt32Array()
 	_gather_mesh(scene, Transform3D.IDENTITY, verts, norms, cols, idx)
 	scene.free()
