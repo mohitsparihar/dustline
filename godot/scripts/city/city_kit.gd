@@ -10,6 +10,7 @@ const TAIL := Color("e8392c", 0.25)
 
 static var _made := {}
 static var _noise: Texture2D
+static var _land := []
 
 
 class Geo:
@@ -62,14 +63,85 @@ static func mat(name: String) -> ShaderMaterial:
 		var m := Gfx.mat(name)
 		if _noise == null: _noise = load("res://assets/noise.png")
 		m.set_shader_parameter("noise_tex", _noise)
+		_lie(m)
 		_made["m:" + name] = m
 	return _made["m:" + name]
 
 
+## Tell every city surface how the ground lies.
+static func set_land(city) -> void:
+	_land = [ImageTexture.create_from_image(city.hill_image), Vector4(city.x0, city.z0, 1.0 / city.hstep, city.HILL)]
+	for k in _made: if k.begins_with("m:"): _lie(_made[k])
+
+
+static func _lie(m: ShaderMaterial) -> void:
+	if _land.is_empty(): return
+	m.set_shader_parameter("hill", _land[0]); m.set_shader_parameter("hill_box", _land[1])
+
+
+static var _kay = null
+
+
+## Parts from KayKit: City Builder Bits by Kay Lousberg (CC0), packed by tools/city/kaykit.mjs.
+static func _from_kay(g: Geo, name: String, mirror := false) -> void:
+	if _kay == null: _kay = JSON.parse_string(FileAccess.get_file_as_string("res://assets/city/kaykit.json"))
+	var p: Dictionary = _kay[name]; var k := -1.0 if mirror else 1.0
+	for q in range(0, p.v.size(), 3):
+		g.v.append(Vector3(p.v[q] * k, p.v[q + 1], p.v[q + 2])); g.n.append(Vector3(p.n[q] * k, p.n[q + 1], p.n[q + 2])); g.c.append(Color8(int(p.c[q]), int(p.c[q + 1]), int(p.c[q + 2])))
+	for q in range(0, p.i.size(), 3):
+		for w in ([0, 2, 1] if mirror else [0, 1, 2]): g.i.append(int(p.i[q + w]))
+
+
+const BLENDER := {"pink": true, "shelter": true, "gym": true}
+
+
 static func mesh(name: String) -> ArrayMesh:
 	if not _made.has(name):
-		_made[name] = _build(name)
+		_made[name] = _from_blender(name) if BLENDER.has(name) else null
+		if _made[name] == null: _made[name] = _build(name)
 	return _made[name]
+
+
+## Original Blender models, baked to one vertex-coloured mesh so the city's MultiMesh and shaders stay the same.
+static func _from_blender(name: String) -> ArrayMesh:
+	var path := "res://assets/city/blender/%s.glb" % name
+	if not FileAccess.file_exists(path): return null
+	var doc := GLTFDocument.new(); var state := GLTFState.new()
+	if doc.append_from_file(path, state) != OK: return null
+	var scene := doc.generate_scene(state)
+	if scene == null: return null
+	var verts := PackedVector3Array(); var norms := PackedVector3Array(); var cols := PackedColorArray(); var idx := PackedInt32Array()
+	_gather_mesh(scene, Transform3D.IDENTITY, verts, norms, cols, idx)
+	scene.free()
+	if verts.is_empty() or idx.is_empty(): return null
+	var arrays := []; arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts; arrays[Mesh.ARRAY_NORMAL] = norms; arrays[Mesh.ARRAY_COLOR] = cols; arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+static func _gather_mesh(n: Node, xf: Transform3D, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, idx: PackedInt32Array) -> void:
+	var here := xf
+	if n is Node3D: here = xf * (n as Node3D).transform
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+		var mesh: Mesh = (n as MeshInstance3D).mesh
+		var basis := here.basis
+		for s in mesh.get_surface_count():
+			var a := mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var cc = a[Mesh.ARRAY_COLOR]
+			var ii: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var base := verts.size()
+			for i in v.size():
+				verts.append(here * v[i])
+				norms.append((basis * (nn[i] if nn.size() == v.size() else Vector3.UP)).normalized())
+				cols.append(cc[i] if cc != null and cc.size() == v.size() else Color.WHITE)
+			if ii.is_empty():
+				for i in v.size(): idx.append(base + i)
+			else:
+				for i in ii: idx.append(base + i)
+	for c in n.get_children(): _gather_mesh(c, here, verts, norms, cols, idx)
 
 
 static func _wheels(g: Geo, x: float, zs: Array, r: float) -> Geo:
@@ -105,7 +177,7 @@ static func _build(name: String) -> ArrayMesh:
 		"tank":
 			g.box(2.9, 2.5, 3.2, 1.6, 1.25, 0.4, Color("d9cdb8")).box(3.2, 0.18, 3.5, 1.6, 2.58, 0.4, Color("bfb39f"))
 			for s in [0.0, 1.5]:
-				g.box(1.3, 0.7, 1.3, -1.6, 0.35, s, Color("a89c8b")).cyl(0.6, 0.6, 1.1, -1.6, 1.25, s, Color("1f1e28"), 10).cyl(0.6, 0.2, 0.25, -1.6, 1.92, s, Color("1f1e28"), 10)
+				g.box(1.3, 0.7, 1.3, -1.6, 0.35, s, Color("a89c8b")).cyl(0.6, 0.6, 1.1, -1.6, 1.25, s, Color("1f1e28"), 6).cyl(0.6, 0.2, 0.25, -1.6, 1.92, s, Color("1f1e28"), 6)
 		"plant":
 			g.box(5, 1.6, 3, 0, 0.8, 0, Color("b9bcc0")).box(1.8, 2.2, 1.8, 4.2, 1.1, 1, Color("9ea3a9")).cyl(0.9, 0.9, 0.5, -1.2, 1.85, 0, Color("5b6068"), 10).cyl(0.9, 0.9, 0.5, 1.2, 1.85, 0, Color("5b6068"), 10)
 		"auto":
@@ -127,7 +199,11 @@ static func _build(name: String) -> ArrayMesh:
 			_wheels(g, 1.08, [3.4, -2.6], 0.5); _lamps(g, 0.9, 0.8, 5.62, -5.62)
 			g.box(2.5, 1.25, 11.2, 0, 1.15, 0, W).box(2.44, 0.95, 10.9, 0, 2.2, 0, GLASS).box(2.5, 0.4, 11.2, 0, 2.86, 0, W).box(2.54, 0.24, 11.24, 0, 1.55, 0, CREAM)
 			for k in 6: g.box(2.5, 0.95, 0.14, 0, 2.2, -4.6 + k * 1.9, W)
-			g.box(1.7, 0.3, 0.06, 0, 2.86, 5.62, Color("ffb02e", 0.2)).box(1.2, 0.2, 3, 0, 3.15, -1, Color("b9bcc0"))
+			# a wide windscreen, a lit route board front and back, the doors on the kerb side, bumpers and mirrors
+			g.box(2.3, 1.25, 0.08, 0, 2.0, 5.6, GLASS).box(1.9, 0.9, 0.08, 0, 2.15, -5.6, GLASS).box(2.1, 0.36, 0.1, 0, 2.86, 5.61, Color("23222e")).box(1.5, 0.3, 0.1, 0, 2.86, -5.61, Color("23222e"))
+			for z in [4.5, -0.9]: g.box(0.06, 2.1, 1.15, 1.26, 1.5, z, Color("dfe3e6")).box(0.08, 1.7, 0.48, 1.27, 1.6, z - 0.27, GLASS).box(0.08, 1.7, 0.48, 1.27, 1.6, z + 0.27, GLASS)
+			g.box(2.52, 0.3, 11.4, 0, 0.52, 0, Color("3a3850")).box(2.4, 0.16, 10.9, 0, 3.1, 0, CREAM).box(1.3, 0.24, 2.4, 0, 3.26, -1.5, Color("b9bcc0"))
+			for s in [1.0, -1.0]: g.box(0.1, 0.5, 0.2, 1.42 * s, 2.3, 5.7, TYRE).box(0.3, 0.05, 0.05, 1.3 * s, 2.55, 5.65, TYRE)
 		"truck":
 			_wheels(g, 0.98, [2.3, -1.3, -2.4], 0.48); _lamps(g, 0.8, 0.85, 3.42, -3.5)
 			g.box(2.2, 1.9, 1.7, 0, 1.55, 2.5, Color("f0a63a")).box(2.0, 0.7, 0.08, 0, 1.95, 3.37, GLASS).box(2.3, 0.3, 1.5, 0, 2.62, 2.4, Color("c8322a"))
@@ -156,8 +232,25 @@ static func _build(name: String) -> ArrayMesh:
 			for k in 7: g.ball(Vector3(0.17, 0.15, 0.17), -0.95 + k * 0.32, 1.2, 0.3, [Color("ff8a2e"), Color("e2452b"), Color("ffc52e"), Color("57a845")][k % 4], 6, 3)
 			for k in 6: g.ball(Vector3(0.19, 0.16, 0.19), -0.85 + k * 0.34, 1.2, -0.2, [Color("57a845"), Color("ffc52e"), Color("e2452b")][k % 3], 6, 3)
 		"shelter":
-			g.box(7, 0.16, 2.2, 0, 2.7, 0, Color("2f6fc0")).box(6.8, 1.9, 0.08, 0, 1.45, -0.95, Color("bcd3dc")).box(5, 0.1, 0.5, 0, 0.55, -0.5, Color("b9bcc0")).box(2.2, 0.4, 0.1, 0, 3.0, 1.0, Color("f6f0e0"))
+			g.box(7, 0.16, 2.2, 0, 2.7, 0, Color("2f6fc0")).box(6.8, 1.9, 0.08, 0, 1.45, -0.95, Color("bcd3dc")).box(5, 0.1, 0.5, 0, 0.55, -0.5, Color("b9bcc0")).box(7, 0.95, 0.12, 0, 3.2, 1.0, Color("1d4f9e")).box(7.1, 0.1, 0.16, 0, 3.7, 1.0, Color("ffc52e"))
+			for s in [2.0, 0.0, -2.0]: g.box(0.12, 0.5, 0.4, s, 0.27, -0.5, Color("8b8f98"))
+			g.box(1.3, 1.5, 0.05, -2.4, 1.5, -0.88, Color("f5c22e")).box(1.1, 0.9, 0.06, -2.4, 1.6, -0.87, Color("f6f0e0"))
 			for x in [3.3, -3.3]: g.box(0.12, 2.7, 0.12, x, 1.35, 0.9, Color("4b5160")).box(0.12, 2.7, 0.12, x, 1.35, -0.95, Color("4b5160"))
+		"flag": # a stop with just a post
+			g.cyl(0.05, 0.05, 2.9, 0, 1.45, 0, Color("4b5160"), 6).box(1.9, 0.62, 0.07, 0, 2.75, 0, Color("1d4f9e")).box(1.96, 0.08, 0.09, 0, 3.1, 0, Color("ffc52e")).box(0.5, 0.62, 0.06, 0, 1.75, 0, Color("f6f0e0"))
+		"signal": _from_kay(g, "signal", true)
+		"bench", "bin": _from_kay(g, name)
+		"board": g.box(1, 1, 1, 0, 0.5, 0, W)
+		"arrow":
+			g.box(0.1, 0.34, 0.04, 0, -0.1, 0, CREAM).prism(0.36, 0.26, 0.04, 0, 0.19, 0, CREAM)
+		"petals":
+			var rng := RandomNumberGenerator.new(); rng.seed = 5
+			for k in 32:
+				var a := rng.randf() * TAU; var r := sqrt(rng.randf()) * 3.2; var s := rng.randf_range(0.08, 0.17); var t := rng.randf() * TAU; var o := g.v.size()
+				for q in 4: g.v.append(Vector3(cos(a) * r + cos(t + q * PI / 2) * s, 0, sin(a) * r + sin(t + q * PI / 2) * s * 0.7)); g.n.append(Vector3.UP); g.c.append(Color("f4a9c8") if k % 3 else Color("e070a4"))
+				for q in [0, 1, 2, 0, 2, 3]: g.i.append(o + q)
+		"gym": _gym(g)
+		"play": _play(g)
 		"coach":
 			g.box(2.8, 2.9, 20.4, 0, 1.75, 0, Color("dfe3e6")).box(2.84, 1.0, 19.6, 0, 2.1, 0, GLASS).box(2.86, 0.3, 20.44, 0, 1.25, 0, W).box(2.4, 0.3, 19, 0, 3.3, 0, Color("9ea3a9"))
 			for k in 4: g.box(2.88, 2.1, 1.3, 0, 1.6, -7.5 + k * 5, Color("c3c9ce"))
@@ -176,6 +269,47 @@ static func _build(name: String) -> ArrayMesh:
 	return g.done()
 
 
+## A set of the painted steel machines found in Bengaluru's parks, on a rubber floor. Our own shapes.
+static func _gym(g: Geo) -> void:
+	var B := Color("2f6fc0"); var Y := Color("f5b81e"); var R := Color("e2452b"); var K := Color("2b2a3f")
+	g.box(14, 0.08, 10, 0, 0.04, 0, Color("b5654a")).box(14.3, 0.12, 0.2, 0, 0.06, 5.05, CREAM).box(14.3, 0.12, 0.2, 0, 0.06, -5.05, CREAM).box(0.2, 0.12, 10.2, 7.05, 0.06, 0, CREAM).box(0.2, 0.12, 10.2, -7.05, 0.06, 0, CREAM)
+	# pull-up bars at two heights
+	for x in [-6.0, -4.4, -2.8]: g.cyl(0.06, 0.06, 2.5 if x < -4.0 else 2.0, x, 1.25 if x < -4.0 else 1.0, -3.2, B, 6)
+	g.box(1.6, 0.06, 0.06, -5.2, 2.45, -3.2, Y).box(1.6, 0.06, 0.06, -3.6, 1.95, -3.2, Y)
+	# air walker: a frame with two swinging foot rests
+	for x in [0.2, 2.2]: g.cyl(0.07, 0.07, 1.5, x, 0.75, -3.2, Y, 6)
+	g.box(2.1, 0.08, 0.08, 1.2, 1.5, -3.2, Y).box(1.2, 0.06, 0.06, 1.2, 1.25, -2.75, K)
+	for s in [-1.0, 1.0]: g.box(0.07, 1.15, 0.07, 1.2 + s * 0.28, 0.9, -3.2 + s * 0.28, B, 0.0, s * 0.45).box(0.24, 0.06, 0.5, 1.2 + s * 0.28, 0.36, -3.2 + s * 0.55, K)
+	# twister: three turning plates round a post
+	g.cyl(0.08, 0.08, 1.5, 5.0, 0.75, -2.8, B, 6).cyl(0.36, 0.36, 0.05, 5.0, 1.3, -2.8, Y, 10)
+	for k in 3: g.cyl(0.24, 0.24, 0.08, 5.0 + sin(k * 2.094) * 0.75, 0.22, -2.8 + cos(k * 2.094) * 0.75, R, 9)
+	# chest press: two seats back to back
+	g.cyl(0.09, 0.09, 2.0, -4.2, 1.0, 2.2, Y, 6)
+	for s in [-1.0, 1.0]:
+		g.box(0.45, 0.07, 0.42, -4.2 + s * 0.75, 0.55, 2.2, B).box(0.07, 0.6, 0.42, -4.2 + s * 0.5, 0.95, 2.2, B).box(0.07, 0.5, 0.07, -4.2 + s * 0.75, 0.3, 2.2, K)
+		for z in [-0.42, 0.42]: g.box(1.0, 0.06, 0.06, -4.2 + s * 0.6, 1.65, 2.2 + z, R).box(0.06, 0.6, 0.06, -4.2 + s * 1.1, 1.35, 2.2 + z, R)
+	# leg press and exercise cycle
+	g.cyl(0.08, 0.08, 1.3, 0.2, 0.65, 2.2, B, 6).box(0.45, 0.07, 0.45, -0.7, 0.55, 2.2, Y).box(0.07, 0.6, 0.45, -0.95, 0.9, 2.2, Y).box(0.07, 0.4, 0.5, 0.1, 0.6, 2.2, K).box(0.8, 0.06, 0.06, -0.3, 0.4, 2.2, B)
+	g.box(0.08, 0.9, 0.08, 4.0, 0.45, 2.4, R).box(0.35, 0.08, 0.28, 4.0, 0.92, 2.4, K).box(0.08, 1.15, 0.08, 4.75, 0.58, 2.4, R).box(0.06, 0.06, 0.6, 4.75, 1.15, 2.4, K).box(0.8, 0.08, 0.08, 4.4, 0.35, 2.4, R).cyl(0.22, 0.22, 0.06, 4.5, 0.42, 2.4, Y, 10, Basis(Vector3.RIGHT, PI / 2))
+
+
+static func _play(g: Geo) -> void:
+	var B := Color("2f6fc0"); var Y := Color("f5b81e"); var R := Color("e2452b"); var S := Color("d9b98a")
+	g.box(10, 0.06, 8, 0, 0.03, 0, S)
+	# slide
+	for q in [[-3.6, -1.6], [-2.6, -1.6], [-3.6, -0.6], [-2.6, -0.6]]: g.cyl(0.06, 0.06, 2.3, q[0], 1.15, q[1], B, 6)
+	g.box(1.1, 0.08, 1.1, -3.1, 1.5, -1.1, Y).prism(1.5, 0.6, 1.4, -3.1, 2.55, -1.1, R).box(0.7, 0.07, 2.9, -3.1, 0.82, 0.85, Y, 0.0, 0.5)
+	for s in [-0.37, 0.37]: g.box(0.06, 0.22, 2.9, -3.1 + s, 0.92, 0.85, R, 0.0, 0.5)
+	for k in 5: g.box(0.7, 0.05, 0.05, -3.1, 0.3 + k * 0.28, -2.15 + k * 0.1, B)
+	# swings
+	for x in [0.6, 4.0]:
+		for s in [-1.0, 1.0]: g.cyl(0.06, 0.06, 2.6, x, 1.2, s * 0.55, R, 6, Basis(Vector3.RIGHT, -s * 0.45))
+	g.box(3.6, 0.08, 0.08, 2.3, 2.38, 0, R)
+	for x in [1.6, 3.0]:
+		for s in [-0.2, 0.2]: g.box(0.025, 1.8, 0.025, x + s, 1.48, 0, Color("3a3850"))
+		g.box(0.5, 0.05, 0.22, x, 0.56, 0, Y)
+
+
 ## Trees carry their sway in vertex alpha: nothing at the trunk, most at the leaf tips.
 static func _tree(g: Geo, name: String) -> void:
 	var bark := Color(0.40, 0.29, 0.24, 0.0)
@@ -190,8 +324,9 @@ static func _tree(g: Geo, name: String) -> void:
 				g.add(m, Color(0.34 + q * 0.03, 0.55 + q * 0.03, 0.25, 0.4 + q * 0.3), t * p)
 		for k in 4: g.ball(Vector3(0.18, 0.2, 0.18), 0.55 + cos(k * 1.57) * 0.28, 8.0, sin(k * 1.57) * 0.28, Color(0.55, 0.62, 0.25, 0.3), 6, 3)
 		return
-	var leaf := Color("4f8f3c") if name != "pink" else Color("e88bb4")
-	var dark := Color("37702f") if name != "pink" else Color("cf6a9c")
+	if name == "pink": _trumpet(g, bark); return
+	var leaf := Color("4f8f3c")
+	var dark := Color("37702f")
 	var wide := name == "rain"
 	g.cyl(0.42 if wide else 0.24, 0.24 if wide else 0.15, 4.2 if wide else 3.0, 0, 2.1 if wide else 1.5, 0, bark, 7)
 	var limbs := 5 if wide else 3
@@ -216,3 +351,20 @@ static func _tree(g: Geo, name: String) -> void:
 			g.v[q] = p + g.n[q] * h
 			var u := clampf(0.5 + g.n[q].y * 0.5, 0.0, 1.0)
 			g.c[q] = Color(lerpf(dark.r * 0.62, leaf.r * 1.12, u), lerpf(dark.g * 0.62, leaf.g * 1.12, u), lerpf(dark.b * 0.7, leaf.b * 1.05, u), 0.3 + 0.5 * u)
+
+
+## Tabebuia rosea, the pink trumpet tree: a tall bare trunk, then flowers and hardly a leaf, in loose uneven clouds.
+static func _trumpet(g: Geo, bark: Color) -> void:
+	g.cyl(0.2, 0.13, 3.2, 0, 1.6, 0, bark, 6)
+	for k in 4:
+		var a := TAU * k / 4.0 + 0.5
+		g.cyl(0.1, 0.04, 2.7, sin(a) * 0.75, 4.2, cos(a) * 0.75, bark, 5, Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.55))
+	var rng := RandomNumberGenerator.new(); rng.seed = 21
+	var pale := Color("ffc4dc"); var mid := Color("f08dba"); var deep := Color("c9568f")
+	for k in 9:
+		var a := k * 2.4; var r := sqrt(float(k) / 9.0) * 2.5; var s := rng.randf_range(0.95, 1.45); var o := g.v.size()
+		g.ball(Vector3(s * 1.1, s * 0.75, s * 1.1), cos(a) * r, 6.3 - r * 0.62 + rng.randf_range(-0.35, 0.5), sin(a) * r, mid, 6, 2)
+		for q in range(o, g.v.size()):
+			var p := g.v[q]; g.v[q] = p + g.n[q] * sin(p.x * 11.3 + p.y * 8.1 + p.z * 6.7) * 0.24
+			var u := clampf(0.5 + g.n[q].y * 0.55 + sin(p.x * 23.0 + p.z * 19.0) * 0.16, 0.0, 1.0); var c := deep.lerp(mid, u * 2.0) if u < 0.5 else mid.lerp(pale, u * 2.0 - 1.0)
+			g.c[q] = Color(c.r, c.g, c.b, 0.3 + 0.5 * u)

@@ -5,7 +5,7 @@ render_mode ambient_light_disabled, specular_disabled, fog_disabled, cull_back;
 varying vec4 v_c; varying float v_y;
 uniform float near_fade = 4.0; uniform float near_y = 1.6;
 void vertex() {
-	v_c = COLOR; if (min(COLOR.r, min(COLOR.g, COLOR.b)) > 0.97 && INSTANCE_CUSTOM.r + INSTANCE_CUSTOM.g + INSTANCE_CUSTOM.b > 0.001) v_c.rgb = INSTANCE_CUSTOM.rgb; v_y = VERTEX.y; v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cam = CAMERA_POSITION_WORLD; v_depth = -(VIEW_MATRIX * vec4(v_wp, 1.0)).z;
+	v_c = COLOR; if (min(COLOR.r, min(COLOR.g, COLOR.b)) > 0.97 && INSTANCE_CUSTOM.r + INSTANCE_CUSTOM.g + INSTANCE_CUSTOM.b > 0.001) v_c.rgb = INSTANCE_CUSTOM.rgb; v_y = VERTEX.y; VERTEX += raise(MODEL_MATRIX, land((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz)); v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cam = CAMERA_POSITION_WORLD; v_depth = -(VIEW_MATRIX * vec4(v_wp, 1.0)).z;
 }
 void fragment() {
 	// Leaves and posts right at the lens break up into dots instead of filling the view.

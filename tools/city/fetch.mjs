@@ -1,6 +1,7 @@
 // Download the open map data the Bengaluru city is built from. node tools/city/fetch.mjs <folder>
 // Road lines, water, parks, railways and place names are © OpenStreetMap contributors (ODbL).
 // Only the geometry is used: the look of the streets and of the in-game map is Dustline's own.
+import { ZOOM, tileAt } from './relief.mjs';
 import { existsSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 
 const out = process.argv[2] || 'build/osm';
@@ -33,5 +34,14 @@ async function get([name, q], k) {
   }
   throw new Error(`could not download ${name}`);
 }
+// Smaller things along the streets, from the same open map.
+mkdirSync(`${out}/extra/dem`, { recursive: true });
+jobs.push(['extra/gyms', `(nwr["leisure"="fitness_station"]${bb};nwr["leisure"="playground"]${bb};);out center tags;`], ['extra/trees', `node["natural"="tree"]["species"]${bb};out;`],
+  ['extra/pois', `(nwr["shop"="mall"]${bb};nwr["amenity"~"^(hospital|college|university|police|bus_station|marketplace|library|theatre)$"]["name"]${bb};nwr["tourism"~"^(museum|attraction|gallery|zoo)$"]["name"]${bb};nwr["leisure"="stadium"]["name"]${bb};);out center tags;`]);
+// Bus stops and the routes that use them: github.com/Vonter/bmtc-gtfs by Vivek Matthew, Open Database Licence.
+// Ground heights: Terrain Tiles on AWS (Mapzen, from SRTM and other open surveys).
+const save = async (url, file) => { if (existsSync(file)) return; const r = await fetch(url, { headers: { 'User-Agent': 'game-map-builder/1.0' } }); if (!r.ok) throw new Error(`${r.status} for ${url}`); writeFileSync(file, Buffer.from(await r.arrayBuffer())); };
+await save('https://raw.githubusercontent.com/Vonter/bmtc-gtfs/main/geojson/stops.geojson', `${out}/extra/stops.geojson`);
+{ const [x0, y1] = tileAt(S - 0.02, W - 0.02).map(Math.floor), [x1, y0] = tileAt(N + 0.02, E + 0.03).map(Math.floor); for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) await save(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${ZOOM}/${x}/${y}.png`, `${out}/extra/dem/${x}_${y}.png`); }
 let next = 0;
 await Promise.all([0, 1].map(async (k) => { while (next < jobs.length) await get(jobs[next++], k); }));

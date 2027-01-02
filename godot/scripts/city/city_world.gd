@@ -39,6 +39,8 @@ var at := Vector2i(1 << 20, 0)
 var near := 2              # cells with everything
 var reach := 5             # cells with streets and buildings
 var metro_in := {}
+var pinks_in := {}
+var sports_in := {}
 var rail_in := {}
 var marks := {}
 var halts := {}
@@ -52,15 +54,20 @@ var rain: MeshInstance3D
 
 class Cell:
 	var root: Node3D
+	var room: AABB             # where it is once lifted onto its hill, for the renderer
 	var stage := 0
+	var close := true
 	var posts := PackedFloat32Array()
 	var detail: Array = []
+	var roof: Array = []       # tanks and plant, too small to see from far off
 	var folk := PackedVector2Array()
 	var stalls := PackedVector2Array()
 
 
 func setup(c: Data) -> void:
-	city = c
+	city = c; Kit.set_land(c)
+	for p in c.pinks: _list(pinks_in, c.cell_at(p[0], p[1]), Vector2(p[0], p[1]))
+	for p in c.sports: _list(sports_in, c.cell_at(p[0], p[1]), p)
 	env = Gfx.environment()
 	env.background_mode = Environment.BG_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -82,8 +89,8 @@ func setup(c: Data) -> void:
 	g.set_shader_parameter("town_box", Vector4(city.x0, city.z0, city.nx * city.cell, city.nz * city.cell))
 	# One sheet of ground follows the car; parks, runways and lakes lie on it.
 	sheet = MeshInstance3D.new()
-	var pm := PlaneMesh.new(); pm.size = Vector2(7000, 7000); pm.subdivide_width = 10; pm.subdivide_depth = 10
-	sheet.mesh = pm; sheet.material_override = Kit.mat("city_ground"); sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sheet.position.y = -0.06
+	sheet.mesh = _carpet(); sheet.material_override = Kit.mat("city_ground"); sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sheet.position.y = -0.14
+	sheet.custom_aabb = AABB(Vector3(-4000, -600, -4000), Vector3(8000, 1200, 8000))
 	add_child(sheet)
 	_flat(city.parkv, city.parki, -0.04, _ground_mat(0.9994, 1.0, 0.0))
 	_flat(city.runwayv, city.runwayi, -0.02, _ground_mat(0.999, 0.0, 1.0))
@@ -95,6 +102,28 @@ func setup(c: Data) -> void:
 	for l in city.rails.size() - 1:
 		for i in range(city.rails[l], city.rails[l + 1] - 1):
 			_file(rail_in, city.railv[i], city.railv[i + 1], i)
+
+
+## The ground: small squares close by, where it has to fit the streets, and bigger ones further off.
+func _carpet() -> ArrayMesh:
+	var v := PackedVector3Array(); var ix := PackedInt32Array()
+	for L in [[300.0, 12.5, 0.0], [1200.0, 50.0, 287.5], [3600.0, 200.0, 1150.0]]:
+		var n := int(L[0] * 2.0 / L[1]); var o := v.size(); var low := -0.3 if L[2] > 0.0 else 0.0
+		for j in n + 1: for i in n + 1: v.append(Vector3(-L[0] + i * L[1], low, -L[0] + j * L[1]))
+		for j in n:
+			for i in n:
+				var x: float = -L[0] + (i + 0.5) * L[1]; var z: float = -L[0] + (j + 0.5) * L[1]
+				if maxf(absf(x), absf(z)) + L[1] * 0.5 <= L[2]: continue
+				var k := o + j * (n + 1) + i
+				ix.append_array(PackedInt32Array([k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1]))
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
+func _list(into: Dictionary, c: Vector2i, v) -> void:
+	if not into.has(c): into[c] = []
+	into[c].append(v)
 
 
 func _file(into: Dictionary, a: Vector2, b: Vector2, v) -> void:
@@ -127,7 +156,7 @@ func _flat(v: PackedVector2Array, i: PackedInt32Array, y: float, m: Material) ->
 		var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		var mi := MeshInstance3D.new(); mi.mesh = am; mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = 5200.0
+		mi.visibility_range_end = 5200.0; mi.custom_aabb = AABB(Vector3(c.x * 3000.0 - 1500.0, -500, c.y * 3000.0 - 1500.0), Vector3(6000, 1000, 6000))
 		add_child(mi)
 
 
@@ -140,7 +169,7 @@ func set_time(t: String) -> void:
 	R.global_shader_parameter_set("fx_sky", Gfx.lin(Color(T.sky)))
 	R.global_shader_parameter_set("fx_sun", Gfx.lin(Color(T.sun)) * (0.35 if T.night else 1.0))
 	R.global_shader_parameter_set("fx_sun_dir", L)
-	R.global_shader_parameter_set("fx_misc", Vector4(1.0, 1.0 if t == "rain" else 0.0, 0.0, 1.0))
+	R.global_shader_parameter_set("fx_misc", Vector4(1.0, 1.0 if t == "rain" else 0.0, _base, 1.0))
 	env.background_color = Color(T.low)
 	sky_mat.set_shader_parameter("top", Gfx.lin(Color(T.sky)))
 	sky_mat.set_shader_parameter("low", Gfx.lin(Color(T.low)))
@@ -156,6 +185,9 @@ func set_time(t: String) -> void:
 	w.set_shader_parameter("col", Gfx.lin(Color("#4f8f8c")) * (0.25 if T.night else 1.0))
 	if rain: rain.visible = t == "rain"
 	elif t == "rain": _rain()
+
+
+var _base := 0.0
 
 
 func _rain() -> void:
@@ -181,13 +213,15 @@ func set_quality(q: int) -> void:
 func update(t: float, cam: Vector3, car) -> void:
 	dome.position = cam
 	sky_mat.set_shader_parameter("t", t)
-	sheet.position.x = snappedf(cam.x, 350.0); sheet.position.z = snappedf(cam.z, 350.0)
+	sheet.position.x = snappedf(cam.x, 200.0); sheet.position.z = snappedf(cam.z, 200.0)
 	if rain and rain.visible:
 		weather.set_shader_parameter("t", t); weather.set_shader_parameter("cam", cam)
 	var R := RenderingServer
-	R.global_shader_parameter_set("fx_car", Vector4(car.x, car.y, car.z, car.speed))
+	var up: float = city.land(car.x, car.z)
+	if absf(up - _base) > 4.0: _base = up; R.global_shader_parameter_set("fx_misc", Vector4(1.0, 1.0 if time == "rain" else 0.0, _base, 1.0))
+	R.global_shader_parameter_set("fx_car", Vector4(car.x, car.y + up, car.z, car.speed))
 	R.global_shader_parameter_set("fx_car_v", Vector4(car.vx, 0.0, car.vz, t))
-	R.global_shader_parameter_set("ink_head", Vector3(car.x, car.y, car.z))
+	R.global_shader_parameter_set("ink_head", Vector3(car.x, car.y + up, car.z))
 	R.global_shader_parameter_set("ink_head_dir", Vector2(sin(car.yaw), cos(car.yaw)))
 	# Look ahead at speed, so the next streets are ready first.
 	_want(car.x + car.vx * 2.0, car.z + car.vz * 2.0)
@@ -209,12 +243,22 @@ func _want(x: float, z: float) -> void:
 			if d > reach + 0.5 or not city.has(k): continue
 			var full := maxi(absi(i), absi(j)) <= near
 			if not cells.has(k):
-				var n := Cell.new(); n.root = Node3D.new(); add_child(n.root)
+				var n := Cell.new(); n.root = Node3D.new(); add_child(n.root); n.room = _room(k)
 				cells[k] = n
 			for q in cells[k].detail: q.visible = maxi(absi(i), absi(j)) <= near + 1
+			cells[k].close = maxi(absi(i), absi(j)) <= mini(near, 2)
+			for q in cells[k].roof: q.visible = cells[k].close
 			if cells[k].stage < (4 if full else 2): queue.append([d, k, 4 if full else 2])
 	queue.sort_custom(func(a, b): return a[0] < b[0])
 	_marks(x, z)
+
+
+func _room(k: Vector2i) -> AABB:
+	var o := city.corner(k); var lo := 1e9; var hi := -1e9
+	for i in 5:
+		for j in 5:
+			var h: float = city.land(o.x + i * 50.0, o.y + j * 50.0); lo = minf(lo, h); hi = maxf(hi, h)
+	return AABB(Vector3(o.x - 60.0, lo - 8.0, o.y - 60.0), Vector3(city.cell + 120.0, hi - lo + 100.0, city.cell + 120.0))
 
 
 ## Build for up to this many microseconds. True when nothing is left.
@@ -309,7 +353,7 @@ func _mesh(c: Cell, v: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVe
 	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_COLOR] = col; a[Mesh.ARRAY_INDEX] = ix
 	if not uv2.is_empty(): a[Mesh.ARRAY_TEX_UV2] = uv2
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = Kit.mat(mat)
+	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = Kit.mat(mat); mi.custom_aabb = c.room
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	c.root.add_child(mi)
 	return mi
@@ -350,7 +394,7 @@ func _multi(c: Cell, mesh: String, mat: Material, buf: PackedFloat32Array, custo
 	if buf.is_empty(): return null
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = custom
 	mm.mesh = Kit.mesh(mesh); mm.instance_count = buf.size() / (20 if custom else 16); mm.buffer = buf
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat; mi.custom_aabb = c.room
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	c.root.add_child(mi)
 	return mi
@@ -382,7 +426,7 @@ func _buildings(c: Cell, k: Vector2i) -> void:
 	_multi(c, "unit", Kit.mat("city_build"), buf, true)
 	for e in [["tank", tank], ["plant", plant]]:
 		var m := _multi(c, e[0], Kit.mat("city_prop"), e[1], true, false)
-		if m: c.detail.append(m)
+		if m: m.visible = c.close; c.roof.append(m)
 
 
 var _v: PackedVector3Array
@@ -494,7 +538,7 @@ func _sides(c: Cell, k: Vector2i, tall := false) -> void:
 	if not si.is_empty():
 		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = sv; a[Mesh.ARRAY_INDEX] = si
 		var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		var sh := MeshInstance3D.new(); sh.mesh = am; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		var sh := MeshInstance3D.new(); sh.mesh = am; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; sh.material_override = Kit.mat("city_side"); sh.custom_aabb = c.room
 		c.root.add_child(sh)
 
 
@@ -520,11 +564,16 @@ func _metro(c: Cell, i: int, _line: int) -> void:
 func _props(c: Cell, k: Vector2i) -> void:
 	var id := city.id(k); var org := city.corner(k); var u := city.cell / 255.0; var P := city.pts
 	var B := {}
-	for n in ["rain", "round", "pink", "palm", "lamp", "stall", "walker", "sari", "auto", "hatch", "suv", "bike", "shelter"]: B[n] = PackedFloat32Array()
+	for n in ["rain", "round", "pink", "palm", "lamp", "stall", "walker", "sari", "auto", "hatch", "suv", "bike", "shelter", "flag", "petals", "gym", "play", "signal", "bench", "bin", "board", "arrow"]: B[n] = PackedFloat32Array()
 	var rng := RandomNumberGenerator.new(); rng.seed = id * 7919 + 13
 	for q in range(city.cti[id], city.cti[id + 1]):
 		if rng.randf() > crowd: continue
-		_tree(c, B, rng, org.x + city.tx[q] * u, org.y + city.tz[q] * u, 0.0)
+		var tx := org.x + city.tx[q] * u; var tz := org.y + city.tz[q] * u
+		# Some corners of the parks are planted with trumpet trees, whole groves at a time.
+		_tree(c, B, rng, tx, tz, 0.0, false, maxf(_blossom(-1, Vector2(tx, tz)), 0.55 if hash(Vector2i(floori(tx / 90.0), floori(tz / 90.0))) % 9 == 0 else 0.05))
+	for p in pinks_in.get(k, []): _tree(c, B, rng, p.x, p.y, 0.0, false, 1.0)
+	_halts(c, k, B, rng)
+	_sports(c, k, B, rng)
 	for q in range(city.csi[id], city.csi[id + 1]):
 		var i := city.cs[q]; var e := city.pe[i]; var f := city.ef[e]; var cls := city.ec[e]
 		if f & (2 | 4 | 32) or cls == 0: continue
@@ -533,14 +582,19 @@ func _props(c: Cell, k: Vector2i) -> void:
 		if hi <= lo: continue
 		var d := (P[i + 1] - P[i]).normalized(); var l := Vector2(d.y, -d.x); var zn := city.ez[e]; var yaw := atan2(d.x, d.y)
 		var busy_k: float = [1.6, 1.3, 0.8, 0.6, 1.0, 0.8, 0.6, 0.3][zn] * crowd
+		var pinky := _blossom(e, P[i])
 		for side: float in [1.0, -1.0]:
+			var stops := PackedFloat32Array()
+			for h in city.halts_on(e): if (city.hs[h] == 1) == (side > 0): stops.append(city.ht[h])
 			if side < 0 and f & 8:
 				# Flowering trees along planted medians
 				if city.em[e] * 0.05 > 1.2:
 					var sm := ceilf(lo / 15.0) * 15.0
 					while sm < hi:
 						var pm := P[i] + d * (sm - s0) - l * (hw + city.em[e] * 0.05)
-						if rng.randf() < 0.7: _put(B["pink" if zn in [1, 2, 4] and rng.randf() < 0.5 else "round"], pm.x, 0.2, pm.y, rng.randf() * TAU, 0.8, 0.8, 0.8, Color.WHITE)
+						if rng.randf() < 0.75:
+							if rng.randf() < maxf(pinky, 0.5 if zn in [1, 2, 4] else 0.2): _pink(B, pm.x, pm.y, 0.3, rng.randf() * TAU, 0.85)
+							else: _put(B["round"], pm.x, 0.2, pm.y, rng.randf() * TAU, 0.8, 0.8, 0.8, Color.WHITE)
 						sm += 15.0
 				continue
 			if city.pf[i] & (1 if side > 0 else 2): continue
@@ -549,16 +603,19 @@ func _props(c: Cell, k: Vector2i) -> void:
 			while s < hi:
 				var n := int(s / step); var r := rng.randf(); var o := P[i] + d * (s - s0)
 				var edge := o + l * side * (hw + 0.55); var mid := o + l * side * (hw + wk * 0.62); var face := yaw - PI / 2 * side
+				var at_stop := false
+				for w in stops: if absf(w - s) < 9.0: at_stop = true
+				if at_stop:
+					s += step; continue
 				if (cls <= 4 and n % 5 == (0 if side > 0 else 2)) or (cls > 4 and side > 0 and n % 6 == 0):
 					_prop(B.lamp, edge.x, 0.1, edge.y, face, 1, 1 if cls <= 4 else 0.8, 1 if cls <= 4 else 0.7, Color.WHITE)
 					c.posts.append_array(PackedFloat32Array([edge.x, edge.y, 0.12, 8.0]))
-				elif r < [0.05, 0.16, 0.24, 0.1, 0.5, 0.26, 0.2, 0.16][zn]: _tree(c, B, rng, edge.x, edge.y, 0.1, zn == 4)
+				elif r < maxf([0.05, 0.16, 0.24, 0.1, 0.5, 0.26, 0.2, 0.16][zn], 0.42 if pinky > 0.5 else 0.0): _tree(c, B, rng, edge.x, edge.y, 0.1, zn == 4, pinky)
 				elif _arrival(mid): pass # keep the spots where you arrive clear
 				elif cls <= 4 and zn != 7 and r > 0.965:
 					c.stalls.append(mid)
 					_prop(B.stall, mid.x, 0.12, mid.y, face, 1, 1, 1, Color(["e2452b", "ffc52e", "2b8c96", "57a845", "2f6fc0"][rng.randi() % 5]))
 					c.posts.append_array(PackedFloat32Array([mid.x, mid.y, 0.9, 3.0]))
-				elif cls in [2, 3, 4] and zn < 7 and r > 0.958: _prop(B.shelter, mid.x, 0.12, mid.y, face, 1, 1, 0.8, Color.WHITE)
 				elif r > 0.55 and r < 0.55 + 0.2 * busy_k:
 					var cl := Color.from_hsv(rng.randf(), rng.randf_range(0.35, 0.8), rng.randf_range(0.6, 0.98))
 					mid += Vector2(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.4, 0.4)); c.folk.append(mid)
@@ -573,11 +630,11 @@ func _props(c: Cell, k: Vector2i) -> void:
 					if kind != "bike":
 						for g: float in [1.0, -1.0]: c.posts.append_array(PackedFloat32Array([at_.x + d.x * g, at_.y + d.y * g, 0.72, 2.0]))
 				s += step
+	_signs(c, k, B)
 	for n in B:
 		var tree: bool = n in ["rain", "round", "pink", "palm"]
-		var m := _multi(c, n, _leaf() if tree else Kit.mat("city_prop"), B[n], not tree, n != "lamp")
+		var m := _multi(c, n, _leaf() if tree else Kit.mat("city_prop"), B[n], not tree, not n in ["lamp", "petals", "arrow"])
 		if m: c.detail.append(m)
-	_signs(c, k)
 
 
 func _arrival(p: Vector2) -> bool:
@@ -591,10 +648,11 @@ func _leaf() -> ShaderMaterial:
 	return m
 
 
-func _tree(c: Cell, B: Dictionary, rng: RandomNumberGenerator, x: float, z: float, y: float, big := false) -> void:
+func _tree(c: Cell, B: Dictionary, rng: RandomNumberGenerator, x: float, z: float, y: float, big := false, pinky := 0.05) -> void:
 	var r := rng.randf(); var n := "round"
+	if rng.randf() < pinky:
+		_pink(B, x, z, y, rng.randf() * TAU, rng.randf_range(0.85, 1.25)); c.posts.append_array(PackedFloat32Array([x, z, 0.34, 4.0])); return
 	if r < (0.55 if big else 0.3): n = "rain"
-	elif r > 0.95: n = "pink"
 	elif r > 0.84: n = "palm"
 	var s := rng.randf_range(0.8, 1.2)
 	var t := rng.randf_range(0.86, 1.1)
@@ -602,33 +660,156 @@ func _tree(c: Cell, B: Dictionary, rng: RandomNumberGenerator, x: float, z: floa
 	c.posts.append_array(PackedFloat32Array([x, z, 0.36, 4.0]))
 
 
-## Green boards with the street's real name, one where it leaves each main junction.
-func _signs(c: Cell, k: Vector2i) -> void:
+func _pink(B: Dictionary, x: float, z: float, y: float, yaw: float, s: float) -> void:
+	_put(B.pink, x, y, z, yaw, s, s, s, Color.WHITE); _prop(B.petals, x, 0.16, z, yaw, s, 1, s, Color.BLACK)
+
+
+## How likely a tree here is a pink trumpet tree. Known places for them come from tools/city/places.mjs, and about
+## one named street in seven is planted with little else, as in the real layouts.
+func _blossom(e: int, p: Vector2) -> float:
+	for b in city.bloom: if p.distance_squared_to(Vector2(b.x, b.z)) < b.r * b.r: return 0.6
+	if e >= 0 and city.en[e] > 0 and city.ez[e] in [1, 2, 4, 5, 6] and hash(city.names[city.en[e]]) % 7 == 0: return 0.75
+	return 0.07
+
+
+func _text(c: Cell, s: String, size: int, px: float, at: Vector3, yaw: float, far: float, col := Color("f6f0e0"), font := "body-bold") -> Label3D:
+	var t := Label3D.new(); t.text = s; t.font = load("res://assets/fonts/%s.woff2" % font); t.font_size = size; t.pixel_size = px; t.outline_size = 0; t.double_sided = false
+	t.position = at + Vector3(0, city.land(at.x, at.z), 0); t.rotation.y = yaw; t.visibility_range_end = far; t.modulate = col
+	c.root.add_child(t); c.detail.append(t)
+	return t
+
+
+## Bus stops where they really are, with their names and a few of the routes that call there.
+func _halts(c: Cell, k: Vector2i, B: Dictionary, rng: RandomNumberGenerator) -> void:
+	var id := city.id(k)
+	for h in range(city.chi[id], city.chi[id + 1]):
+		var e := city.he[h]; var side := 1.0 if city.hs[h] else -1.0; var q := city.along(e, city.ht[h]); var d: Vector2 = q[1]; var l := Vector2(d.y, -d.x) * side
+		var wide := city.ec[e] <= 4; var big: bool = wide and city.hc[h] >= 3; var face := atan2(-l.x, -l.y)
+		var p: Vector2 = q[0] + l * (city.ew[e] * 0.1 + (1.5 if big else 0.75))
+		if _arrival(p): continue
+		var nm: String = city.names[city.hn[h]]; var out := Vector2(sin(face), cos(face))
+		if big:
+			_prop(B.shelter, p.x, 0.12, p.y, face, 1, 1, 0.8, Color.WHITE)
+			for g: float in [3.3, -3.3]: c.posts.append_array(PackedFloat32Array([p.x + d.x * g - out.x * 0.5, p.y + d.y * g - out.y * 0.5, 0.2, 3.0]))
+			_prop(B.bin, p.x + d.x * 4.2, 0.12, p.y + d.y * 4.2, face, 1, 1, 1, Color.WHITE)
+			var f := p + out * 0.9
+			_text(c, nm, 60, minf(0.0085, 6.6 / maxf(1.0, nm.length() * 34.0)), Vector3(f.x, 3.46, f.y), face, 120.0)
+			_text(c, "Bus  " + city.names[city.hr[h]], 44, 0.0062, Vector3(f.x, 3.05, f.y), face, 60.0, Color("ffc52e"))
+			for i in rng.randi() % 4:
+				var w := p + d * rng.randf_range(-2.6, 2.6) + out * rng.randf_range(0.1, 0.7); c.folk.append(w)
+				_prop(B["sari" if rng.randf() < 0.4 else "walker"], w.x, 0.13, w.y, face + rng.randf_range(-0.7, 0.7), 1, rng.randf_range(0.92, 1.06), 1, Color.from_hsv(rng.randf(), 0.6, 0.85))
+		else:
+			_prop(B.flag, p.x, 0.1, p.y, face + PI / 2, 1, 1, 1, Color.WHITE); c.posts.append_array(PackedFloat32Array([p.x, p.y, 0.1, 3.0]))
+			for g: float in [1.0, -1.0]:
+				var v := Vector2(sin(face + PI / 2 * g), cos(face + PI / 2 * g)) * 0.05
+				_text(c, nm, 48, minf(0.0062, 1.8 / maxf(1.0, nm.length() * 27.0)), Vector3(p.x + v.x, 2.94, p.y + v.y), face + PI / 2 * g, 45.0)
+				_text(c, "Bus  " + city.names[city.hr[h]].split("  ")[0], 40, 0.0055, Vector3(p.x + v.x, 2.7, p.y + v.y), face + PI / 2 * g, 35.0, Color("ffc52e"))
+
+
+## Open-air gyms and playgrounds, with someone using them.
+func _sports(c: Cell, k: Vector2i, B: Dictionary, rng: RandomNumberGenerator) -> void:
+	for s in sports_in.get(k, []):
+		var p := Vector2(s[0], s[1]); var yaw: float = s[2]; var f := Vector2(sin(yaw), cos(yaw)); var l := Vector2(f.y, -f.x); var gym: bool = int(s[3]) == 0
+		var at_ := func(x: float, z: float) -> Vector2: return p + l * x + f * z
+		_prop(B["gym" if gym else "play"], p.x, 0.02, p.y, yaw, 1, 1, 1, Color.WHITE)
+		for q in ([[-5.2, -3.2], [-3.6, -3.2], [0.2, -3.2], [2.2, -3.2], [5, -2.8], [-4.2, 2.2], [-0.3, 2.2], [4.4, 2.4]] if gym else [[-3.1, -1.1], [-3.1, 1.0], [0.6, 0], [4, 0]]):
+			var w: Vector2 = at_.call(q[0], q[1]); c.posts.append_array(PackedFloat32Array([w.x, w.y, 0.3, 2.0]))
+		for x in [-5.0, 0.0, 5.0] if gym else [-3.0, 3.0]:
+			var w: Vector2 = at_.call(x, 6.0 if gym else 4.8); _prop(B.bench, w.x, 0.0, w.y, yaw + PI, 1, 1, 1, Color.WHITE)
+		for q in ([[-5.2, -2.7], [1.2, -3.2], [5.0, -2.1], [-3.4, 2.2], [3.9, 2.4], [6.0, 4.0]] if gym else [[-3.1, 2.6], [1.6, 0.6], [2, 3]]):
+			if rng.randf() > 0.6 * crowd: continue
+			var w: Vector2 = at_.call(q[0], q[1]); c.folk.append(w)
+			_prop(B["sari" if rng.randf() < 0.3 else "walker"], w.x, 0.3, w.y, rng.randf() * TAU, 1 if gym else 0.8, 1.0 if gym else 0.7, 1 if gym else 0.8, Color.from_hsv(rng.randf(), 0.65, 0.9))
+		var b: Vector2 = at_.call(7.9 if gym else 5.6, 5.2 if gym else 4.0); var nm: String = s[4] if s[4] != "" else ("Open-air gym" if gym else "Playground")
+		var wd := maxf(2.4, nm.length() * 0.17 + 0.4)
+		_plate(B, b, yaw, wd, 1.5, 0.85, Color("2c6b3a")); c.posts.append_array(PackedFloat32Array([b.x, b.y, 0.15, 3.0]))
+		_text(c, nm, 52, 0.0062, Vector3(b.x + f.x * 0.06, 2.1, b.y + f.y * 0.06), yaw, 80.0)
+		if s[4] != "": _text(c, "Open-air gym, free for all" if gym else "Playground", 36, 0.0056, Vector3(b.x + f.x * 0.06, 1.74, b.y + f.y * 0.06), yaw, 50.0, Color("ffc52e"))
+
+
+## A board on a post.
+func _plate(B: Dictionary, p: Vector2, yaw: float, w: float, y: float, h: float, col: Color) -> void:
+	_prop(B.board, p.x, 0.0, p.y, yaw, 0.09, y + h, 0.06, Color("4b5160")); _prop(B.board, p.x, y, p.y, yaw, w, h, 0.09, col)
+
+
+## At junctions: a green board with each street's real name, its area and height above the sea, traffic signals on the
+## big ones, and on main roads an overhead board that says what lies ahead, left and right.
+func _signs(c: Cell, k: Vector2i, B: Dictionary) -> void:
 	var id := city.id(k); var n := 0; var seen := {}
-	for q in range(city.cni[id], city.cni[id + 1]):
-		var j := city.cn[q]
-		if city.nc[j] > 4 or city.nd[j] < 3 or n > 7: continue
+	var js: Array = Array(city.cn.slice(city.cni[id], city.cni[id + 1])).filter(func(j): return city.nc[j] <= 5 and city.nd[j] >= 3)
+	js.sort_custom(func(a, b): return city.nc[a] < city.nc[b])
+	for j: int in js:
+		var big := {}
+		for e in city.edges_at(j): if city.ec[e] <= 3 and not city.ef[e] & (4 | 32): big[city.en[e]] = true
 		for e in city.edges_at(j):
+			if city.ef[e] & (4 | 32) or city.el[e] < 30: continue
 			var nm: String = city.names[city.en[e]]
-			if nm == "" or seen.has(nm) or city.ef[e] & (4 | 32) or city.el[e] < 30: continue
-			seen[nm] = true; n += 1
 			var a := city.es[e]; var b := city.es[e + 1]; var first := city.ea[e] == j
 			var p := city.pts[a if first else b - 1]; var d := ((city.pts[a + 1] - p) if first else (city.pts[b - 2] - p)).normalized()
-			var l := Vector2(d.y, -d.x); var tr := (city.e0[e] if first else city.e1[e]) * 0.2
-			var o := p + d * (tr + 2.0) + l * (city.ew[e] * 0.1 + 0.8)
-			var g := Node3D.new(); g.position = Vector3(o.x, 0, o.y); g.rotation.y = atan2(-d.x, -d.y)
-			var w := maxf(2.2, nm.length() * 0.165 + 0.5)
-			var pole := MeshInstance3D.new(); pole.mesh = Kit.mesh("unit"); pole.material_override = Kit.mat("city_prop"); pole.scale = Vector3(0.09, 2.5, 0.09); g.add_child(pole)
-			var bd := MeshInstance3D.new(); bd.mesh = _board(); bd.material_override = Kit.mat("city_prop"); bd.scale = Vector3(w, 0.62, 0.08); bd.position = Vector3(0, 2.1, 0); g.add_child(bd)
-			var t := Label3D.new(); t.text = nm; t.font = load("res://assets/fonts/body-bold.woff2"); t.font_size = 46; t.pixel_size = 0.0062; t.outline_size = 0; t.position = Vector3(0, 2.41, 0.06)
-			t.visibility_range_end = 70.0; t.modulate = Color("f6f0e0"); g.add_child(t)
-			c.root.add_child(g); c.detail.append(g)
+			var l := Vector2(d.y, -d.x); var tr := (city.e0[e] if first else city.e1[e]) * 0.2; var hw := city.ew[e] * 0.1
+			if big.size() > 1 and city.nc[j] <= 3 and city.ec[e] <= 4 and not (city.ef[e] & 1 and first):
+				var g := p + d * (tr + 1.2) + l * (hw + 0.5)
+				_prop(B.signal, g.x, 0.1, g.y, atan2(d.x, d.y), 1, 1, 1, Color.WHITE); c.posts.append_array(PackedFloat32Array([g.x, g.y, 0.14, 6.0]))
+			if nm == "" or seen.has(nm) or n > 11: continue
+			seen[nm] = true; n += 1
+			var o := p + d * (tr + 2.4) + l * (hw + 0.8); var yaw := atan2(-d.x, -d.y)
+			var ref: String = city.names[city.er[e]]; var sub: String = game_area.call(o) if game_area.is_valid() else ""
+			sub = "  ·  ".join([ref, sub, "%d m up" % city.metres_up(o.x, o.y)].filter(func(t): return t != ""))
+			var w := maxf(2.4, maxf(nm.length() * 0.205, sub.length() * 0.115) + 0.5)
+			_plate(B, o, yaw, w, 2.1, 0.66, Color("1f6b4a")); _prop(B.board, o.x, 1.72, o.y, yaw, w, 0.38, 0.09, Color("f5c22e")); c.posts.append_array(PackedFloat32Array([o.x, o.y, 0.1, 3.0]))
+			for s: float in [1.0, -1.0]:
+				var v := Vector2(-d.x, -d.y) * 0.06 * s; var turn := yaw + (0.0 if s > 0 else PI)
+				_text(c, nm, 56, 0.0066, Vector3(o.x + v.x, 2.43, o.y + v.y), turn, 85.0)
+				_text(c, sub, 40, 0.0052, Vector3(o.x + v.x, 1.91, o.y + v.y), turn, 40.0, Color("23204a"))
+	_guide(c, k, B)
 
 
-static func _board() -> ArrayMesh:
-	if not Kit._made.has("board"):
-		var g := Kit.Geo.new(); g.box(1, 1, 1, 0, 0.5, 0, Color("1f6b4a")); Kit._made["board"] = g.done()
-	return Kit._made["board"]
+## One overhead board in a square at most, 45 m before the end of a main road.
+func _guide(c: Cell, k: Vector2i, B: Dictionary) -> void:
+	var id := city.id(k); var done := {}
+	for q in range(city.csi[id], city.csi[id + 1]):
+		var i := city.cs[q]; var e := city.pe[i]
+		if done.has(e) or city.ec[e] > 3 or city.ef[e] & (2 | 4 | 32) or city.el[e] < 110.0: continue
+		done[e] = true
+		for dir in ([1] if city.ef[e] & 1 else [1, -1]):
+			var j := city.eb[e] if dir > 0 else city.ea[e]
+			if city.nd[j] < 3 or city.nc[j] > 3: continue
+			var tr := (city.e1[e] if dir > 0 else city.e0[e]) * 0.2 + 45.0; var at_ := city.along(e, city.el[e] - tr if dir > 0 else tr); var p: Vector2 = at_[0]; var d: Vector2 = at_[1] * dir
+			if city.cell_at(p.x, p.y) != k: continue
+			var ways := {} # which ways the junction lets you go
+			for o in city.edges_at(j):
+				if o == e or city.ec[o] > 4: continue
+				var out := city.ea[o] == j
+				if city.ef[o] & 1 and not out: continue
+				var r: Vector2 = (city.pts[city.es[o] + 1] - city.pts[city.es[o]]) if out else (city.pts[city.es[o + 1] - 2] - city.pts[city.es[o + 1] - 1])
+				var t := d.angle_to(r); ways[0 if absf(t) < 0.7 else (-1 if t < 0.0 else 1)] = true
+			var rows := []
+			for w in [0, -1, 1]:
+				if not ways.has(w): continue
+				var best = null; var bd := 14000.0
+				for s in city.stops:
+					var u := Vector2(s.x - p.x, s.z - p.y); var l := u.length(); var t := d.angle_to(u)
+					if l < 900.0 or l > bd or (absf(t) > 0.6 if w == 0 else (t * w < 0.6 or t * w > 2.2)): continue
+					bd = l; best = s
+				if best: rows.append([w, best.name, "%.1f km" % (bd / 1000.0) if bd < 9950.0 else "%d km" % roundi(bd / 1000.0)])
+			if rows.size() < 2: continue
+			var l := Vector2(d.y, -d.x); var hw := city.ew[e] * 0.1; var yaw := atan2(-d.x, -d.y); var long := 0.0; var font: Font = load("res://assets/fonts/body-bold.woff2")
+			for r in rows: long = maxf(long, font.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * 0.0088 + font.get_string_size(r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x * 0.0082)
+			var w_ := maxf(long + 1.6, 4.4); var h_ := rows.size() * 0.72 + 0.3; var post := p + l * (hw + 0.7); var mid := p + l * (hw + 0.5 - w_ * 0.5)
+			_prop(B.board, post.x, 0.0, post.y, yaw, 0.24, 5.5 + h_, 0.24, Color("8b8f98")); c.posts.append_array(PackedFloat32Array([post.x, post.y, 0.2, 8.0]))
+			_prop(B.board, mid.x, 5.3, mid.y, yaw, w_, h_, 0.12, Color("14633f")); _prop(B.board, mid.x, 5.22, mid.y, yaw, w_ + 0.12, 0.08, 0.14, Color("f6f0e0"))
+			var face := Vector2(-d.x, -d.y) * 0.08; var right := Vector2(cos(yaw), -sin(yaw))
+			for r in rows.size():
+				var y := 5.3 + h_ - 0.5 - r * 0.72; var a := mid + face - right * (w_ * 0.5 - 0.45); var t := mid + face - right * (w_ * 0.5 - 0.85); var z_ := mid + face + right * (w_ * 0.5 - 0.3)
+				var m := B.arrow as PackedFloat32Array; var turn: float = -PI / 2 * rows[r][0]
+				var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, turn) * 1.25
+				m.append_array(PackedFloat32Array([bs.x.x, bs.y.x, bs.z.x, a.x, bs.x.y, bs.y.y, bs.z.y, y, bs.x.z, bs.y.z, bs.z.z, a.y, 1, 1, 1, 1, 1, 1, 1, 1])); B.arrow = m
+				var L := _text(c, rows[r][1], 64, 0.0088, Vector3(t.x, y, t.y), yaw, 150.0); L.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				var R := _text(c, rows[r][2], 56, 0.0082, Vector3(z_.x, y, z_.y), yaw, 150.0, Color("ffc52e")); R.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			return
+
+
+var game_area: Callable
 
 
 func _marks(x: float, z: float) -> void:
@@ -637,8 +818,9 @@ func _marks(x: float, z: float) -> void:
 		var key: String = "st:" + s.name + str(s.x); var d := Vector2(s.x - x, s.z - z).length()
 		if d < 1100.0 and not halts.has(key):
 			var mi := MeshInstance3D.new(); mi.mesh = Kit.mesh("station"); mi.material_override = Kit.mat("city_prop"); mi.position = Vector3(s.x, 0, s.z); mi.rotation.y = s.yaw; add_child(mi)
+			var up: float = city.land(s.x, s.z); mi.custom_aabb = AABB(Vector3(-70, up - 20.0, -70), Vector3(140, 60, 140))
 			for g in [1.0, -1.0]:
-				var t := Label3D.new(); t.text = s.name; t.font = load("res://assets/fonts/display.woff2"); t.font_size = 90; t.pixel_size = 0.016; t.outline_size = 0; t.position = Vector3(10.15 * g, 12.0, 0); t.rotation.y = PI / 2 * g; t.modulate = Color("23204a"); t.visibility_range_end = 260.0; mi.add_child(t)
+				var t := Label3D.new(); t.text = s.name; t.font = load("res://assets/fonts/display.woff2"); t.font_size = 90; t.pixel_size = 0.016; t.outline_size = 0; t.position = Vector3(10.15 * g, 12.0 + up, 0); t.rotation.y = PI / 2 * g; t.modulate = Color("23204a"); t.visibility_range_end = 260.0; mi.add_child(t)
 			halts[key] = mi
 		elif d > 1500.0 and halts.has(key): halts[key].queue_free(); halts.erase(key)
 	for m in city.landmarks:
@@ -646,6 +828,7 @@ func _marks(x: float, z: float) -> void:
 		if d < 1900.0 and not marks.has(m.id):
 			var mi := MeshInstance3D.new(); mi.mesh = Marks.build(m.id); mi.material_override = Kit.mat("city_prop")
 			mi.position = Vector3(m.x, 0, m.z); mi.rotation.y = m.yaw; add_child(mi)
+			mi.custom_aabb = AABB(Vector3(-170, city.land(m.x, m.z) - 30.0, -170), Vector3(340, 190, 340))
 			marks[m.id] = {"node": mi, "info": m}
 		elif d > 2400.0 and marks.has(m.id):
 			marks[m.id].node.queue_free(); marks.erase(m.id)

@@ -3,6 +3,18 @@
 // geometry can stay light enough to stream.
 #include "res://shaders/plus_common.gdshaderinc"
 
+// The ground's own rise and fall. Everything in the city is laid out on a flat plan, and lifted here as it is drawn.
+uniform highp sampler2D hill : filter_nearest, repeat_disable;
+uniform highp vec4 hill_box = vec4(0.0, 0.0, 1.0, 0.0); // corner x and z, points per metre, how much to lift
+highp float land(highp vec2 p) {
+	highp vec2 q = (p - hill_box.xy) * hill_box.z - 0.5; highp vec2 f = fract(q); ivec2 i = ivec2(floor(q)), m = textureSize(hill, 0) - 1;
+	highp float a = texelFetch(hill, clamp(i, ivec2(0), m), 0).r, b = texelFetch(hill, clamp(i + ivec2(1, 0), ivec2(0), m), 0).r;
+	highp float c = texelFetch(hill, clamp(i + ivec2(0, 1), ivec2(0), m), 0).r, d = texelFetch(hill, clamp(i + ivec2(1, 1), ivec2(0), m), 0).r;
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y) * hill_box.w;
+}
+// Straight up by h, in the space of a shape that may be turned or stretched.
+vec3 raise(mat4 m, float h) { return vec3(m[0].y / dot(m[0].xyz, m[0].xyz), m[1].y / dot(m[1].xyz, m[1].xyz), m[2].y / dot(m[2].xyz, m[2].xyz)) * h; }
+
 varying vec3 v_wp;
 varying vec3 v_cam;
 varying float v_depth;

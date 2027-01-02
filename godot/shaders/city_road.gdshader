@@ -6,7 +6,7 @@ render_mode ambient_light_disabled, specular_disabled, fog_disabled, cull_disabl
 varying vec4 v_c;
 void vertex() {
 	v_c = COLOR;
-	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX += raise(MODEL_MATRIX, land((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz)); v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_cam = CAMERA_POSITION_WORLD;
 	vec4 v = VIEW_MATRIX * vec4(v_wp, 1.0);
 	v_depth = -v.z;

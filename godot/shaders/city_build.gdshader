@@ -8,6 +8,8 @@ varying vec3 v_l; varying flat vec3 v_sz; varying flat vec4 v_i; varying flat ve
 void vertex() {
 	v_sz = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 	v_l = VERTEX * v_sz; v_ln = NORMAL; v_i = INSTANCE_CUSTOM; v_c = COLOR.rgb;
+	// A roof stays level; the foot of the walls follows the ground.
+	VERTEX.y += (VERTEX.y > 0.01 ? land(MODEL_MATRIX[3].xz) : land((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz) - 0.25) / max(v_sz.y, 0.01);
 	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cam = CAMERA_POSITION_WORLD; v_depth = -(VIEW_MATRIX * vec4(v_wp, 1.0)).z;
 	v_n = normalize(mat3(MODEL_MATRIX) * (NORMAL / max(v_sz * v_sz, vec3(0.01))) );
 }

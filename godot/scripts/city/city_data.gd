@@ -9,6 +9,8 @@ const LINK := 4
 const MEDIAN := 8
 const ROUND := 16
 const HIGH := 32
+const SEA := 900.0       # metres above the sea that count as level ground
+const HILL := 1.5        # hills are drawn this much steeper than they are, or the city's gentle ones would hardly show
 enum { MARKET, CBD, TECH, WORKS, GREEN, HOMES, FLATS, EDGE }
 
 static var _kept = null
@@ -27,6 +29,10 @@ var landmarks: Array
 var lakes: Array
 var parks: Array
 var stations: Array
+var sports: Array            # outdoor gyms and playgrounds: [x, z, yaw, 0 gym or 1 playground, park]
+var pois: Array              # {name, x, z, k}: malls, hospitals, colleges and the like
+var pinks: Array             # mapped pink trumpet trees
+var bloom: Array             # {name, x, z, r}: where whole streets of them flower
 # roads
 var pts: PackedVector2Array
 var ph: PackedByteArray     # height, 0.1 m
@@ -40,6 +46,8 @@ var el: PackedFloat32Array
 var ec: PackedByteArray
 var ef: PackedByteArray
 var ew: PackedByteArray
+var er: PackedInt32Array    # road number, an index into names
+var ep: PackedByteArray     # speed limit, 0 if the map does not say
 var ek: PackedByteArray
 var em: PackedByteArray
 var e0: PackedByteArray
@@ -66,6 +74,23 @@ var bf: PackedByteArray
 var bs: PackedByteArray
 var tx: PackedByteArray
 var tz: PackedByteArray
+# bus stops
+var chi: PackedInt32Array
+var he: PackedInt32Array    # street
+var ht: PackedFloat32Array  # metres along it
+var hs: PackedByteArray     # 1 on its left, 0 on its right
+var hn: PackedInt32Array    # name
+var hr: PackedInt32Array    # a few of the routes
+var hc: PackedByteArray     # how many routes
+var _halts := {}
+# the lie of the land
+var hlo: PackedByteArray
+var hhi: PackedByteArray
+var hill: PackedFloat32Array
+var hill_image: Image
+var hw_ := 0
+var hh_ := 0
+var hstep := 25.0
 # shapes
 var waterv: PackedVector2Array
 var wateri: PackedInt32Array
@@ -107,13 +132,14 @@ func _read() -> bool:
 	cell = head.cell; x0 = head.x0; z0 = head.z0; nx = int(head.nx); nz = int(head.nz); major = int(head.major)
 	names = head.names; stops = head.stops; places = head.places; landmarks = head.landmarks
 	lakes = head.lakes; parks = head.parks; stations = head.stations
+	sports = head.sports; pois = head.pois; pinks = head.pinks; bloom = head.bloom
 	mapv.resize(5); maps.resize(5)
 	var base := 4 + hl
 	for s in head.secs:
 		var n: String = s[0]
 		var b := raw.slice(base + int(s[2]), base + int(s[2]) + int(s[3]))
 		var v
-		if n == "el": v = b.to_float32_array()
+		if n in ["el", "ht"]: v = b.to_float32_array()
 		elif s[1] == "Float32Array": v = b.to_vector2_array()
 		elif s[1] == "Int32Array": v = b.to_int32_array()
 		else: v = b
@@ -123,8 +149,49 @@ func _read() -> bool:
 		else:
 			set(n, v)
 	head.erase("secs")
-	_join()
+	_join(); _land()
+	for i in he.size():
+		if not _halts.has(he[i]): _halts[he[i]] = PackedInt32Array()
+		_halts[he[i]].append(i)
 	return true
+
+
+## Heights come every 100 m; draw a smooth surface through them, every 25 m.
+func _land() -> void:
+	var w := nx * 2; var h := nz * 2
+	var v := PackedFloat32Array(); v.resize(w * h)
+	for i in v.size(): v[i] = (hlo[i] + hhi[i] * 256) * 0.05 - SEA
+	hill_image = Image.create_from_data(w, h, false, Image.FORMAT_RF, v.to_byte_array())
+	hill_image.resize(w * 4, h * 4, Image.INTERPOLATE_CUBIC)
+	hill = hill_image.get_data().to_float32_array(); hw_ = w * 4; hh_ = h * 4; hstep = cell / 8.0
+	hlo.clear(); hhi.clear()
+
+
+## How far the ground is drawn above the flat plan here. The same sum as land() in city.gdshaderinc.
+func land(x: float, z: float) -> float:
+	var u := (x - x0) / hstep - 0.5; var v := (z - z0) / hstep - 0.5
+	var i := clampi(floori(u), 0, hw_ - 2); var j := clampi(floori(v), 0, hh_ - 2); var k := j * hw_ + i
+	var f := clampf(u - i, 0.0, 1.0); var g := clampf(v - j, 0.0, 1.0)
+	return lerpf(lerpf(hill[k], hill[k + 1], f), lerpf(hill[k + hw_], hill[k + hw_ + 1], f), g) * HILL
+
+
+func metres_up(x: float, z: float) -> int:
+	return roundi(SEA + land(x, z) / HILL)
+
+
+func halts_on(e: int) -> PackedInt32Array:
+	return _halts.get(e, PackedInt32Array())
+
+
+## The point s metres along street e: [place, direction]
+func along(e: int, s: float) -> Array:
+	var i := es[e]; var last := es[e + 1] - 2
+	while i < last:
+		var l := pts[i].distance_to(pts[i + 1])
+		if s <= l: break
+		s -= l; i += 1
+	var d := (pts[i + 1] - pts[i]).normalized()
+	return [pts[i] + d * s, d]
 
 
 func cell_at(x: float, z: float) -> Vector2i:

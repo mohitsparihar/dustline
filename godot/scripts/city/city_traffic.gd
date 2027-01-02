@@ -34,6 +34,8 @@ class Mover:
 	var hold := 0.0
 	var ph := 0.0
 	var honked := 0.0
+	var last := -1             # the stop it has just called at
+	var route := ""
 	var dodge := 0.0
 
 
@@ -52,6 +54,7 @@ var _grid := {}
 var _tick := 0
 var _first := true
 var trains := []
+var _numbers: Array = []
 
 
 func setup(c, w) -> void:
@@ -62,6 +65,8 @@ func setup(c, w) -> void:
 		mm.visible_instance_count = 0
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("city_prop"); mi.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 		add_child(mi); _mm[k] = mm
+	for i in 12:
+		var t := Label3D.new(); t.font = load("res://assets/fonts/body-bold.woff2"); t.font_size = 48; t.pixel_size = 0.0066; t.outline_size = 0; t.double_sided = false; t.modulate = Color("ffb02e"); t.visible = false; add_child(t); _numbers.append(t)
 	for l in city.metros.size() - 1:
 		if city.metrok[l] & 16: continue
 		var a: int = city.metros[l]; var b: int = city.metros[l + 1]
@@ -155,6 +160,7 @@ func _spawn(foot: bool) -> void:
 	if foot: m.kind = "sari" if randf() < 0.45 else "walker"
 	else:
 		var x := randf()
+		if cls in [1, 2, 3] and randf() < 0.07: x = 0.93
 		m.kind = "bike" if x < 0.34 else ("auto" if x < 0.56 else ("hatch" if x < 0.75 else ("suv" if x < 0.86 else ("taxi" if x < 0.91 else ("bus" if x < 0.96 else "truck")))))
 		if cls >= 5 and m.kind in ["bus", "truck"]: m.kind = "auto"
 	m.dir = 1 if city.ef[e] & 1 and not foot else (1 if randf() < 0.5 else -1)
@@ -164,7 +170,7 @@ func _spawn(foot: bool) -> void:
 	m.top = randf_range(0.8, 1.15); m.ph = randf() * 9.0
 	match m.kind:
 		"auto": m.col = Color("2f8f4a") if randf() < 0.85 else Color("2b2a3f")
-		"bus": m.col = Color(["2f6fc0", "3f9e9a", "2f6fc0", "c8412f"][randi() % 4])
+		"bus": m.col = Color(["2f6fc0", "3a8fd0", "2f6fc0", "2f8f6a", "c8412f"][randi() % 5])
 		"truck": m.col = Color(["c8742a", "3f7f86", "b9a24a"][randi() % 3])
 		"taxi": m.col = Color("f4f1ea")
 		"walker", "sari": m.col = Color.from_hsv(randf(), randf_range(0.4, 0.8), randf_range(0.65, 0.98))
@@ -220,7 +226,7 @@ func update(dt: float, t: float) -> void:
 				n[m.kind] = c + 1
 		i -= 1
 	for k in KINDS: _mm[k].visible_instance_count = n[k]
-	_trains(t)
+	_trains(t); _plates()
 
 
 func _move(m: Mover, dt: float, i: int) -> bool:
@@ -277,9 +283,42 @@ func _move(m: Mover, dt: float, i: int) -> bool:
 		var S: PackedFloat32Array = world._along(m.e); var L := S[S.size() - 1]
 		if (m.dir > 0 and m.s >= L - minf(city.e1[m.e] * 0.2, L * 0.45)) or (m.dir < 0 and m.s <= minf(city.e0[m.e] * 0.2, L * 0.45)):
 			if not _next(m): return false
-		else: _at(m)
+		else:
+			_at(m)
+			if m.kind == "bus": _call(m, go)
 	m.yaw = lerp_angle(m.yaw, atan2(m.fwd.x, m.fwd.y), 1.0 - exp(-dt * 9.0))
 	return true
+
+
+## A bus pulls up at each stop on its side of the street.
+func _call(m: Mover, go: float) -> void:
+	for h in city.halts_on(m.e):
+		if (city.hs[h] == 1) != (m.dir > 0) or m.last == h: continue
+		var left: float = (city.ht[h] - m.s) * m.dir
+		if left > -1.0 and left < maxf(1.5, go * 2.0):
+			m.last = h; m.hold = randf_range(3.0, 5.5); m.v = 0.0
+			if m.route == "": m.route = _route(h)
+		elif left > 0.0 and left < 22.0: m.v = minf(m.v, 1.0 + left * 0.45)
+
+
+func _route(h: int) -> String:
+	var r: PackedStringArray = city.names[city.hr[h]].split("  ", false)
+	return r[randi() % r.size()] if r.size() > 0 else ""
+
+
+## Route numbers on the buses near you, front and back.
+func _plates() -> void:
+	var n := 0
+	for m in movers:
+		if m.kind != "bus" or n >= _numbers.size() - 1: continue
+		if Vector2(m.pos.x, m.pos.z).distance_squared_to(me) > 4900.0: continue
+		if m.route == "":
+			var h: PackedInt32Array = city.halts_on(m.e); m.route = _route(h[0]) if h.size() > 0 else ["500-D", "201-R", "335-E", "G-3", "KIA-9", "600-F", "356-C"][randi() % 7]
+		for s: float in [1.0, -1.0]:
+			var t: Label3D = _numbers[n]; n += 1; var x: float = m.pos.x + sin(m.yaw) * 5.69 * s; var z: float = m.pos.z + cos(m.yaw) * 5.69 * s
+			t.visible = true; t.text = m.route; t.rotation = Vector3(0, m.yaw + (0.0 if s > 0 else PI), 0)
+			t.position = Vector3(x, m.pos.y + 2.86 + city.land(x, z) - sin(m.pitch) * 5.69 * s, z)
+	for k in range(n, _numbers.size()): _numbers[k].visible = false
 
 
 ## Bumps between the player's car and the traffic. Returns the hardest, in m/s.

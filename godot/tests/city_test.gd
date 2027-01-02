@@ -36,8 +36,23 @@ func _go() -> void:
 	ok(c.stops.size() >= 40 and c.landmarks.size() == 16, "%d places and %d landmarks" % [c.stops.size(), c.landmarks.size()])
 	for id in ["hsr", "ecity", "bellandur", "marathahalli"]: ok(not g.stop(id).is_empty() and g.stop(id).id == id, id + " is in the city")
 
+	# Knowing where you are
+	var mg: Dictionary = g.stop("mg"); var hs: Dictionary = g.stop("hsr")
+	ok(absi(c.metres_up(mg.x, mg.z) - 920) < 12, "MG Road is %d m above the sea" % c.metres_up(mg.x, mg.z))
+	var lo := 9999; var hi := 0
+	for s in c.stops: var m: int = c.metres_up(s.x, s.z); lo = mini(lo, m); hi = maxi(hi, m)
+	ok(hi - lo > 60 and lo > 690 and hi < 980, "the city has high and low ground, %d to %d m" % [lo, hi])
+	ok(g.wind(PI) == "north" and g.wind(0.0) == "south" and g.wind(PI / 2) == "east" and g.wind(-PI / 2) == "west", "the compass is right")
+	for id in ["hsr", "ecity", "bellandur", "marathahalli", "mg"]: ok(g.area(Vector2(g.stop(id).lx, g.stop(id).lz)) == g.stop(id).name, "%s is called %s" % [id, g.stop(id).name])
+	ok(c.he.size() > 4000 and c.sports.size() > 500 and c.pois.size() > 500 and c.bloom.size() > 5, "%d bus stops, %d gyms and playgrounds, %d places to steer by" % [c.he.size(), c.sports.size(), c.pois.size()])
+	var wrong := 0
+	for h in c.he.size():
+		var e: int = c.he[h]
+		if c.ht[h] < 0.0 or c.ht[h] > c.el[e] or c.names[c.hn[h]] == "" or c.names[c.hr[h]] == "" or (c.ef[e] & 1 and c.hs[h] == 0): wrong += 1
+	ok(wrong == 0, "every bus stop is on a street, on the left, with a name and routes")
+
 	# Every place can be visited, has streets and houses round it, and leaves you on open ground.
-	var bad := []; var poor := []
+	var bad := []; var poor := []; var under := []
 	for s in c.stops:
 		await g.travel(s); await run(0.1)
 		var n: Dictionary = c.nearest(g.walk.x, g.walk.z)
@@ -48,8 +63,11 @@ func _go() -> void:
 		for i in range(-1, 2):
 			for j in range(-1, 2):
 				if c.has(k + Vector2i(i, j)): var q: int = c.id(k + Vector2i(i, j)); houses += c.cbi[q + 1] - c.cbi[q]
+		if g.cam.position.y < c.land(g.cam.position.x, g.cam.position.z) + 0.05: under.append(s.id)
+		if absf(g.walk.dog.position.y - c.land(g.walk.x, g.walk.z) - g.walk.y) > 0.2: under.append(s.id + " dog")
 		if houses < 40: poor.append("%s %d" % [s.id, houses])
 	ok(bad.is_empty(), "all places can be visited %s" % [bad])
+	ok(under.is_empty(), "the dog and the camera are on the ground everywhere %s" % [under])
 	ok(poor.is_empty(), "all places are built up %s" % [poor])
 	bad.clear()
 	for m in c.landmarks:
@@ -84,6 +102,14 @@ func _go() -> void:
 	g.walk.x = g.walk.home.x + 1.0; g.walk.z = g.walk.home.z; await run(2.0)
 	ok(g.diary.pups == 3 and g.walk.pups[0].home, "the pups get home")
 
+	# What the screen says
+	await g.travel(hs); await run(0.6)
+	ok(g.hud.place == "HSR Layout" and g.hud.note_sub != "" and g.hud.facing != "" and g.hud.height > 850, "the card reads: %s, %s, facing %s, %d m" % [g.hud.place, g.hud.note_sub, g.hud.facing, g.hud.height])
+	ok(g.hud.ahead.size() > 0 and g.hud.close != "", "and says what is next: %s / %s" % [g.hud.ahead, g.hud.close])
+	var n_: Dictionary = c.nearest(g.walk.x, g.walk.z); var f_: Array = g.coming_up(n_, g.walk.yaw); var b_: Array = g.coming_up(n_, g.walk.yaw + PI)
+	ok(f_ != b_, "looking the other way gives other streets")
+	ok(g.hud.mini._lane_names(200.0).size() > 2 and g.map._mains().size() > 2000, "the maps have street names to write")
+
 	# The traffic
 	var left := 0; var all := 0
 	await run(3.0)
@@ -92,10 +118,21 @@ func _go() -> void:
 		all += 1; left += int(m.off > 0.0)
 	ok(all > 5 and left == all, "traffic keeps to the left, %d of %d" % [left, all])
 
+	var at := -1 # a bus calls at a stop
+	for h in c.he.size(): if c.ht[h] > 60.0 and c.hs[h] == 1 and c.ec[c.he[h]] <= 4: at = h; break
+	var q_: Array = c.along(c.he[at], c.ht[at]); await g.travel({"x": q_[0].x, "z": q_[0].y, "yaw": 0.0, "name": "stop"}); g.traffic.want = 0; g.traffic.people = 0; g.traffic.clear(); g.traffic.me = q_[0]; g.traffic.me_y = 99.0
+	var bus = g.traffic.Mover.new(); bus.kind = "bus"; bus.e = c.he[at]; bus.dir = 1; bus.s = c.ht[at] - 30.0; bus.v = 8.0; g.traffic._offset(bus); g.traffic._at(bus); g.traffic.movers.append(bus); g.traffic._first = false
+	var stood := false
+	for i in 480:
+		g.traffic.update(1.0 / 60.0, i / 60.0)
+		if bus.hold > 0.0 and absf(bus.s - c.ht[at]) < 3.0: stood = true
+	ok(stood and bus.last == at and bus.route != "", "a %s bus calls at %s" % [bus.route, c.names[c.hn[at]]]); g.apply_quality()
+
 	# The car
 	g._start("drive"); g.recover(); g.traffic.want = 0; g.traffic.people = 0; g.traffic.clear(); await run(0.4); a = Vector2(g.car.x, g.car.z); key(KEY_W, true); await run(3.0)
 	ok(Vector2(g.car.x, g.car.z).distance_to(a) > 15.0, "the car drives, %.0f m" % Vector2(g.car.x, g.car.z).distance_to(a)); key(KEY_W, false)
 	ok(absf(g.car.y) < 30.0 and not is_nan(g.car.x), "and stays on the ground")
+	ok(absf((g.hillside.transform * Vector3(g.car.x, g.car.y, g.car.z)).y - g.car.y - c.land(g.car.x, g.car.z)) < 0.05, "which goes up and down")
 	g.set_goal(Vector2(g.stop("ecity").x, g.stop("ecity").z), "Electronic City"); await run(4.0); ok(g.map.goal_line.size() > 10, "the map shows a way while driving")
 	for t in ["noon", "dusk", "night", "rain", "morning"]: g.set_time(t); await run(0.05)
 	ok(g.world.time == "morning", "every time of day loads")

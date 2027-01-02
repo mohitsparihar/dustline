@@ -54,6 +54,7 @@ var world
 var traffic
 var walk
 var fx
+var hillside: Node3D           # the car and its dust ride on this, tilted to the ground under the car
 var mode := "title"
 var was := "dog"
 var car = null
@@ -132,11 +133,13 @@ func _load() -> void:
 	world.set_time(opts.get("time", diary.time))
 	traffic = Traffic.new(); add_child(traffic); traffic.setup(city, world); traffic.honk = _honk
 	surfaces = Sim.surfaces(save.handling)
-	fx = FxPlus.new(); add_child(fx); fx.setup(Color("c9a878"), Color("23204a"), surfaces); fx.dress({"leaf": ["6f8f3a", "b9a24a", "e88bb4"], "leaves": 0.5}, {"weather": ""}, 1)
+	world.game_area = area
+	hillside = Node3D.new(); add_child(hillside)
+	fx = FxPlus.new(); hillside.add_child(fx); fx.setup(Color("c9a878"), Color("23204a"), surfaces); fx.dress({"leaf": ["6f8f3a", "b9a24a", "e88bb4"], "leaves": 0.5}, {"weather": ""}, 1)
 	walk = Walk.new(); add_child(walk); walk.setup(self, city, world)
 	track = Ground.new(city); track.extra = world.posts_near
 	hud = CityHud.new(); hud.game = self; hud.ctl = ctl; hud.keys_mode = laptop; ui.add_child(hud)
-	var m := CityMap.new(); hud.mini = m; hud.add_child(m); m.setup(self, city, true); m.zoom = 0.42; m.show_behind_parent = true
+	var m := CityMap.new(); hud.mini = m; hud.add_child(m); m.setup(self, city, true); m.zoom = 0.5; m.show_behind_parent = true
 	map = CityMap.new(); ui.add_child(map); map.setup(self, city, false)
 	sheets = Sheets.new(); sheets.game = self; ui.add_child(sheets)
 	apply_quality()
@@ -191,6 +194,12 @@ func _title() -> void:
 	v.add_child(UI.seg([["morning", "Morning"], ["noon", "Noon"], ["dusk", "Dusk"], ["night", "Night"], ["rain", "Rain"]], world.time, func(t): set_time(t); _title(), "time", true))
 	if diary.friends + diary.pups + seen.size() > 0:
 		v.add_child(UI.spacer(6)); v.add_child(UI.label("%d pups home, %d friends, %d of %d landmarks" % [diary.pups, diary.friends, seen.size(), city.landmarks.size()], UI.bold, 14))
+	var poster_path := "res://assets/city/blender/title-poster.png"
+	if ResourceLoader.exists(poster_path):
+		var art := TextureRect.new(); art.texture = load(poster_path); art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE; art.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		art.offset_left = -292; art.offset_top = -228; art.offset_right = -18; art.offset_bottom = -16
+		title.add_child(art)
 
 
 func _start(m: String) -> void:
@@ -247,7 +256,7 @@ func _make_car() -> void:
 	surfaces = Sim.surfaces(save.handling)
 	car = Sim.vehicle(save.handling, i, track, save.setup[i], save.plus and save.handling != "legacy")
 	car.assist = save.assist / 10.0
-	model = CarModel.new().build(i, save.paint[i], false, Color.WHITE, car.spec); add_child(model)
+	model = CarModel.new().build(i, save.paint[i], false, Color.WHITE, car.spec); hillside.add_child(model)
 	model.enhanced = save.plus; chase.enhanced = save.plus
 	_dress()
 
@@ -308,10 +317,21 @@ func _process(dt: float) -> void:
 			walk.frame(dt, now); fx_idle(dt); _pose_parked(dt)
 		"title": _show(dt)
 	var who = car if mode == "drive" else walk
+	_climb(Vector2(who.x, who.z))
 	world.update(now, cam.position, who)
 	if mode != "title": _tell(dt)
 	post.set_shader_parameter("t", now); post.set_shader_parameter("aspect", ui.size.x / maxf(ui.size.y, 1.0))
 	post.set_shader_parameter("speed", clampf((car.speed - 22.0) / 25.0, 0.0, 1.0) if mode == "drive" else 0.0)
+
+
+## The city is worked out on a flat plan. Lift the car and the camera onto the real ground, and tip the camera with the slope.
+func _climb(me: Vector2) -> void:
+	if car:
+		var h: float = city.land(car.x, car.z); var gx: float = (city.land(car.x + 2.0, car.z) - city.land(car.x - 2.0, car.z)) / 4.0; var gz: float = (city.land(car.x, car.z + 2.0) - city.land(car.x, car.z - 2.0)) / 4.0
+		hillside.transform = Transform3D(Basis(Vector3(1, gx, 0), Vector3.UP, Vector3(0, gz, 1)), Vector3(0, h - gx * car.x - gz * car.z, 0))
+	var p := cam.position; var up: float = city.land(p.x, p.z); var far := Vector2(p.x, p.z).distance_to(me)
+	cam.position.y = p.y + up
+	if far > 0.5: cam.rotate_object_local(Vector3.RIGHT, atan2(city.land(me.x, me.y) - up, far))
 
 
 ## Dust from the dog's feet uses the same pool as the car's.
@@ -326,7 +346,7 @@ func _pose_parked(_dt: float) -> void:
 
 func _show(dt: float) -> void:
 	walk.visible = true
-	walk.dog.sit_to = 1.0; walk.dog.position = Vector3(walk.x, walk.y, walk.z); walk.dog.rotation.y = walk.yaw + 0.2; walk.dog.pose(dt, 0.0, 0.0)
+	walk.dog.sit_to = 1.0; walk.dog.position = Vector3(walk.x, walk.y + city.land(walk.x, walk.z), walk.z); walk.dog.rotation.y = walk.yaw + 0.2; walk.dog.pose(dt, 0.0, 0.0)
 	walk._pups(dt, now); walk._flock(dt, now)
 	var a: float = walk.yaw + sin(now * 0.12) * 0.25 + 0.35
 	var at := Vector3(walk.x, walk.y + 0.62, walk.z)
@@ -387,15 +407,81 @@ func _tick() -> void:
 
 # ---- what the screen says
 func area(p: Vector2) -> String:
-	var best := ""; var bd := 9e9
-	for s in city.stops:
-		var d := Vector2(s.lx, s.lz).distance_to(p) * 0.7
-		if d < bd: bd = d; best = s.name
-	for s in city.places:
-		if int(s.k) > 2: continue
-		var d := Vector2(s.x, s.z).distance_to(p)
-		if d < bd: bd = d; best = s.name
+	if _spots.is_empty():
+		for s in city.stops: _spots.append(Vector3(s.lx, s.lz, 0.7)); _spot_names.append(s.name)
+		for s in city.places: if int(s.k) <= 2: _spots.append(Vector3(s.x, s.z, 1.0)); _spot_names.append(s.name)
+	var best := -1; var bd := 9e9
+	for i in _spots.size():
+		var q := _spots[i]; var d := Vector2(q.x - p.x, q.y - p.y).length_squared() * q.z * q.z
+		if best < 0 or d < bd: bd = d; best = i
+	return _spot_names[best]
+
+
+const WINDS := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+
+
+## Degrees clockwise from north. On the plan, north is -Z and a yaw of 0 looks south.
+static func bearing(yaw: float) -> float:
+	return fposmod(rad_to_deg(PI - yaw), 360.0)
+
+
+static func wind(yaw: float) -> String:
+	return WINDS[int(fposmod(bearing(yaw) + 22.5, 360.0) / 45.0)]
+
+
+func street(e: int) -> String:
+	var nm: String = city.names[city.en[e]]; var ref: String = city.names[city.er[e]]
+	return nm + (" (%s)" % ref if ref != "" and not nm.contains(ref) else "") if nm != "" else ref
+
+
+## The next streets that cross or leave the one you are on, in the way you are facing: [[name, metres, "left", "right" or "both sides"]]
+func coming_up(n: Dictionary, yaw: float, most := 2) -> Array:
+	var out := []
+	if n.is_empty(): return out
+	var e: int = n.edge; var on: int = city.en[e]; var a: int = city.es[e]; var s := 0.0
+	for i in range(a, n.p): s += city.pts[i].distance_to(city.pts[i + 1])
+	s += city.pts[n.p].distance_to(Vector2(n.x, n.z)); var fore: bool = cos(n.yaw - yaw) >= 0.0; var far: float = city.el[e] - s if fore else s
+	var told := {on: true}
+	for hop in 14:
+		var j: int = city.eb[e] if fore else city.ea[e]; var b: int = city.es[e + 1]; a = city.es[e]
+		var d: Vector2 = (city.pts[b - 1] - city.pts[b - 2]).normalized() if fore else (city.pts[a] - city.pts[a + 1]).normalized()
+		var next := -1; var straight := 0.5; var here_ := {}
+		for o in city.edges_at(j):
+			if o == e: continue
+			var away: bool = city.ea[o] == j; var q: int = city.es[o] if away else city.es[o + 1] - 1
+			var r: Vector2 = (city.pts[q + (1 if away else -1)] - city.pts[q]).normalized(); var k := d.dot(r)
+			if k > straight: straight = k; next = o
+			if city.en[o] > 0 and not told.has(city.en[o]) and not city.ef[o] & 4:
+				var side := "left" if d.cross(r) < -0.3 else ("right" if d.cross(r) > 0.3 else "ahead")
+				here_[city.en[o]] = side if not here_.has(city.en[o]) or here_[city.en[o]] == side else "both sides"
+		for nm in here_: told[nm] = true; out.append([city.names[nm], far, here_[nm]])
+		if out.size() >= most or next < 0 or far > 1200.0: break
+		e = next; fore = city.ea[e] == j; far += city.el[e]
+	return out.slice(0, most)
+
+
+func _side(me: Vector2, p: Vector2) -> String:
+	var t := wrapf(atan2(p.x - me.x, p.y - me.y) - heading(), -PI, PI)
+	return "ahead" if absf(t) < 0.7 else ("behind you" if absf(t) > 2.45 else ("to your left" if t > 0.0 else "to your right"))
+
+
+## The best-known thing close by, to steer by: [name, metres, point]
+func close_by(me: Vector2) -> Array:
+	var best := []; var bd := 950.0
+	for l in [[city.landmarks, 0.45], [city.stations, 0.75], [city.lakes, 0.8], [city.pois, 1.0]]:
+		for s in l[0]:
+			var d: float = Vector2(s.x - me.x, s.z - me.y).length() * l[1]
+			if d < bd: bd = d; best = [s.name + (" metro station" if s.has("up") or l[0] == city.stations else ""), Vector2(s.x - me.x, s.z - me.y).length(), Vector2(s.x, s.z)]
 	return best
+
+
+static func far_text(m: float) -> String:
+	return "%.1f km" % (m / 1000.0) if m > 950.0 else "%d m" % (maxi(1, roundi(m / 10.0)) * 10)
+
+
+var _spots := PackedVector3Array()
+var _spot_names := PackedStringArray()
+var _told := ""
 
 
 func _tell(dt: float) -> void:
@@ -404,8 +490,16 @@ func _tell(dt: float) -> void:
 	if _place <= 0.0:
 		_place = 0.4
 		var n: Dictionary = city.nearest(me.x, me.y, 9, maxf(0.0, traffic.me_y))
-		var nm: String = city.names[city.en[n.edge]] if not n.is_empty() and n.d < 40.0 else ""
-		hud.place = area(me); hud.note_sub = nm
+		var on: bool = not n.is_empty() and n.d < 40.0
+		hud.place = area(me); hud.note_sub = street(n.edge) if on else ""
+		if on and hud.note_sub == "": hud.note_sub = "A lane with no name on the map"
+		if not on: for s in city.parks: if Vector2(s.x, s.z).distance_to(me) < s.r * 0.6: hud.note_sub = s.name
+		hud.facing = wind(heading()); hud.height = city.metres_up(me.x, me.y); hud.limit = city.ep[n.edge] if on and mode == "drive" else 0
+		hud.ahead = coming_up(n, heading()) if on else []
+		var c := close_by(me); hud.close = "" if c.is_empty() else "%s, %s %s" % [c[0], far_text(c[1]), _side(me, c[2])]
+		if hud.place != _told:
+			if _told != "" and hud.say_t <= 0.0: hud.enter(hud.place)
+			_told = hud.place
 		for s in city.landmarks:
 			if not seen.has(s.id) and Vector2(s.x, s.z).distance_to(me) < maxf(s.w, s.d) * 0.6 + 45.0:
 				seen.append(s.id); _write_soon(); sounds.play("chime", 0.9, 0.8); say("You found %s" % s.name, 3.5)
@@ -527,7 +621,7 @@ func pause() -> void:
 	for i in SimData.cars().size():
 		f.add_child(UI.plain(G[i].name, func(): _pick_car(i), "car_%d" % i, i == int(diary.car)))
 	sheets.row([UI.go("Carry on", shut, "close"), UI.plain("Map", func(): sheets.close(); open_map(), "pmap"), UI.plain("Settings", func(): sheets.settings(), "pause_settings"), UI.plain("Title", func(): sheets.close(); _leave(), "quit")])
-	sheets.hint("Streets, lakes, parks and metro lines © OpenStreetMap contributors, Open Database Licence. Buildings, people and vehicles are imagined.")
+	sheets.hint("Streets, lakes, parks, gyms and metro lines © OpenStreetMap contributors. Bus stops and routes: Vonter/bmtc-gtfs by Vivek Matthew. Both under the Open Database Licence. Ground heights: Terrain Tiles by Mapzen, from SRTM data courtesy of the U.S. Geological Survey. Signals, benches and bins: KayKit City Builder Bits by Kay Lousberg, CC0. Buildings, people and vehicles are imagined, and hills are drawn half as steep again.")
 
 
 func _leave() -> void:

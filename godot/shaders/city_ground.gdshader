@@ -11,7 +11,7 @@ uniform float paved = 0.0;
 uniform sampler2D town : filter_linear, repeat_disable;
 uniform vec4 town_box = vec4(0.0, 0.0, 1.0, 1.0);
 void vertex() {
-	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cam = CAMERA_POSITION_WORLD;
+	VERTEX += raise(MODEL_MATRIX, land((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz)); v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cam = CAMERA_POSITION_WORLD;
 	vec4 v = VIEW_MATRIX * vec4(v_wp, 1.0); v_depth = -v.z; if (PROJECTION_MATRIX[3][3] < 0.5) v.xyz *= pull; POSITION = PROJECTION_MATRIX * v;
 }
 void fragment() {
